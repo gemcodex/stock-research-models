@@ -41,4 +41,4 @@
 1. **瀏覽器直連即時行情 (`assets/live-quotes.js`)**：透過支援跨網域 (`Access-Control-Allow-Origin: *`) 之騰訊財經批次行情接口 (`qt.gtimg.cn`) 及即時匯率接口 (`open.er-api.com`)，於頁面開啟時即時拉取港股、滬深 A 股、美股及六大商品期貨（Brent、WTI、Henry Hub、COMEX 黃金、白銀、美銅），並每 60–90 秒自動刷新。
 2. **雙重上市市值精算**：針對 A+H 雙重上市標的（如 `00883`、`00857`、`01088`、`01171`、`01898`、`01919`、`01138`、`02899`、`01787`、`00941`），同時計算並展示 **A+H 實算總市值**（港股流通市值 ＋ A股流通市值折合港元）與 **H股口徑總市值**（總股本 × H股現價）。
 3. **跨市場排程快照 (`data/market-snapshot.json` & `.github/workflows/update-market-snapshot.yml`)**：針對韓國 KRX（`005930.KS`、`005935.KS`、`000660.KS`）、澳洲 ASX 及台灣 TWSE 同業，由 GitHub Actions 排程自動更新快照，並作為離線安全備援，確保零 `NaN` 錯誤。
-4. **完整 Excel 底稿 (`models/`)**：完整同步並保留各板塊最新核實 `.xlsx` 工作簿與 `sites/` 原始碼。
+4. **完整 Excel 底稿 (`models/`)**：完整同步並保留各板塊最新核實 `.xlsx` 工作簿。
