@@ -1,0 +1,1217 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Global Oil Earnings Forecast Lab · 六大油企盈利預測引擎</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root { color-scheme: light; }
+    html, body {
+      overflow-x: hidden;
+      overscroll-behavior-y: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Noto Sans TC", "PingFang HK", sans-serif;
+      background-color: #f4f7f9;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .eyebrow {
+      font-size: 0.7rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-weight: 700;
+      color: #0e7490;
+    }
+    input[type="number"], select { font-size: 16px !important; }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 10px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #e2e8f0 0%, #0891b2 100%);
+      outline: none;
+      touch-action: pan-x;
+    }
+    input[type="range"].gas-slider {
+      background: linear-gradient(90deg, #e2e8f0 0%, #059669 100%);
+    }
+    input[type="range"].intl-slider {
+      background: linear-gradient(90deg, #e2e8f0 0%, #d97706 100%);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #0f172a;
+      border: 3px solid #22d3ee;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.28);
+    }
+    input[type="range"].gas-slider::-webkit-slider-thumb { border-color: #34d399; }
+    input[type="range"].intl-slider::-webkit-slider-thumb { border-color: #fbbf24; }
+    .tab-btn { transition: all 0.18s ease; }
+    .tab-btn.active {
+      background-color: #0891b2;
+      color: #ffffff;
+      box-shadow: 0 2px 8px rgba(8, 145, 178, 0.35);
+    }
+    .tab-btn:not(.active) { color: #cbd5e1; }
+    .tab-btn:not(.active):hover { color: #ffffff; background-color: rgba(255, 255, 255, 0.08); }
+    .bottom-nav {
+      padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+    }
+    .bottom-tab { transition: color 0.15s ease; min-height: 48px; }
+    .bottom-tab.active { color: #0891b2; }
+    .bottom-tab:not(.active) { color: #64748b; }
+    .safe-main-pb { padding-bottom: calc(5.5rem + env(safe-area-inset-bottom)); }
+    @media (min-width: 768px) { .safe-main-pb { padding-bottom: 2.5rem; } }
+    .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .toast {
+      position: fixed;
+      bottom: calc(5.5rem + env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%) translateY(8px);
+      z-index: 60;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      white-space: nowrap;
+    }
+    @media (min-width: 768px) {
+      .toast { bottom: 24px; left: auto; right: 24px; transform: translateY(8px); }
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    @media (min-width: 768px) { .toast.show { transform: translateY(0); } }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Header -->
+  <header class="bg-slate-950/95 backdrop-blur-md text-white border-b border-slate-800 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-2.5 sm:py-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-amber-500 via-cyan-600 to-teal-700 flex items-center justify-center shrink-0 shadow-md">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M3 17L9 11L13 15L21 7" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M16 7H21V12" stroke="#67e8f9" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M3 21H21" stroke="#94a3b8" stroke-width="1.5" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="font-bold text-sm sm:text-lg tracking-tight truncate">Global Oil Earnings Lab</span>
+              <span class="text-[10px] sm:text-[11px] font-semibold px-1.5 sm:px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 shrink-0">2026–2028E</span>
+            </div>
+            <div class="text-[11px] sm:text-xs text-slate-400 truncate">六大油企 Business Plan · 油氣分離實現價 · 各項稅制盈利預測</div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <a href="../index.html" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition">← 模型總庫</a>
+          <a href="index.html" class="inline-flex items-center gap-1 px-2.5 sm:px-3 min-h-[40px] rounded-xl border border-cyan-500/50 bg-cyan-500/15 hover:bg-cyan-500/25 text-xs sm:text-sm font-semibold text-cyan-200 transition"><span aria-hidden="true">←</span><span>中海油 v34</span></a>
+          <button id="refreshQuotesBtn" type="button" aria-label="更新最新報價" class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 min-h-[40px] rounded-xl border border-cyan-600/60 bg-cyan-950/60 active:bg-cyan-900 hover:bg-cyan-900/70 text-xs sm:text-sm font-semibold text-cyan-200 transition">
+            <i id="refreshIcon" data-lucide="refresh-cw" class="w-4 h-4 text-cyan-400"></i>
+            <span class="hidden sm:inline">更新報價</span>
+          </button>
+          <button id="resetBtn" type="button" aria-label="重設預設情境" class="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 min-h-[40px] rounded-xl border border-slate-700 active:bg-slate-800 hover:bg-slate-800 text-xs sm:text-sm font-medium text-slate-300 transition">
+            <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">重設</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- iPad / Desktop Top Tabs -->
+      <nav class="hidden md:flex mt-3 items-center gap-1.5" aria-label="主要功能分頁">
+        <button type="button" data-tab="forecast" class="tab-btn active shrink-0 px-4 py-2 rounded-xl text-sm font-semibold inline-flex items-center gap-1.5">
+          <i data-lucide="calculator" class="w-4 h-4"></i>
+          <span>六企盈利預測</span>
+        </button>
+        <button type="button" data-tab="company" class="tab-btn shrink-0 px-4 py-2 rounded-xl text-sm font-semibold inline-flex items-center gap-1.5">
+          <i data-lucide="building-2" class="w-4 h-4"></i>
+          <span>單企深度拆解</span>
+        </button>
+        <button type="button" data-tab="plans" class="tab-btn shrink-0 px-4 py-2 rounded-xl text-sm font-semibold inline-flex items-center gap-1.5">
+          <i data-lucide="map" class="w-4 h-4"></i>
+          <span>最新 Business Plan</span>
+        </button>
+        <button type="button" data-tab="taxgas" class="tab-btn shrink-0 px-4 py-2 rounded-xl text-sm font-semibold inline-flex items-center gap-1.5">
+          <i data-lucide="receipt" class="w-4 h-4"></i>
+          <span>油氣實現價與稅制</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3.5 sm:px-6 lg:px-8 pt-4 safe-main-pb space-y-5">
+
+    <!-- ==================== SHARED COMMODITY & YEAR CONTROL PANEL ==================== -->
+    <section class="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-sm space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <div>
+          <div class="flex items-center gap-2">
+            <p class="eyebrow">獨立油氣價格與預測年份</p>
+            <span id="liveDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+            <span id="liveStatusMini" class="text-[11px] text-slate-500">2026-11-30 基準</span>
+          </div>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 mt-0.5">油氣分離驅動 · 各公司稅制實算</h1>
+        </div>
+        <div id="yearSelector" class="inline-flex rounded-xl bg-slate-100 p-1 gap-1">
+          <button type="button" data-year="2026" class="px-3 py-1.5 rounded-lg text-xs font-bold transition bg-slate-900 text-white shadow-sm">2026E</button>
+          <button type="button" data-year="2027" class="px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600">2027E</button>
+          <button type="button" data-year="2028" class="px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600">2028E</button>
+        </div>
+      </div>
+
+      <!-- 3 Independent Commodity Sliders: Brent, US Henry Hub Gas, International/China LNG & Contract Gas -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5">
+        <!-- Brent Crude -->
+        <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-[11px] font-bold text-cyan-800 uppercase">Brent 原油基準</div>
+              <div class="text-xl font-extrabold text-slate-900 tabular-nums">US$<span id="valBrent">92</span><span class="text-xs font-normal text-slate-500">/bbl</span></div>
+            </div>
+            <div class="inline-flex items-center rounded-lg border border-slate-200 bg-white overflow-hidden">
+              <button id="brentMinus" type="button" class="w-8 h-8 font-bold text-slate-700 active:bg-slate-100">−</button>
+              <button id="brentPlus" type="button" class="w-8 h-8 font-bold text-slate-700 border-l border-slate-200 active:bg-slate-100">＋</button>
+            </div>
+          </div>
+          <input id="sliderBrent" type="range" min="50" max="120" step="1" value="92" class="w-full mt-2.5" aria-label="Brent 原油價格" />
+          <div class="mt-1 flex justify-between text-[10px] text-slate-400 tabular-nums"><span>$50</span><span>現貨 $91.94</span><span>$120</span></div>
+        </div>
+
+        <!-- US Henry Hub Natural Gas -->
+        <div class="rounded-xl border border-emerald-200/80 bg-emerald-50/40 p-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-[11px] font-bold text-emerald-800 uppercase">美國天然氣 (Henry Hub)</div>
+              <div class="text-xl font-extrabold text-slate-900 tabular-nums">US$<span id="valHH">3.50</span><span class="text-xs font-normal text-slate-500">/mcf</span></div>
+            </div>
+            <div class="inline-flex items-center rounded-lg border border-emerald-200 bg-white overflow-hidden">
+              <button id="hhMinus" type="button" class="w-8 h-8 font-bold text-slate-700 active:bg-slate-100">−</button>
+              <button id="hhPlus" type="button" class="w-8 h-8 font-bold text-slate-700 border-l border-emerald-200 active:bg-slate-100">＋</button>
+            </div>
+          </div>
+          <input id="sliderHH" type="range" min="1.5" max="7.0" step="0.1" value="3.5" class="w-full mt-2.5 gas-slider" aria-label="美國 Henry Hub 天然氣價格" />
+          <div class="mt-1 flex justify-between text-[10px] text-slate-400 tabular-nums"><span>$1.5</span><span>現貨 $3.46 (OXY/COP/XOM)</span><span>$7.0</span></div>
+        </div>
+
+        <!-- International LNG / Asia-China Contract Gas -->
+        <div class="rounded-xl border border-amber-200/80 bg-amber-50/40 p-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-[11px] font-bold text-amber-800 uppercase">國際 LNG / 長約氣價基準</div>
+              <div class="text-xl font-extrabold text-slate-900 tabular-nums">US$<span id="valIntlGas">10.50</span><span class="text-xs font-normal text-slate-500">/mcf</span></div>
+            </div>
+            <div class="inline-flex items-center rounded-lg border border-amber-200 bg-white overflow-hidden">
+              <button id="intlMinus" type="button" class="w-8 h-8 font-bold text-slate-700 active:bg-slate-100">−</button>
+              <button id="intlPlus" type="button" class="w-8 h-8 font-bold text-slate-700 border-l border-amber-200 active:bg-slate-100">＋</button>
+            </div>
+          </div>
+          <input id="sliderIntlGas" type="range" min="5.0" max="16.0" step="0.25" value="10.5" class="w-full mt-2.5 intl-slider" aria-label="國際 LNG 與合約天然氣基準價" />
+          <div class="mt-1 flex justify-between text-[10px] text-slate-400 tabular-nums"><span>$5.0</span><span>中海油/CVX/XOM 國際氣</span><span>$16.0</span></div>
+        </div>
+      </div>
+
+      <!-- Quick Macro Scenario Presets -->
+      <div id="macroPresets" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+        <button type="button" data-macro="bear" class="min-h-[38px] px-3 rounded-xl border border-slate-200 bg-slate-50 active:bg-slate-200 text-xs font-bold text-slate-700">悲觀：$55油 / $2.5氣</button>
+        <button type="button" data-macro="base" class="min-h-[38px] px-3 rounded-xl border border-slate-200 bg-slate-50 active:bg-slate-200 text-xs font-bold text-slate-700">基準：$70油 / $3.5氣</button>
+        <button type="button" data-macro="spot" class="min-h-[38px] px-3 rounded-xl border border-cyan-600 bg-cyan-600 text-white text-xs font-bold shadow-sm">現況：$92油 / $3.5氣</button>
+        <button type="button" data-macro="bull" class="min-h-[38px] px-3 rounded-xl border border-slate-200 bg-slate-50 active:bg-slate-200 text-xs font-bold text-slate-700">高景氣：$105油 / $5.0氣</button>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 1: SIX-MAJOR EARNINGS FORECAST ==================== -->
+    <section id="tab-forecast" class="space-y-5">
+      <!-- Top Summary KPIs -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 tabular-nums">
+        <article class="bg-white rounded-2xl border border-cyan-200 p-3.5 sm:p-4 shadow-sm">
+          <div class="text-[11px] sm:text-xs font-semibold text-cyan-800">最低預測 P/E</div>
+          <div id="kpiLowestPe" class="mt-1.5 text-xl sm:text-2xl font-extrabold text-slate-900">—</div>
+          <div id="kpiLowestPeSub" class="mt-0.5 text-[11px] text-slate-500">—</div>
+        </article>
+        <article class="bg-white rounded-2xl border border-emerald-200 p-3.5 sm:p-4 shadow-sm">
+          <div class="text-[11px] sm:text-xs font-semibold text-emerald-800">最高可分配 FCF 收益率</div>
+          <div id="kpiHighestFcf" class="mt-1.5 text-xl sm:text-2xl font-extrabold text-emerald-700">—</div>
+          <div id="kpiHighestFcfSub" class="mt-0.5 text-[11px] text-slate-500">—</div>
+        </article>
+        <article class="bg-white rounded-2xl border border-slate-200 p-3.5 sm:p-4 shadow-sm">
+          <div class="text-[11px] sm:text-xs font-semibold text-slate-600">六企合計預測淨利</div>
+          <div id="kpiTotalNi" class="mt-1.5 text-xl sm:text-2xl font-extrabold text-slate-900">—</div>
+          <div id="kpiTotalNiSub" class="mt-0.5 text-[11px] text-slate-500">—</div>
+        </article>
+        <article class="bg-white rounded-2xl border border-amber-200 p-3.5 sm:p-4 shadow-sm">
+          <div class="text-[11px] sm:text-xs font-semibold text-amber-800">六企合計總稅負</div>
+          <div id="kpiTotalTax" class="mt-1.5 text-xl sm:text-2xl font-extrabold text-amber-800">—</div>
+          <div class="mt-0.5 text-[11px] text-slate-500">含資源稅、暴利稅與所得稅</div>
+        </article>
+      </div>
+
+      <!-- Forecast Comparison Chart -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+          <div>
+            <p class="eyebrow">橫向盈利與估值對比</p>
+            <h2 id="forecastChartTitle" class="text-base sm:text-lg font-bold text-slate-900">2026E 預測普通股淨利 (US$B) vs 預測 P/E (×)</h2>
+          </div>
+          <div class="inline-flex rounded-xl bg-slate-100 p-1 gap-1" id="chartMetricToggle">
+            <button type="button" data-chart-metric="pe" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-900 text-white">淨利 &amp; P/E</button>
+            <button type="button" data-chart-metric="fcf" class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600">可分配 FCF 率</button>
+          </div>
+        </div>
+        <div class="relative h-64 sm:h-72">
+          <canvas id="forecastCompareChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Forecast Matrix: Cards on iPhone/iPad + Full Table on Desktop -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 sm:px-5 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="eyebrow">確定性盈利預測矩陣（輕點公司進入單企拆解）</p>
+            <h2 id="matrixTitle" class="text-base sm:text-lg font-bold text-slate-900">2026E 六大油企盈利、稅項與可分配現金流</h2>
+          </div>
+          <span class="text-xs text-slate-500">單位：十億美元 (US$B)</span>
+        </div>
+
+        <!-- Mobile / iPad Cards (Zero Horizontal Scroll) -->
+        <div id="forecastCardsMobile" class="lg:hidden p-3.5 sm:p-4 grid grid-cols-1 md:grid-cols-2 gap-3 tabular-nums"></div>
+
+        <!-- Desktop Full Table -->
+        <div class="hidden lg:block table-scroll">
+          <table class="w-full min-w-[1100px] text-sm border-collapse">
+            <thead class="bg-slate-50 text-xs text-slate-500">
+              <tr>
+                <th class="px-4 py-3 text-left font-semibold">公司</th>
+                <th class="px-2.5 py-3 text-right font-semibold">預測產量</th>
+                <th class="px-2.5 py-3 text-right font-semibold">實現油 / 氣價</th>
+                <th class="px-2.5 py-3 text-right font-semibold">總稅負</th>
+                <th class="px-2.5 py-3 text-right font-semibold">普通股淨利</th>
+                <th class="px-2.5 py-3 text-right font-semibold">預測 EPS</th>
+                <th class="px-2.5 py-3 text-right font-semibold">預測 P/E</th>
+                <th class="px-2.5 py-3 text-right font-semibold">Capex</th>
+                <th class="px-2.5 py-3 text-right font-semibold">可分配 FCF</th>
+                <th class="px-2.5 py-3 text-right font-semibold">FCF 收益率</th>
+                <th class="px-4 py-3 text-right font-semibold">EV / FCF</th>
+              </tr>
+            </thead>
+            <tbody id="forecastTableBody" class="divide-y divide-slate-100 tabular-nums"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: SINGLE COMPANY DEEP DIVE ==================== -->
+    <section id="tab-company" class="hidden space-y-5">
+      <!-- Company Picker Pills -->
+      <div id="companyPicker" class="grid grid-cols-3 sm:grid-cols-6 gap-2"></div>
+
+      <!-- Company Header & Key Forecast Cards -->
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span id="compTickerBadge" class="px-2 py-0.5 rounded-md bg-cyan-100 text-cyan-900 text-xs font-extrabold">00883.HK</span>
+              <span id="compPlanTag" class="text-xs font-semibold text-slate-500">—</span>
+            </div>
+            <h2 id="compNameTitle" class="text-xl sm:text-2xl font-extrabold text-slate-900 mt-1">—</h2>
+            <p id="compPlanSummary" class="text-xs sm:text-sm text-slate-600 mt-1 leading-5">—</p>
+          </div>
+          <div class="text-right tabular-nums">
+            <div class="text-[11px] text-slate-500">基準股價 / 市值</div>
+            <div id="compPriceMktCap" class="text-base sm:text-lg font-extrabold text-slate-900">—</div>
+            <div id="compEvLabel" class="text-xs text-slate-500">—</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3 tabular-nums">
+          <div class="rounded-xl border border-cyan-200 bg-cyan-50/60 p-3.5">
+            <div class="text-[11px] font-semibold text-cyan-900">預測普通股淨利</div>
+            <div id="compNi" class="mt-1 text-xl sm:text-2xl font-extrabold text-slate-900">—</div>
+            <div id="compEps" class="text-[11px] text-cyan-800 mt-0.5">—</div>
+          </div>
+          <div class="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3.5">
+            <div class="text-[11px] font-semibold text-emerald-900">普通股可分配 FCF</div>
+            <div id="compDistFcf" class="mt-1 text-xl sm:text-2xl font-extrabold text-emerald-800">—</div>
+            <div id="compFcfYield" class="text-[11px] text-emerald-800 mt-0.5">—</div>
+          </div>
+          <div class="rounded-xl border border-amber-200 bg-amber-50/60 p-3.5">
+            <div class="text-[11px] font-semibold text-amber-900">合計總稅負</div>
+            <div id="compTotalTax" class="mt-1 text-xl sm:text-2xl font-extrabold text-amber-900">—</div>
+            <div id="compTaxRateEff" class="text-[11px] text-amber-800 mt-0.5">—</div>
+          </div>
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+            <div class="text-[11px] font-semibold text-slate-600">實現油價 / 氣價</div>
+            <div id="compRealized" class="mt-1 text-lg sm:text-xl font-extrabold text-slate-900">—</div>
+            <div id="compMixNote" class="text-[11px] text-slate-500 mt-0.5">—</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- P&L + Tax + Cash Flow Bridge (Zero Horizontal Scroll) & 3-Year Trajectory Chart -->
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200">
+            <p class="eyebrow">逐項損益、稅項與現金流預測橋</p>
+            <h3 id="compBridgeTitle" class="text-base font-bold text-slate-900">2026E 盈利至可分配 FCF 明細 (US$B)</h3>
+          </div>
+          <div id="compBridgeBody" class="divide-y divide-slate-100 px-4 sm:px-5 py-1 tabular-nums"></div>
+        </div>
+
+        <div class="lg:col-span-5 space-y-5">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+            <p class="eyebrow">Business Plan 產量與盈利路徑</p>
+            <h3 class="text-base font-bold text-slate-900 mt-0.5">2026E–2028E 淨利與可分配 FCF (US$B)</h3>
+            <div class="relative h-56 mt-3">
+              <canvas id="compTrajectoryChart"></canvas>
+            </div>
+          </div>
+
+          <div class="bg-slate-950 text-white rounded-2xl p-4 sm:p-5 shadow-sm">
+            <p class="eyebrow text-cyan-300">專屬稅制與資本開支註記</p>
+            <ul id="compNotesList" class="mt-3 space-y-2 text-xs leading-5 text-slate-300"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: LATEST OFFICIAL BUSINESS PLANS ==================== -->
+    <section id="tab-plans" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+        <p class="eyebrow">2026–2030 / 2031 官方戰略與資本開支規劃</p>
+        <h2 class="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">六大油企最新 Business Plan 總覽</h2>
+        <p class="text-xs text-slate-500 mt-1">所有產量目標、Capex 預算與核心投產項目均整合自各公司最新 2025/2026 企業戰略發布、投資者日及三季報指引，並直接驅動本站 2026E–2028E 預測引擎。</p>
+      </div>
+      <div id="plansGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+    <!-- ==================== TAB 4: OIL/GAS REALIZATION & TAX STRUCTURE ==================== -->
+    <section id="tab-taxgas" class="hidden space-y-5">
+      <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+        <p class="eyebrow">稅負結構橫向對比</p>
+        <h2 id="taxChartTitle" class="text-base sm:text-lg font-bold text-slate-900 mt-0.5">2026E 總稅負拆解：資源/生產稅 vs 暴利/特別參與金 vs 所得稅 (US$B)</h2>
+        <div class="relative h-64 sm:h-72 mt-3">
+          <canvas id="taxBreakdownChart"></canvas>
+        </div>
+      </div>
+
+      <div id="taxGasCards" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </section>
+
+  </main>
+
+  <!-- Desktop / iPad Footer -->
+  <footer class="hidden md:block border-t border-slate-200 bg-white">
+    <div class="max-w-7xl mx-auto px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+      <div>Global Oil Earnings Forecast Lab · 整合六大油企最新 Business Plan、獨立油氣實現價與各項稅制之確定性預測模型。</div>
+      <div>報價基準：2026-11-30（港股／商品）及 2026-11-28（美股）· 僅供研究參考。</div>
+    </div>
+  </footer>
+
+  <!-- iPhone Bottom Tab Bar -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/92 border-t border-slate-200 bottom-nav shadow-[0_-4px_16px_rgba(15,23,42,0.06)]" aria-label="底部主選單">
+    <div class="grid grid-cols-4 px-1 pt-1">
+      <button type="button" data-tab="forecast" class="bottom-tab active flex flex-col items-center justify-center gap-0.5 rounded-xl">
+        <i data-lucide="calculator" class="w-5 h-5"></i>
+        <span class="text-[10px] font-bold">六企預測</span>
+      </button>
+      <button type="button" data-tab="company" class="bottom-tab flex flex-col items-center justify-center gap-0.5 rounded-xl">
+        <i data-lucide="building-2" class="w-5 h-5"></i>
+        <span class="text-[10px] font-bold">單企拆解</span>
+      </button>
+      <button type="button" data-tab="plans" class="bottom-tab flex flex-col items-center justify-center gap-0.5 rounded-xl">
+        <i data-lucide="map" class="w-5 h-5"></i>
+        <span class="text-[10px] font-bold">戰略規劃</span>
+      </button>
+      <button type="button" data-tab="taxgas" class="bottom-tab flex flex-col items-center justify-center gap-0.5 rounded-xl">
+        <i data-lucide="receipt" class="w-5 h-5"></i>
+        <span class="text-[10px] font-bold">氣價稅制</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Toast -->
+  <div id="toast" class="toast opacity-0 pointer-events-none bg-slate-900 text-white text-xs font-semibold px-4 py-2.5 rounded-full shadow-lg border border-slate-700"></div>
+
+  <script>
+    // =========================================================================
+    // 1. GROUNDED 6-MAJOR DATASET (Business Plans, Oil/Gas Realizations, Taxes)
+    // =========================================================================
+    const COMPANIES = [
+      {
+        id: "00883.HK", name: "中國海洋石油", shortName: "中海油", ticker: "00883.HK", yahooSym: "0883.HK", isCnooc: true,
+        priceUsd: 2.725, priceLocalLabel: "HK$21.34", sharesB: 47.57, netDebtB: -39.43, leaseEvAdjB: 0, prefNciB: 0.38,
+        // Latest Business Plan: 2026 780-800 mmboe (mid 790 = 2164 kboe/d), 2027 810-830 mmboe (mid 820 = 2247 kboe/d), 2028E 850 mmboe (2330 kboe/d)
+        prodKboed: { 2026: 2164, 2027: 2247, 2028: 2330 },
+        capexB: { 2026: 17.56, 2027: 18.00, 2028: 18.30 },
+        liquidsRatio: 0.782,
+        oilMode: "discount", oilDiscount: 2.11, oilRealizationPct: 0.976,
+        usGasShare: 0.0, usGasFactor: 0.0, intlGasFactor: 0.762, // 10.50 * 0.762 = $8.00/mcf (China long-term contract gas)
+        gasMechanism: "100% 中國長約及海外氣價（與美國 HH 脫鉤，2026H1 實績 US$8.00/mcf、9M26 US$8.13/mcf）",
+        loePerBoe: 7.60, ddaPerBoe: 14.78, otherCostPerBoe: 4.50,
+        royaltyTaxRate: 0.0561, windfallType: "cnooc_sog", etr: 0.281,
+        downstreamEbitB: 0.35, netInterestB: -0.25, prefDivB: 0, leaseAndIntOutsideCfoB: 0, nonCashAddbackB: 0.85,
+        whtPct: 10, dividendPolicy: "2025–2027 派息率 ≥45%（香港/離岸 WHT 10%）",
+        planTitle: "2025–2027 經營策略與發展計劃（含 2026Q3 實績）",
+        planHorizon: "2026–2028E",
+        planTargetProd: "2026: 780–800 mmboe；2027: 810–830 mmboe（9M26 已達 593.7 mmboe / 75.2%）",
+        planCapex: "2026 指引 RMB 112–122bn（約 US$17.6B），2027–28 維持約 US$18B",
+        planProjects: "渤海億噸級油田群、南海深水氣田、蓋亞那 Stabroek（25% 權益）、巴西 Búzios 深水",
+        planCapitalAlloc: "淨現金 US$39.4B（2026Q3 期末 RMB 262.8bn），全行業唯一巨額淨現金；無租賃或優先股剛性扣減",
+        taxSummary: "中國資源稅及其他稅金 5.61% ＋ 境內原油（69.02%）五級特別收益金（$65起徵 20%–40%）＋ 企業所得稅 28.1%。",
+      },
+      {
+        id: "XOM", name: "埃克森美孚", shortName: "XOM", ticker: "XOM", yahooSym: "XOM", isCnooc: false,
+        priceUsd: 160.18, priceLocalLabel: "US$160.18", sharesB: 4.079, netDebtB: 22.10, leaseEvAdjB: 6.94, prefNciB: 6.73,
+        // Dec 2025 Corporate Plan to 2030: 2026 4650 -> 2030 5500 kboe/d; Capex $27-29B in 2026, $28-32B/yr in 2027-30
+        prodKboed: { 2026: 4650, 2027: 4880, 2028: 5120 },
+        capexB: { 2026: 28.0, 2027: 30.0, 2028: 30.0 },
+        liquidsRatio: 0.731,
+        oilMode: "ratio", oilDiscount: 0, oilRealizationPct: 0.935,
+        usGasShare: 0.45, usGasFactor: 0.85, intlGasFactor: 0.82,
+        gasMechanism: "45% 美國氣（約 0.85× HH）＋ 55% 國際 LNG／歐洲氣（卡達、巴布亞新幾內亞等，約 0.82× 國際氣）",
+        loePerBoe: 11.29, ddaPerBoe: 14.76, otherCostPerBoe: 4.20,
+        royaltyTaxRate: 0.045, windfallType: "none", etr: 0.320,
+        downstreamEbitB: 10.50, netInterestB: 0.50, prefDivB: 0, leaseAndIntOutsideCfoB: 0, nonCashAddbackB: 2.20,
+        whtPct: 30, dividendPolicy: "股息貴族穩定增派 ＋ 大規模回購（香港投資者 WHT 30%）",
+        planTitle: "2030 Corporate Plan Update（2025年12月更新）",
+        planHorizon: "2026–2030E",
+        planTargetProd: "2026 指引 4,600–4,700 kboe/d → 2030 目標 5,500 kboe/d（二疊紀 2.5M + 蓋亞那 1.3M）",
+        planCapex: "2026 現金 Capex US$27–29B；2027–2030 每年 US$28–32B",
+        planProjects: "蓋亞那 Uaru/Whiptail 投產、Pioneer 二疊紀整合（協同效益 >$3B/年）、Golden Pass LNG",
+        planCapitalAlloc: "較 2024 年目標新增 $25B 盈利及 $35B 現金流（固定油價口徑），較 2019 累計削減結構性成本 $20B",
+        taxSummary: "美國聯邦及海外生產/特許稅約 4.5% ＋ 全球綜合有效所得稅率 32.0%（2025–26 區間 24%–36%）；IFRS EV 加回經營租賃 $6.94B。",
+      },
+      {
+        id: "CVX", name: "雪佛龍", shortName: "CVX", ticker: "CVX", yahooSym: "CVX", isCnooc: false,
+        priceUsd: 212.45, priceLocalLabel: "US$212.45", sharesB: 1.9654, netDebtB: 20.73, leaseEvAdjB: 5.99, prefNciB: 5.65,
+        // Nov 2025 Investor Day & Dec 2025 Budget: 2026 3980-4100 kboe/d, 2-3% CAGR to 2030; Capex $18-19B
+        prodKboed: { 2026: 4020, 2027: 4120, 2028: 4225 },
+        capexB: { 2026: 18.5, 2027: 19.0, 2028: 19.0 },
+        liquidsRatio: 0.628,
+        oilMode: "ratio", oilDiscount: 0, oilRealizationPct: 0.920,
+        usGasShare: 0.40, usGasFactor: 0.78, intlGasFactor: 0.78,
+        gasMechanism: "37.2% 產量為天然氣（六企最高）：40% 美國氣 ＋ 60% 澳洲 Gorgon/Wheatstone LNG 與東地中海氣田",
+        loePerBoe: 9.71, ddaPerBoe: 14.58, otherCostPerBoe: 4.10,
+        royaltyTaxRate: 0.042, windfallType: "none", etr: 0.368,
+        downstreamEbitB: 6.20, netInterestB: 0.60, prefDivB: 0, leaseAndIntOutsideCfoB: 0, nonCashAddbackB: 2.50,
+        whtPct: 30, dividendPolicy: "股息增長同業領先（年化股息 $13.99B，香港 WHT 30%）",
+        planTitle: "2025 Investor Day 2026–2030 現金流增長計劃",
+        planHorizon: "2026–2030E",
+        planTargetProd: "2026 目標 3,980–4,100 kboe/d（併購 Hess 後放量）；2026–2030 年複合增長 2%–3%",
+        planCapex: "2026 預算 US$18–19B；2027–2028 維持約 US$19B 紀律開支",
+        planProjects: "哈薩克 TCO FGP 擴建分紅（9M26 實收 $5.76B）、蓋亞那 30% 權益、墨西哥灣深水、西德州 AI 數據中心供電",
+        planCapitalAlloc: "目標調整後 FCF 年增速 >10%；2026 年底前再削結構性成本 $3–4B ＋ Hess 協同效益 $1.5B",
+        taxSummary: "高國際上游佔比令全球有效所得稅率達 36.8%（2025 10-K 及 2026 稅務透明報告）；IFRS EV 加回經營租賃 $5.99B。",
+      },
+      {
+        id: "COP", name: "康菲石油", shortName: "COP", ticker: "COP", yahooSym: "COP", isCnooc: false,
+        priceUsd: 136.80, priceLocalLabel: "US$136.80", sharesB: 1.1823, netDebtB: 13.33, leaseEvAdjB: 0, prefNciB: 0,
+        // 3Q26 release: 2026 2295-2325 kboe/d, Capex $12.0-12.5B; 2027 Qatar NFE & Port Arthur LNG; 2029 Willow (+180 kboe/d)
+        prodKboed: { 2026: 2310, 2027: 2390, 2028: 2470 },
+        capexB: { 2026: 12.25, 2027: 12.00, 2028: 11.50 },
+        liquidsRatio: 0.717,
+        oilMode: "ratio", oilDiscount: 0, oilRealizationPct: 0.910,
+        usGasShare: 0.55, usGasFactor: 0.82, intlGasFactor: 0.84,
+        gasMechanism: "55% 美國 Lower 48 氣（約 0.82× HH）＋ 45% 歐洲、APLNG 及卡達 LNG（約 0.84× 國際氣）",
+        loePerBoe: 11.45, ddaPerBoe: 14.25, otherCostPerBoe: 4.30,
+        royaltyTaxRate: 0.065, windfallType: "none", etr: 0.360,
+        downstreamEbitB: 0.90, netInterestB: 0.75, prefDivB: 0, leaseAndIntOutsideCfoB: 0, nonCashAddbackB: 1.10,
+        whtPct: 30, dividendPolicy: "3Q26 季息上調 11% 至 $0.93/股 ＋ 高回購率（香港 WHT 30%）",
+        planTitle: "純上游中長期增長計劃（Marathon 併表與 LNG/Willow）",
+        planHorizon: "2026–2029E",
+        planTargetProd: "2026 指引 2,295–2,325 kboe/d（Lower 48 佔 1,517 kboe/d）；2027 LNG 放量、2029 Willow +180 kboe/d",
+        planCapex: "2026 指引 US$12.0–12.5B；隨大型 LNG 項目完工，2027–28 降至 US$11.5–12.0B",
+        planProjects: "卡達 NFE 與 Port Arthur LNG（2027 投產）、阿拉斯加 Willow（總投資 $8.5–9B，2029 投產）、售挪威資產 $4.425B",
+        planCapitalAlloc: "純上游高資本回報配置；3Q26 單季回購 $2.4B、派息 $1.0B，非核心資產處置強化資產負債表",
+        taxSummary: "含美國州生產稅與加拿大 Surmont 特許權費（約 6.5% 營收）＋ 全球有效所得稅率指引 36.0%（1Q26 簡報 35%–37%）。",
+      },
+      {
+        id: "OXY", name: "西方石油", shortName: "OXY", ticker: "OXY", yahooSym: "OXY", isCnooc: false,
+        priceUsd: 54.17, priceLocalLabel: "US$54.17", sharesB: 1.0128, netDebtB: 7.95, leaseEvAdjB: 0.79, prefNciB: 9.13,
+        // 2Q26/3Q26 plan: 2026 1430-1470 kboe/d, flat 2027-2030; Capex $5.5-5.9B in 2026, $5.9B in 2027; $4B sustainable CF by 2030
+        prodKboed: { 2026: 1440, 2027: 1445, 2028: 1450 },
+        capexB: { 2026: 5.70, 2027: 5.90, 2028: 5.90 },
+        liquidsRatio: 0.728,
+        oilMode: "ratio", oilDiscount: 0, oilRealizationPct: 0.735, // 3Q26 8-K: 48.8% crude @ 94% Brent + 24% NGL @ 28% Brent
+        usGasShare: 0.80, usGasFactor: 0.54, intlGasFactor: 0.50, // 3Q26 8-K: domestic gas 54% of NYMEX due to Permian Waha basis
+        gasMechanism: "80% 美國本土氣（受二疊紀 Waha 管輸折價影響，3Q26 實績僅 NYMEX 54% / $1.61/mcf）＋ 20% 中東氣",
+        loePerBoe: 8.78, ddaPerBoe: 13.10, otherCostPerBoe: 3.90,
+        royaltyTaxRate: 0.058, windfallType: "none", etr: 0.290,
+        downstreamEbitB: 0.65, netInterestB: 0.70, prefDivB: 0.68, leaseAndIntOutsideCfoB: 0, nonCashAddbackB: 0.55,
+        whtPct: 30, dividendPolicy: "去槓桿優先；普通季息 $0.28/股，須先付巴郡 8% 優先股息 $0.68B/年",
+        planTitle: "售 OxyChem 後持續經營 2030 可持續現金流計劃",
+        planHorizon: "2026–2030E",
+        planTargetProd: "2026 指引 1,430–1,470 kboe/d；2027–2030 維持 1,400–1,450 kboe/d 穩產不盲目擴張",
+        planCapex: "2026 指引 US$5.5–5.9B；2027 起點預算 US$5.9B",
+        planProjects: "2026 年初完成 $9.7B 出售 OxyChem，本金債務降至 $10B（新目標 $6B）；側鑽與先進 EOR 驅動至 2030 增 $4B 現金流",
+        planCapitalAlloc: "年化利息支出較 2025 減少 ~$630M；EV 與普通股盈利均須嚴格扣除巴郡 $8.49B 優先股（年息 $0.68B）",
+        taxSummary: "美國生產及從價稅約 5.8% ＋ 持續經營有效所得稅率 29.0%（2026 8-K 區間 23%–33%）；普通股淨利扣 $0.68B 優先股息。",
+      },
+      {
+        id: "PBR", name: "巴西石油", shortName: "PBR", ticker: "PBR", yahooSym: "PBR", isCnooc: false,
+        priceUsd: 16.84, priceLocalLabel: "US$16.84", sharesB: 6.497, netDebtB: 57.85, leaseEvAdjB: 0, prefNciB: 0.18,
+        // BP 2027-2031 (approved Nov 23, 2026): $122B 5-yr Capex ($86B E&P, $23B Downstream); 2.9 MMbpd oil+NGL sustained (~3450-3550 kboe/d)
+        prodKboed: { 2026: 3350, 2027: 3450, 2028: 3550 },
+        capexB: { 2026: 21.5, 2027: 23.5, 2028: 23.5 },
+        liquidsRatio: 0.811,
+        oilMode: "ratio", oilDiscount: 0, oilRealizationPct: 0.955,
+        usGasShare: 0.0, usGasFactor: 0.0, intlGasFactor: 0.68,
+        gasMechanism: "100% 巴西鹽下伴生氣國內合約定價（約 0.68× 國際氣基準）；液體佔比 81.1% 為六企油價槓桿最高",
+        loePerBoe: 6.39, ddaPerBoe: 10.85, otherCostPerBoe: 4.80,
+        royaltyTaxRate: 0.100, windfallType: "pbr_sp", etr: 0.310,
+        downstreamEbitB: 3.20, netInterestB: 2.10, prefDivB: 0, leaseAndIntOutsideCfoB: 13.00, nonCashAddbackB: 4.80,
+        whtPct: 10, dividendPolicy: "浮動派息（45% × 嚴格 FCF），2026 起非居民開徵 10% WHT",
+        planTitle: "Business Plan 2027–2031（2026年11月23日董事會批准）",
+        planHorizon: "2027–2031E",
+        planTargetProd: "2026 目標 3,300–3,400 kboe/d（9M26 3,359, +13.9%）；2027–31 維持 2.9 MMbpd 原油+NGL 商業產量",
+        planCapex: "2027–2031 總投資 US$122B（同比 +12%，E&P $86B + 煉化/轉型 $23B），2026 現金 Capex $21–22B",
+        planProjects: "Búzios 等 9 座全新 FPSO 投產、赤道邊緣（Equatorial Margin）勘探 $10B、煉廠升級與生物燃料",
+        planCapitalAlloc: "IFRS 16 FPSO 租賃本金還款（~$11.0B/年）＋ 融資活動債務利息（~$2.0B/年）為剛性現金流出，計算可分配 FCF 必須扣除",
+        taxSummary: "巴西政府分成重：法定特許權費（Royalties ~10%）＋ 鹽下高產油田特別參與金（Special Participation 累進 3%–14%）＋ 所得稅 31.0%。",
+      },
+    ];
+
+    // =========================================================================
+    // 2. DETERMINISTIC FORECAST ENGINE
+    // =========================================================================
+    function cnoocSogPerBbl(realizedOil) {
+      if (realizedOil <= 65) return 0;
+      if (realizedOil <= 70) return (realizedOil - 65) * 0.20;
+      if (realizedOil <= 75) return (realizedOil - 65) * 0.25 - 0.25;
+      if (realizedOil <= 80) return (realizedOil - 65) * 0.30 - 0.75;
+      if (realizedOil <= 85) return (realizedOil - 65) * 0.35 - 1.50;
+      return (realizedOil - 65) * 0.40 - 2.50;
+    }
+
+    function pbrSpecialParticipationRate(realizedOil) {
+      if (realizedOil <= 60) return 0.03;
+      if (realizedOil <= 80) return 0.03 + (realizedOil - 60) * 0.0025;
+      return Math.min(0.14, 0.08 + (realizedOil - 80) * 0.0020);
+    }
+
+    function forecastCompany(c, year, brent, henryHub, intlGas) {
+      const prodK = c.prodKboed[year];
+      const annualBoeMm = prodK * 0.365;
+      const liquidsMm = annualBoeMm * c.liquidsRatio;
+      const gasMmboe = annualBoeMm * (1 - c.liquidsRatio);
+      const gasBcf = gasMmboe * 6;
+
+      const realizedOil = c.oilMode === "discount"
+        ? Math.max(20, brent - c.oilDiscount)
+        : Math.max(20, brent * c.oilRealizationPct);
+
+      const realizedGas = c.usGasShare * (henryHub * c.usGasFactor) + (1 - c.usGasShare) * (intlGas * c.intlGasFactor);
+
+      const oilRevB = liquidsMm * realizedOil / 1000;
+      const gasRevB = gasBcf * realizedGas / 1000;
+      const upstreamRevB = oilRevB + gasRevB;
+
+      // Itemized Pre-Income Taxes
+      const prodRoyaltyTaxB = upstreamRevB * c.royaltyTaxRate;
+      let windfallTaxB = 0;
+      let windfallLabel = "特別暴利稅 / 參與金";
+      if (c.windfallType === "cnooc_sog") {
+        windfallTaxB = cnoocSogPerBbl(realizedOil) * liquidsMm * 0.69024 / 1000;
+        windfallLabel = "中國石油特別收益金 (五級暴利稅)";
+      } else if (c.windfallType === "pbr_sp") {
+        windfallTaxB = oilRevB * pbrSpecialParticipationRate(realizedOil);
+        windfallLabel = "巴西特別參與金 (Special Participation)";
+      }
+
+      const opexB = annualBoeMm * c.loePerBoe / 1000;
+      const ddaB = annualBoeMm * c.ddaPerBoe / 1000;
+      const otherCostB = annualBoeMm * c.otherCostPerBoe / 1000;
+
+      const upstreamEbitB = upstreamRevB - prodRoyaltyTaxB - windfallTaxB - opexB - ddaB - otherCostB;
+      const pretaxB = upstreamEbitB + c.downstreamEbitB - c.netInterestB;
+      const incomeTaxB = Math.max(0, pretaxB) * c.etr;
+      const totalTaxB = prodRoyaltyTaxB + windfallTaxB + incomeTaxB;
+      const netIncomeTotalB = pretaxB - incomeTaxB;
+      const netIncomeCommonB = netIncomeTotalB - c.prefDivB;
+
+      const cfoB = netIncomeTotalB + ddaB + c.nonCashAddbackB;
+      const capexB = c.capexB[year];
+      const strictFcfB = cfoB - capexB;
+      const distFcfB = strictFcfB - c.leaseAndIntOutsideCfoB - c.prefDivB;
+
+      const mktCapB = c.priceUsd * c.sharesB;
+      const evB = mktCapB + c.netDebtB + c.leaseEvAdjB + c.prefNciB;
+      const epsUsd = netIncomeCommonB / c.sharesB;
+      const pe = epsUsd > 0 ? c.priceUsd / epsUsd : null;
+      const fcfYieldPct = mktCapB > 0 ? (distFcfB / mktCapB) * 100 : 0;
+      const evFcf = distFcfB > 0 ? evB / distFcfB : null;
+      const effTotalTaxPct = upstreamRevB > 0 ? (totalTaxB / upstreamRevB) * 100 : 0;
+
+      return {
+        company: c, year, prodK, annualBoeMm, liquidsMm, gasBcf,
+        realizedOil, realizedGas, oilRevB, gasRevB, upstreamRevB,
+        prodRoyaltyTaxB, windfallTaxB, windfallLabel, opexB, ddaB, otherCostB,
+        upstreamEbitB, downstreamEbitB: c.downstreamEbitB, netInterestB: c.netInterestB,
+        pretaxB, incomeTaxB, totalTaxB, effTotalTaxPct,
+        netIncomeTotalB, prefDivB: c.prefDivB, netIncomeCommonB,
+        cfoB, capexB, strictFcfB, leaseDedB: c.leaseAndIntOutsideCfoB, distFcfB,
+        mktCapB, evB, epsUsd, pe, fcfYieldPct, evFcf,
+      };
+    }
+
+    // =========================================================================
+    // 3. STATE & CHARTS
+    // =========================================================================
+    const state = {
+      activeTab: "forecast",
+      year: 2026,
+      brent: 92,
+      henryHub: 3.5,
+      intlGas: 10.5,
+      selectedCompanyId: "00883.HK",
+      chartMetric: "pe",
+      isRefreshing: false,
+      usdHkd: 7.8324,
+    };
+
+    const charts = { compare: null, trajectory: null, tax: null };
+    const fmt1 = (v) => v.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    const fmt2 = (v) => v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      el.classList.remove("opacity-0");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        el.classList.remove("show");
+        el.classList.add("opacity-0");
+      }, 2000);
+    }
+
+    // =========================================================================
+    // 4. RENDER FUNCTIONS
+    // =========================================================================
+    function renderControls() {
+      document.getElementById("valBrent").textContent = state.brent;
+      document.getElementById("sliderBrent").value = state.brent;
+      document.getElementById("valHH").textContent = state.henryHub.toFixed(2);
+      document.getElementById("sliderHH").value = state.henryHub;
+      document.getElementById("valIntlGas").textContent = state.intlGas.toFixed(2);
+      document.getElementById("sliderIntlGas").value = state.intlGas;
+
+      document.querySelectorAll("#yearSelector [data-year]").forEach(btn => {
+        const active = Number(btn.dataset.year) === state.year;
+        btn.className = active
+          ? "px-3 py-1.5 rounded-lg text-xs font-bold transition bg-slate-900 text-white shadow-sm"
+          : "px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900";
+      });
+    }
+
+    function renderForecastTab() {
+      const results = COMPANIES.map(c => forecastCompany(c, state.year, state.brent, state.henryHub, state.intlGas));
+
+      // Top KPIs
+      const validPe = results.filter(r => r.pe !== null && r.pe > 0).sort((a, b) => a.pe - b.pe);
+      if (validPe.length) {
+        document.getElementById("kpiLowestPe").textContent = `${validPe[0].company.shortName} ${fmt1(validPe[0].pe)}×`;
+        document.getElementById("kpiLowestPeSub").textContent = `淨利 US$${fmt1(validPe[0].netIncomeCommonB)}B · EPS $${fmt2(validPe[0].epsUsd)}`;
+      } else {
+        document.getElementById("kpiLowestPe").textContent = "—";
+      }
+
+      const bestFcf = [...results].sort((a, b) => b.fcfYieldPct - a.fcfYieldPct)[0];
+      document.getElementById("kpiHighestFcf").textContent = `${bestFcf.company.shortName} ${fmt1(bestFcf.fcfYieldPct)}%`;
+      document.getElementById("kpiHighestFcfSub").textContent = `可分配 FCF US$${fmt1(bestFcf.distFcfB)}B`;
+
+      const totalNi = results.reduce((s, r) => s + r.netIncomeCommonB, 0);
+      const totalFcf = results.reduce((s, r) => s + r.distFcfB, 0);
+      const totalTax = results.reduce((s, r) => s + r.totalTaxB, 0);
+      document.getElementById("kpiTotalNi").textContent = `US$${fmt1(totalNi)}B`;
+      document.getElementById("kpiTotalNiSub").textContent = `${state.year}E 合計可分配 FCF US$${fmt1(totalFcf)}B`;
+      document.getElementById("kpiTotalTax").textContent = `US$${fmt1(totalTax)}B`;
+
+      document.getElementById("matrixTitle").textContent = `${state.year}E 六大油企盈利、稅項與可分配現金流`;
+      document.getElementById("forecastChartTitle").textContent = state.chartMetric === "pe"
+        ? `${state.year}E 預測普通股淨利 (US$B) vs 預測 P/E (×)`
+        : `${state.year}E 普通股可分配 FCF 收益率 (%) 對比`;
+
+      // Mobile / iPad Cards (Zero Horizontal Scroll)
+      document.getElementById("forecastCardsMobile").innerHTML = results.map(r => `
+        <button type="button" data-open-company="${r.company.id}" class="w-full text-left rounded-2xl border p-3.5 transition ${r.company.isCnooc ? "border-cyan-500 bg-cyan-50/50 ring-1 ring-cyan-400" : "border-slate-200 bg-slate-50/50 active:bg-slate-100"}">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <span class="text-base font-extrabold text-slate-900">${r.company.name}</span>
+              <span class="ml-1 text-xs font-semibold text-slate-500">${r.company.ticker}</span>
+            </div>
+            <span class="px-2 py-0.5 rounded-lg text-xs font-extrabold ${r.pe && r.pe < 8 ? "bg-cyan-100 text-cyan-900" : "bg-slate-200 text-slate-800"}">${r.pe ? `P/E ${fmt1(r.pe)}×` : "虧損"}</span>
+          </div>
+          <div class="mt-2.5 grid grid-cols-3 gap-2 text-xs">
+            <div><div class="text-[10px] text-slate-500">普通股淨利</div><div class="font-bold text-slate-900">$${fmt1(r.netIncomeCommonB)}B</div></div>
+            <div><div class="text-[10px] text-slate-500">可分配 FCF</div><div class="font-bold ${r.distFcfB >= 0 ? "text-emerald-700" : "text-rose-700"}">$${fmt1(r.distFcfB)}B</div></div>
+            <div><div class="text-[10px] text-slate-500">FCF 收益率</div><div class="font-bold ${r.fcfYieldPct >= 10 ? "text-emerald-700" : r.fcfYieldPct < 0 ? "text-rose-700" : "text-slate-900"}">${fmt1(r.fcfYieldPct)}%</div></div>
+            <div><div class="text-[10px] text-slate-500">實現油 / 氣價</div><div class="font-semibold text-slate-700">$${fmt1(r.realizedOil)} / $${fmt2(r.realizedGas)}</div></div>
+            <div><div class="text-[10px] text-slate-500">合計總稅負</div><div class="font-semibold text-amber-800">$${fmt1(r.totalTaxB)}B</div></div>
+            <div><div class="text-[10px] text-slate-500">產量 / Capex</div><div class="font-semibold text-slate-700">${Math.round(r.prodK).toLocaleString()}k / $${fmt1(r.capexB)}B</div></div>
+          </div>
+        </button>
+      `).join("");
+
+      // Desktop Full Table
+      document.getElementById("forecastTableBody").innerHTML = results.map(r => `
+        <tr data-open-company="${r.company.id}" class="cursor-pointer transition ${r.company.isCnooc ? "bg-cyan-50/70 font-semibold" : "hover:bg-slate-50"}">
+          <td class="px-4 py-3 font-bold text-slate-900">${r.company.name} <span class="text-xs font-normal text-slate-500">(${r.company.ticker})</span></td>
+          <td class="px-2.5 py-3 text-right">${Math.round(r.prodK).toLocaleString()} kboe/d</td>
+          <td class="px-2.5 py-3 text-right">$${fmt1(r.realizedOil)} / $${fmt2(r.realizedGas)}</td>
+          <td class="px-2.5 py-3 text-right text-amber-800">$${fmt1(r.totalTaxB)}B</td>
+          <td class="px-2.5 py-3 text-right font-bold text-slate-900">$${fmt1(r.netIncomeCommonB)}B</td>
+          <td class="px-2.5 py-3 text-right">$${fmt2(r.epsUsd)}</td>
+          <td class="px-2.5 py-3 text-right font-bold ${r.pe && r.pe < 8 ? "text-cyan-800" : ""}">${r.pe ? `${fmt1(r.pe)}×` : "不適用"}</td>
+          <td class="px-2.5 py-3 text-right text-slate-600">$${fmt1(r.capexB)}B</td>
+          <td class="px-2.5 py-3 text-right font-bold ${r.distFcfB >= 0 ? "text-emerald-700" : "text-rose-700"}">$${fmt1(r.distFcfB)}B</td>
+          <td class="px-2.5 py-3 text-right font-bold ${r.fcfYieldPct >= 10 ? "text-emerald-700" : r.fcfYieldPct < 0 ? "text-rose-700" : ""}">${fmt1(r.fcfYieldPct)}%</td>
+          <td class="px-4 py-3 text-right font-semibold">${r.evFcf ? `${fmt1(r.evFcf)}×` : "不適用"}</td>
+        </tr>
+      `).join("");
+
+      renderForecastChart(results);
+    }
+
+    function renderForecastChart(results) {
+      const ctx = document.getElementById("forecastCompareChart");
+      if (!ctx) return;
+      const labels = results.map(r => r.company.shortName);
+
+      if (charts.compare) {
+        charts.compare.destroy();
+        charts.compare = null;
+      }
+
+      if (state.chartMetric === "pe") {
+        charts.compare = new Chart(ctx, {
+          type: "bar",
+          data: {
+            labels,
+            datasets: [
+              {
+                type: "bar",
+                label: "普通股預測淨利 (US$B)",
+                data: results.map(r => Number(r.netIncomeCommonB.toFixed(2))),
+                backgroundColor: results.map(r => r.company.isCnooc ? "#0891b2" : "rgba(51, 65, 85, 0.78)"),
+                borderRadius: 6,
+                maxBarSize: 38,
+                yAxisID: "y",
+              },
+              {
+                type: "line",
+                label: "預測市盈率 P/E (×)",
+                data: results.map(r => r.pe ? Number(Math.min(40, r.pe).toFixed(1)) : null),
+                borderColor: "#d97706",
+                backgroundColor: "#d97706",
+                borderWidth: 2.5,
+                pointRadius: 4,
+                yAxisID: "y1",
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: "index", intersect: false },
+            plugins: { legend: { labels: { boxWidth: 10, font: { size: 11 } } } },
+            scales: {
+              y: { position: "left", title: { display: true, text: "淨利 (US$B)", font: { size: 10 } }, grid: { color: "#e2e8f0" } },
+              y1: { position: "right", title: { display: true, text: "P/E (×)", font: { size: 10 } }, grid: { drawOnChartArea: false } },
+            },
+          },
+        });
+      } else {
+        charts.compare = new Chart(ctx, {
+          type: "bar",
+          data: {
+            labels,
+            datasets: [{
+              label: `${state.year}E 可分配 FCF 收益率 (%)`,
+              data: results.map(r => Number(r.fcfYieldPct.toFixed(1))),
+              backgroundColor: results.map(r => r.company.isCnooc ? "#0891b2" : r.fcfYieldPct < 0 ? "#e11d48" : "#059669"),
+              borderRadius: 7,
+              maxBarSize: 44,
+            }],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { boxWidth: 10, font: { size: 11 } } } },
+            scales: { y: { title: { display: true, text: "收益率 (%)", font: { size: 10 } }, grid: { color: "#e2e8f0" } } },
+          },
+        });
+      }
+    }
+
+    function renderCompanyTab() {
+      // Picker Pills
+      document.getElementById("companyPicker").innerHTML = COMPANIES.map(c => {
+        const active = c.id === state.selectedCompanyId;
+        return `<button type="button" data-pick-comp="${c.id}" class="min-h-[42px] px-2.5 rounded-xl border text-xs sm:text-sm font-bold transition ${active ? "border-cyan-600 bg-cyan-600 text-white shadow-sm" : "border-slate-200 bg-white text-slate-700 active:bg-slate-100"}">${c.shortName}</button>`;
+      }).join("");
+
+      const c = COMPANIES.find(x => x.id === state.selectedCompanyId) || COMPANIES[0];
+      const f = forecastCompany(c, state.year, state.brent, state.henryHub, state.intlGas);
+
+      document.getElementById("compTickerBadge").textContent = c.ticker;
+      document.getElementById("compPlanTag").textContent = c.planTitle;
+      document.getElementById("compNameTitle").textContent = `${c.name} (${c.ticker})`;
+      document.getElementById("compPlanSummary").textContent = `${c.planTargetProd}｜${c.planCapex}`;
+      document.getElementById("compPriceMktCap").textContent = `${c.priceLocalLabel} · 市值 US$${fmt1(f.mktCapB)}B`;
+      document.getElementById("compEvLabel").textContent = `IFRS 調整後 EV US$${fmt1(f.evB)}B · 淨負債/(現金) ${c.netDebtB < 0 ? `($${fmt1(Math.abs(c.netDebtB))}B)` : `$${fmt1(c.netDebtB)}B`}`;
+
+      document.getElementById("compNi").textContent = `US$${fmt2(f.netIncomeCommonB)}B`;
+      document.getElementById("compEps").textContent = `EPS US$${fmt2(f.epsUsd)} · P/E ${f.pe ? fmt1(f.pe) + "×" : "不適用"}`;
+      document.getElementById("compDistFcf").textContent = `US$${fmt2(f.distFcfB)}B`;
+      document.getElementById("compFcfYield").textContent = `收益率 ${fmt1(f.fcfYieldPct)}% · EV/FCF ${f.evFcf ? fmt1(f.evFcf) + "×" : "不適用"}`;
+      document.getElementById("compTotalTax").textContent = `US$${fmt2(f.totalTaxB)}B`;
+      document.getElementById("compTaxRateEff").textContent = `佔上游收入 ${fmt1(f.effTotalTaxPct)}%（ETR ${(c.etr * 100).toFixed(1)}%）`;
+      document.getElementById("compRealized").textContent = `$${fmt1(f.realizedOil)} / $${fmt2(f.realizedGas)}`;
+      document.getElementById("compMixNote").textContent = `液體 ${(c.liquidsRatio * 100).toFixed(1)}% · 天然氣 ${((1 - c.liquidsRatio) * 100).toFixed(1)}%`;
+
+      document.getElementById("compBridgeTitle").textContent = `${state.year}E ${c.shortName} 損益、稅項與現金流明細 (US$B)`;
+
+      const bridgeRows = [
+        ["原油及液體銷售收入", f.oilRevB, `${fmt1(f.liquidsMm)} mmbbl × US$${fmt2(f.realizedOil)}/bbl`, false],
+        ["天然氣銷售收入", f.gasRevB, `${fmt1(f.gasBcf)} bcf × US$${fmt2(f.realizedGas)}/mcf`, false],
+        ["上游油氣總收入", f.upstreamRevB, `${Math.round(f.prodK).toLocaleString()} kboe/d（${fmt1(f.annualBoeMm)} mmboe/年）`, true],
+        ["資源稅／生產稅／特許權費", -f.prodRoyaltyTaxB, `按上游收入 ${(c.royaltyTaxRate * 100).toFixed(2)}% 計算`, false],
+        ...(f.windfallTaxB > 0 ? [[f.windfallLabel, -f.windfallTaxB, c.windfallType === "cnooc_sog" ? "境內原油 69.02% 適用 $65 起徵五級累進" : "鹽下油田高油價累進特別參與金", false]] : []),
+        ["桶油作業費 (LOE)", -f.opexB, `US$${fmt2(c.loePerBoe)}/boe`, false],
+        ["折舊、耗竭及攤銷 (DD&A)", -f.ddaB, `US$${fmt2(c.ddaPerBoe)}/boe（非現金費用）`, false],
+        ["勘探、管銷及其他上游開支", -f.otherCostB, `US$${fmt2(c.otherCostPerBoe)}/boe`, false],
+        ["上游營業利潤 (Upstream EBIT)", f.upstreamEbitB, "上游稅前營運盈利", true],
+        ["下游／化工／聯營分紅及淨利息", f.downstreamEbitB - f.netInterestB, `下游/聯營 +$${fmt2(f.downstreamEbitB)}B；淨利息 -$${fmt2(f.netInterestB)}B`, false],
+        ["稅前利潤 (PBT)", f.pretaxB, "合併稅前盈利", true],
+        ["企業所得稅", -f.incomeTaxB, `全球有效稅率 (ETR) ${(c.etr * 100).toFixed(1)}%`, false],
+        ...(f.prefDivB > 0 ? [["巴郡 8% 優先股息扣除", -f.prefDivB, "優先股面值 $8.49B（普通股盈利扣減項）", false]] : []),
+        ["普通股股東預測淨利", f.netIncomeCommonB, `預測 EPS US$${fmt2(f.epsUsd)}`, "highlight"],
+        ["加回 DD&A 及其他非現金項 → 經營現金流 (CFO)", f.cfoB, `DD&A +$${fmt1(f.ddaB)}B；非現金加回 +$${fmt1(c.nonCashAddbackB)}B`, true],
+        ["減：Business Plan 現金資本開支 (Capex)", -f.capexB, `${state.year}E 官方戰略開支預算`, false],
+        ...(f.leaseDedB > 0 ? [["減：IFRS 16 FPSO 租賃還款及 CFO 外利息", -f.leaseDedB, "巴西石油剛性現金流出扣減", false]] : []),
+        ...(f.prefDivB > 0 ? [["減：優先股現金股息", -f.prefDivB, "普通股可支配現金流前扣除", false]] : []),
+        ["普通股股東可分配自由現金流 (Distributable FCF)", f.distFcfB, `收益率 ${fmt1(f.fcfYieldPct)}% · EV/FCF ${f.evFcf ? fmt1(f.evFcf) + "×" : "不適用"}`, "emerald"],
+      ];
+
+      document.getElementById("compBridgeBody").innerHTML = bridgeRows.map(([label, val, note, style]) => {
+        const cls = style === "highlight"
+          ? "-mx-4 sm:-mx-5 px-4 sm:px-5 bg-cyan-50 py-2.5"
+          : style === "emerald"
+            ? "-mx-4 sm:-mx-5 px-4 sm:px-5 bg-emerald-50 py-2.5"
+            : style === true
+              ? "-mx-4 sm:-mx-5 px-4 sm:px-5 bg-slate-50 py-2"
+              : "py-2";
+        const valStr = val >= 0 ? `$${fmt2(val)}B` : `($${fmt2(Math.abs(val))}B)`;
+        return `<div class="${cls} flex items-baseline justify-between gap-3">
+          <div class="min-w-0">
+            <div class="text-xs sm:text-sm ${style === "highlight" ? "font-extrabold text-cyan-950" : style === "emerald" ? "font-extrabold text-emerald-950" : style === true ? "font-bold text-slate-900" : "font-medium text-slate-800"}">${label}</div>
+            <div class="text-[11px] text-slate-500">${note}</div>
+          </div>
+          <div class="text-xs sm:text-sm shrink-0 ${style === "highlight" ? "font-extrabold text-cyan-900" : style === "emerald" ? "font-extrabold text-emerald-800" : val < 0 ? "text-slate-600 font-medium" : "font-bold text-slate-900"}">${valStr}</div>
+        </div>`;
+      }).join("");
+
+      document.getElementById("compNotesList").innerHTML = `
+        <li><strong class="text-white">天然氣定價機制：</strong>${c.gasMechanism}</li>
+        <li><strong class="text-white">稅制結構：</strong>${c.taxSummary}</li>
+        <li><strong class="text-white">核心成長項目：</strong>${c.planProjects}</li>
+        <li><strong class="text-white">股東回報與稅務：</strong>${c.dividendPolicy}</li>
+      `;
+
+      if (state.activeTab === "company") {
+        const years = [2026, 2027, 2028];
+        const traj = years.map(y => forecastCompany(c, y, state.brent, state.henryHub, state.intlGas));
+        const ctx = document.getElementById("compTrajectoryChart");
+        if (ctx) {
+          if (charts.trajectory) { charts.trajectory.destroy(); charts.trajectory = null; }
+          charts.trajectory = new Chart(ctx, {
+            type: "bar",
+            data: {
+              labels: ["2026E", "2027E", "2028E"],
+              datasets: [
+                { label: "普通股淨利 (US$B)", data: traj.map(t => Number(t.netIncomeCommonB.toFixed(2))), backgroundColor: "#0891b2", borderRadius: 6, maxBarSize: 36 },
+                { label: "可分配 FCF (US$B)", data: traj.map(t => Number(t.distFcfB.toFixed(2))), backgroundColor: "#059669", borderRadius: 6, maxBarSize: 36 },
+              ],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { position: "top", labels: { boxWidth: 10, font: { size: 11 } } } },
+              scales: { y: { grid: { color: "#e2e8f0" }, ticks: { font: { size: 10 } } } },
+            },
+          });
+        }
+      }
+    }
+
+    function renderPlansTab() {
+      document.getElementById("plansGrid").innerHTML = COMPANIES.map(c => `
+        <article class="bg-white rounded-2xl border ${c.isCnooc ? "border-cyan-400 ring-1 ring-cyan-300" : "border-slate-200"} p-4 sm:p-5 shadow-sm flex flex-col justify-between">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 rounded-md ${c.isCnooc ? "bg-cyan-600 text-white" : "bg-slate-900 text-white"} text-xs font-extrabold">${c.ticker}</span>
+                <h3 class="text-base sm:text-lg font-extrabold text-slate-900">${c.name}</h3>
+              </div>
+              <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${c.planHorizon}</span>
+            </div>
+            <div class="mt-1.5 text-xs font-bold text-cyan-800">${c.planTitle}</div>
+            <dl class="mt-3 space-y-2 text-xs leading-5">
+              <div class="rounded-xl bg-slate-50 p-2.5"><dt class="font-bold text-slate-800">產量規劃</dt><dd class="text-slate-600 mt-0.5">${c.planTargetProd}</dd></div>
+              <div class="rounded-xl bg-slate-50 p-2.5"><dt class="font-bold text-slate-800">資本開支 (Capex)</dt><dd class="text-slate-600 mt-0.5">${c.planCapex}</dd></div>
+              <div class="rounded-xl bg-slate-50 p-2.5"><dt class="font-bold text-slate-800">核心投產項目</dt><dd class="text-slate-600 mt-0.5">${c.planProjects}</dd></div>
+              <div class="rounded-xl bg-slate-50 p-2.5"><dt class="font-bold text-slate-800">資本配置與財務紀律</dt><dd class="text-slate-600 mt-0.5">${c.planCapitalAlloc}</dd></div>
+            </dl>
+          </div>
+          <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+            <span class="text-slate-500 tabular-nums">2026→2028E: ${c.prodKboed[2026].toLocaleString()} → ${c.prodKboed[2028].toLocaleString()} kboe/d</span>
+            <button type="button" data-open-company="${c.id}" class="font-bold text-cyan-700 hover:underline">查看預測拆解 →</button>
+          </div>
+        </article>
+      `).join("");
+    }
+
+    function renderTaxGasTab() {
+      const results = COMPANIES.map(c => forecastCompany(c, state.year, state.brent, state.henryHub, state.intlGas));
+      document.getElementById("taxChartTitle").textContent = `${state.year}E 總稅負拆解：資源/特許稅 vs 暴利/特別參與金 vs 所得稅 (US$B)`;
+
+      if (state.activeTab === "taxgas") {
+        const ctx = document.getElementById("taxBreakdownChart");
+        if (ctx) {
+          if (charts.tax) { charts.tax.destroy(); charts.tax = null; }
+          charts.tax = new Chart(ctx, {
+            type: "bar",
+            data: {
+              labels: results.map(r => r.company.shortName),
+              datasets: [
+                { label: "資源/生產稅/特許費", data: results.map(r => Number(r.prodRoyaltyTaxB.toFixed(2))), backgroundColor: "#64748b", borderRadius: 4 },
+                { label: "暴利稅 / 特別參與金", data: results.map(r => Number(r.windfallTaxB.toFixed(2))), backgroundColor: "#f59e0b", borderRadius: 4 },
+                { label: "企業所得稅", data: results.map(r => Number(r.incomeTaxB.toFixed(2))), backgroundColor: "#0891b2", borderRadius: 4 },
+              ],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: { legend: { position: "top", labels: { boxWidth: 10, font: { size: 11 } } } },
+              scales: {
+                x: { stacked: true },
+                y: { stacked: true, title: { display: true, text: "稅負 (US$B)", font: { size: 10 } }, grid: { color: "#e2e8f0" } },
+              },
+            },
+          });
+        }
+      }
+
+      document.getElementById("taxGasCards").innerHTML = results.map(r => {
+        const c = r.company;
+        return `<article class="bg-white rounded-2xl border ${c.isCnooc ? "border-cyan-400" : "border-slate-200"} p-4 shadow-sm space-y-2.5 tabular-nums">
+          <div class="flex items-center justify-between">
+            <div class="font-extrabold text-slate-900">${c.name} <span class="text-xs font-semibold text-slate-500">${c.ticker}</span></div>
+            <span class="px-2 py-0.5 rounded-lg bg-amber-50 text-amber-900 text-xs font-bold">總稅負 $${fmt1(r.totalTaxB)}B (${fmt1(r.effTotalTaxPct)}%)</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-xs bg-slate-50 rounded-xl p-2.5">
+            <div><div class="text-[10px] text-slate-500">實現油價</div><div class="font-bold text-slate-900">$${fmt2(r.realizedOil)}</div></div>
+            <div><div class="text-[10px] text-slate-500">實現氣價</div><div class="font-bold text-emerald-700">$${fmt2(r.realizedGas)}</div></div>
+            <div><div class="text-[10px] text-slate-500">有效所得稅率</div><div class="font-bold text-cyan-800">${(c.etr * 100).toFixed(1)}%</div></div>
+          </div>
+          <div class="text-xs text-slate-600 leading-5"><strong class="text-slate-800">天然氣定價：</strong>${c.gasMechanism}</div>
+          <div class="text-xs text-slate-600 leading-5"><strong class="text-slate-800">稅制詳情：</strong>${c.taxSummary}</div>
+          <div class="text-[11px] text-slate-500 pt-1 border-t border-slate-100 flex justify-between">
+            <span>香港離岸股息 WHT：${c.whtPct}%</span>
+            <span>液體佔比：${(c.liquidsRatio * 100).toFixed(1)}%</span>
+          </div>
+        </article>`;
+      }).join("");
+    }
+
+    function switchTab(tabName) {
+      state.activeTab = tabName;
+      ["forecast", "company", "plans", "taxgas"].forEach(t => {
+        const el = document.getElementById(`tab-${t}`);
+        if (t === tabName) el.classList.remove("hidden");
+        else el.classList.add("hidden");
+      });
+      document.querySelectorAll("[data-tab]").forEach(btn => {
+        if (btn.dataset.tab === tabName) btn.classList.add("active");
+        else btn.classList.remove("active");
+      });
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      renderAll();
+    }
+
+    function renderAll() {
+      renderControls();
+      renderForecastTab();
+      renderCompanyTab();
+      renderPlansTab();
+      renderTaxGasTab();
+    }
+
+    // =========================================================================
+    // 5. LIVE QUOTE REFRESH (Optional Public Fetch with Safe Fallback)
+    // =========================================================================
+    async function refreshQuotes(manual = false) {
+      if (state.isRefreshing) return;
+      state.isRefreshing = true;
+      const icon = document.getElementById("refreshIcon");
+      if (icon) icon.classList.add("animate-spin");
+
+      let updated = 0;
+      try {
+        const ctrl = new AbortController();
+        const t = setTimeout(() => ctrl.abort(), 6500);
+        const res = await fetch("https://qt.gtimg.cn/q=hk00883,usXOM,usCVX,usCOP,usOXY,usPBR,hf_OIL,hf_NG", { signal: ctrl.signal, cache: "no-store" });
+        clearTimeout(t);
+        if (res.ok) {
+          const text = await res.text();
+          const mOil = text.match(/v_hf_OIL="([^"]+)"/);
+          if (mOil) {
+            const p = parseFloat(mOil[1].split(",")[0]);
+            if (Number.isFinite(p) && p > 0) { state.brent = Math.max(50, Math.min(120, Math.round(p))); updated++; }
+          }
+          const mNg = text.match(/v_hf_NG="([^"]+)"/);
+          if (mNg) {
+            const p = parseFloat(mNg[1].split(",")[0]);
+            if (Number.isFinite(p) && p > 0) { state.henryHub = Number(Math.max(1.5, Math.min(7.0, p)).toFixed(2)); updated++; }
+          }
+          const symMap = { "00883.HK": "hk00883", "XOM": "usXOM", "CVX": "usCVX", "COP": "usCOP", "OXY": "usOXY", "PBR": "usPBR" };
+          COMPANIES.forEach(c => {
+            const key = symMap[c.id];
+            const m = text.match(new RegExp(`v_${key}="([^"]+)"`));
+            if (!m) return;
+            const p = parseFloat(m[1].split("~")[3]);
+            if (!Number.isFinite(p) || p <= 0) return;
+            if (c.isCnooc) {
+              c.priceLocalLabel = `HK$${p.toFixed(2)}`;
+              c.priceUsd = Number((p / state.usdHkd).toFixed(3));
+            } else {
+              c.priceLocalLabel = `US$${p.toFixed(2)}`;
+              c.priceUsd = Number(p.toFixed(2));
+            }
+            updated++;
+          });
+        }
+      } catch (_) {}
+
+      state.isRefreshing = false;
+      if (icon) icon.classList.remove("animate-spin");
+      const dot = document.getElementById("liveDot");
+      const mini = document.getElementById("liveStatusMini");
+      if (updated > 0) {
+        dot.className = "w-2 h-2 rounded-full bg-emerald-500";
+        mini.textContent = `已更新 ${updated} 項實時報價`;
+      } else {
+        dot.className = "w-2 h-2 rounded-full bg-amber-500";
+        mini.textContent = "2026-11-30 基準快照";
+      }
+      renderAll();
+      if (manual) showToast(updated > 0 ? `已同步 ${updated} 項最新報價` : "外部行情暫受限，沿用 2026-11-30 基準");
+    }
+
+    // =========================================================================
+    // 6. EVENT LISTENERS
+    // =========================================================================
+    document.addEventListener("DOMContentLoaded", () => {
+      if (window.lucide) window.lucide.createIcons();
+
+      document.querySelectorAll("[data-tab]").forEach(btn => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById("yearSelector").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-year]");
+        if (!btn) return;
+        state.year = Number(btn.dataset.year);
+        renderAll();
+      });
+
+      document.getElementById("sliderBrent").addEventListener("input", (e) => { state.brent = Number(e.target.value); renderAll(); });
+      document.getElementById("brentMinus").addEventListener("click", () => { state.brent = Math.max(50, state.brent - 1); renderAll(); });
+      document.getElementById("brentPlus").addEventListener("click", () => { state.brent = Math.min(120, state.brent + 1); renderAll(); });
+
+      document.getElementById("sliderHH").addEventListener("input", (e) => { state.henryHub = Number(e.target.value); renderAll(); });
+      document.getElementById("hhMinus").addEventListener("click", () => { state.henryHub = Number(Math.max(1.5, state.henryHub - 0.1).toFixed(2)); renderAll(); });
+      document.getElementById("hhPlus").addEventListener("click", () => { state.henryHub = Number(Math.min(7.0, state.henryHub + 0.1).toFixed(2)); renderAll(); });
+
+      document.getElementById("sliderIntlGas").addEventListener("input", (e) => { state.intlGas = Number(e.target.value); renderAll(); });
+      document.getElementById("intlMinus").addEventListener("click", () => { state.intlGas = Number(Math.max(5.0, state.intlGas - 0.25).toFixed(2)); renderAll(); });
+      document.getElementById("intlPlus").addEventListener("click", () => { state.intlGas = Number(Math.min(16.0, state.intlGas + 0.25).toFixed(2)); renderAll(); });
+
+      document.getElementById("macroPresets").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-macro]");
+        if (!btn) return;
+        const m = btn.dataset.macro;
+        if (m === "bear") { state.brent = 55; state.henryHub = 2.5; state.intlGas = 7.5; }
+        else if (m === "base") { state.brent = 70; state.henryHub = 3.5; state.intlGas = 9.5; }
+        else if (m === "spot") { state.brent = 92; state.henryHub = 3.5; state.intlGas = 10.5; }
+        else if (m === "bull") { state.brent = 105; state.henryHub = 5.0; state.intlGas = 13.5; }
+        document.querySelectorAll("#macroPresets [data-macro]").forEach(b => {
+          b.className = b.dataset.macro === m
+            ? "min-h-[38px] px-3 rounded-xl border border-cyan-600 bg-cyan-600 text-white text-xs font-bold shadow-sm"
+            : "min-h-[38px] px-3 rounded-xl border border-slate-200 bg-slate-50 active:bg-slate-200 text-xs font-bold text-slate-700";
+        });
+        renderAll();
+      });
+
+      document.getElementById("chartMetricToggle").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-chart-metric]");
+        if (!btn) return;
+        state.chartMetric = btn.dataset.chartMetric;
+        document.querySelectorAll("#chartMetricToggle [data-chart-metric]").forEach(b => {
+          b.className = b.dataset.chartMetric === state.chartMetric
+            ? "px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-900 text-white"
+            : "px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600";
+        });
+        renderForecastTab();
+      });
+
+      const openCompHandler = (e) => {
+        const el = e.target.closest("[data-open-company]");
+        if (!el) return;
+        state.selectedCompanyId = el.dataset.openCompany;
+        switchTab("company");
+      };
+      document.getElementById("forecastCardsMobile").addEventListener("click", openCompHandler);
+      document.getElementById("forecastTableBody").addEventListener("click", openCompHandler);
+      document.getElementById("plansGrid").addEventListener("click", openCompHandler);
+
+      document.getElementById("companyPicker").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-pick-comp]");
+        if (!btn) return;
+        state.selectedCompanyId = btn.dataset.pickComp;
+        renderCompanyTab();
+      });
+
+      document.getElementById("refreshQuotesBtn").addEventListener("click", () => refreshQuotes(true));
+      document.getElementById("resetBtn").addEventListener("click", () => {
+        state.year = 2026;
+        state.brent = 92;
+        state.henryHub = 3.5;
+        state.intlGas = 10.5;
+        renderAll();
+        showToast("已重設至 2026-11-30 基準情境");
+      });
+
+      renderAll();
+      refreshQuotes(false);
+    });
+  </script>
+</body>
+</html>

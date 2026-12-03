@@ -1,0 +1,21 @@
+﻿stock,company,period,metric,value,unit,accounting,derivation,verification,source,flags
+1088,中國神華,2024Q1,parent_net_profit,165.21,RMB 億元,IFRS,2025Q1比較期IFRS調節表：2024Q1已重列,IFRS直接披露／同口徑累計計算,https://www1.hkexnews.hk/listedco/listconews/sehk/2025/0425/2025042503529_c.pdf,2025與2026收購及重列範圍不一致
+1088,中國神華,2024Q2,parent_net_profit,148.35,RMB 億元,IFRS,重列2024H1 IFRS 313.56 - 2024Q1 IFRS 165.21,IFRS直接披露／同口徑累計計算,https://www1.hkexnews.hk/listedco/listconews/sehk/2025/0829/2025082903217_c.pdf,2025與2026收購及重列範圍不一致
+1088,中國神華,2024Q3,parent_net_profit,166.22,RMB 億元,IFRS,重列2024 9M IFRS 479.78 - H1 IFRS 313.56,IFRS直接披露／同口徑累計計算,https://money.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?id=11534502&stockid=601088,2025與2026收購及重列範圍不一致
+1088,中國神華,2024Q4,parent_net_profit,115.66,RMB 億元,IFRS,重列2024FY IFRS 595.44 - 9M IFRS 479.78,IFRS直接披露／同口徑累計計算,https://www.hkexnews.hk/listedco/listconews/sehk/2026/0330/2026033003749_c.pdf,2025與2026收購及重列範圍不一致
+1898,中煤能源,2024Q1,parent_net_profit,54.98233,RMB 億元,IFRS,2025Q1比較期IFRS調節表,IFRS直接披露／同口徑累計計算,https://www1.hkexnews.hk/listedco/listconews/sehk/2025/0425/2025042502713_c.pdf,
+1898,中煤能源,2024Q2,parent_net_profit,51.96976,RMB 億元,IFRS,2024H1 IFRS 106.95209 - Q1 IFRS 54.98233,IFRS直接披露／同口徑累計計算,https://www.chinacoalenergy.com/cms_files/jcms1/web2/site/attach/0/9351743de82e4c49a7d0380f6c61f45e.pdf,
+1898,中煤能源,2024Q3,parent_net_profit,49.3623,RMB 億元,IFRS,2024 9M IFRS 156.31439 - H1 IFRS 106.95209,IFRS直接披露／同口徑累計計算,https://www1.hkexnews.hk/listedco/listconews/sehk/2025/1027/2025102700764_c.pdf,
+1898,中煤能源,2024Q4,parent_net_profit,24.87561,RMB 億元,IFRS,2024FY IFRS 181.19000（前版年報兩位小數）- 9M IFRS 156.31439,IFRS直接披露／同口徑累計計算,https://www.hkexnews.hk/listedco/listconews/sehk/2026/0420/2026042000408.pdf,
+1088,中國神華,2025Q1,parent_net_profit,133.74,RMB 億元,IFRS,Q1 IFRS調節表,IFRS直接披露／同口徑累計計算,https://www1.hkexnews.hk/listedco/listconews/sehk/2025/0425/2025042503529_c.pdf,2025與2026收購及重列範圍不一致
+1088,中國神華,2025Q2,parent_net_profit,133.32,RMB 億元,IFRS,2025H1 IFRS 267.06 - Q1 IFRS 133.74,IFRS直接披露／同口徑累計計算,https://www1.hkexnews.hk/listedco/listconews/sehk/2025/0829/2025082903217_c.pdf,2025與2026收購及重列範圍不一致
+1088,中國神華,2025Q3,parent_net_profit,146.6,RMB 億元,IFRS,2025 9M IFRS 413.66 - H1 IFRS 267.06,IFRS直接披露／同口徑累計計算,https://money.finance.sina.com.cn/corp/view/vCB_AllBulletinDetail.php?id=11534502&stockid=601088,2025與2026收購及重列範圍不一致
+1088,中國神華,2025Q4,parent_net_profit,128.52,RMB 億元,IFRS,2025FY IFRS 542.18 - 9M IFRS 413.66,IFRS直接披露／同口徑累計計算,https://www.hkexnews.hk/listedco/listconews/sehk/2026/0330/2026033003749_c.pdf,2025與2026收購及重列範圍不一致
+1088,中國神華,2026Q1,parent_net_profit,118.85,RMB 億元,IFRS,Q1 IFRS調節表,IFRS直接披露／同口徑累計計算,https://www.hkexnews.hk/listedco/listconews/sehk/2026/0424/2026042403251_c.pdf,2025與2026收購及重列範圍不一致
+1088,中國神華,2026Q2,parent_net_profit,191.69,RMB 億元,IFRS,2026H1 IFRS 310.54 - Q1 IFRS 118.85,IFRS直接披露／同口徑累計計算,http://www.shenhuachina.com/zgshww/dqbg/202608/1d0d37230e27428a862d30098c6f1346/files/6a83409417aa4ccb916ce20c578f15f7.pdf,2025與2026收購及重列範圍不一致
+1898,中煤能源,2025Q1,parent_net_profit,39.92447,RMB 億元,IFRS,Q1 IFRS調節表,IFRS直接披露／同口徑累計計算,https://www1.hkexnews.hk/listedco/listconews/sehk/2025/0425/2025042502713_c.pdf,
+1898,中煤能源,2025Q2,parent_net_profit,33.32818,RMB 億元,IFRS,2025H1 IFRS 73.25265 - Q1 IFRS 39.92447,IFRS直接披露／同口徑累計計算,https://www.hkexnews.hk/listedco/listconews/sehk/2025/0822/2025082200627_c.pdf,
+1898,中煤能源,2025Q3,parent_net_profit,38.55251,RMB 億元,IFRS,2025 9M IFRS 111.80516 - H1 IFRS 73.25265,IFRS直接披露／同口徑累計計算,https://www.hkexnews.hk/listedco/listconews/sehk/2025/1027/2025102700764_c.pdf,
+1898,中煤能源,2025Q4,parent_net_profit,33.16484,RMB 億元,IFRS,2025FY IFRS 144.97000（前版五年報告四捨五入）- 9M IFRS 111.80516,IFRS直接披露／同口徑累計計算；2025Q4末位受年度四捨五入影響,https://www.hkexnews.hk/listedco/listconews/sehk/2026/0420/2026042000408.pdf,
+1898,中煤能源,2026Q1,parent_net_profit,38.64727,RMB 億元,IFRS,2026 Q1 IFRS調節表,IFRS直接披露／同口徑累計計算,https://www.hkexnews.hk/listedco/listconews/sehk/2026/0427/2026042701925_c.pdf,
+1898,中煤能源,2026Q2,parent_net_profit,43.27099,RMB 億元,IFRS,2026H1 IFRS 81.91826 - Q1 IFRS 38.64727,IFRS直接披露／同口徑累計計算,https://static.cninfo.com.cn/finalpage/2026-08-22/1225489734.PDF,

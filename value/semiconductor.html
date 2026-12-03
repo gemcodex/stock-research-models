@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>三星電子 &amp; SK 海力士｜五年 K-IFRS 記憶體與 2027 HBM 情景估值模型</title>
+  <meta name="description" content="三星電子 (005930.KS) 與 SK 海力士 (000660.KS) 2021Q4–2026Q3 K-IFRS 現金流、即時市值、淨現金 EV Proxy 與 2027 HBM 情景估值互動模型。" />
+  <link rel="stylesheet" href="../assets/research-ui.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <a href="../index.html" class="nav-link">← 模型總庫</a>
+        <h1>三星電子 (005930) &amp; SK 海力士 (000660) · K-IFRS 估值研究室</h1>
+        <span class="badge-tag">2026Q3 實績 · 2027 情景</span>
+      </div>
+      <div class="nav-actions">
+        <a href="../models/semiconductor/Samsung_SKHynix_5Y_Model_20261108.xlsx" class="nav-link" download>下載 5Y Excel 模型</a>
+        <button type="button" class="nav-btn" id="btn-refresh">刷新市值與匯率</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="status-banner">
+      <div><span class="dot" id="status-dot"></span><span id="status-text">正在更新 KRX 市值與 USD/KRW 即時匯率…</span></div>
+      <div style="font-size:12px;">韓國市場展示口徑：三星含普通股 (58.46億股) ＋ 優先股 (8.02億股)；FCF = CFO − PP&amp;E 資本開支</div>
+    </div>
+
+    <section class="macro-strip" id="macro-strip"></section>
+
+    <section class="card">
+      <h2>2026Q3 K-IFRS 最新財務與即時市值／企業價值對照（萬億韓元 / US$B）</h2>
+      <p class="card-sub">SK 海力士已有 14 家客戶 LTA 覆蓋 2027–2028 逾半產能；三星 2026Q3 單季 FCF 達 71.7 萬億韓元、淨現金 197.6 萬億韓元。</p>
+      <div class="table-wrap">
+        <table class="data-table" id="latest-table"></table>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>2027E 記憶體量價與 EBIT 利潤率互動情景引擎（相對 2026Q3 年化）</h2>
+      <p class="card-sub">核心稅後營業利潤 (NOPAT) 按 EBIT 扣 25% 假設稅率計算，對比即時總市值與即時 EV Proxy（市值 − 淨現金）。</p>
+
+      <div class="preset-row" style="margin-bottom:12px;">
+        <button type="button" class="preset-btn" data-preset="Bear">悲觀 Bear（量 +10% · ASP -40%）</button>
+        <button type="button" class="preset-btn" data-preset="Base">基準 Base（量 +25% · 三星ASP -15% / 海力士 -10%）</button>
+        <button type="button" class="preset-btn" data-preset="Bull">樂觀 Bull（量 +35% · ASP +10%）</button>
+      </div>
+
+      <div class="controls-grid">
+        <div class="ctrl-group">
+          <div class="ctrl-head"><span>記憶體出貨量增幅 vs 26Q3年化</span><strong id="lbl-vol">+25%</strong></div>
+          <input type="range" id="rng-vol" min="-10" max="50" step="5" value="25" />
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-head"><span>記憶體 ASP 變動 vs 26Q3</span><strong id="lbl-asp">-12%</strong></div>
+          <input type="range" id="rng-asp" min="-50" max="25" step="5" value="-12" />
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-head"><span>三星 / 海力士 EBIT 利潤率 (%)</span><strong id="lbl-margin">45% / 65%</strong></div>
+          <input type="range" id="rng-margin-adj" min="-15" max="15" step="1" value="0" />
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="scen-kpis"></div>
+    </section>
+  </main>
+
+  <script src="../assets/live-quotes.js"></script>
+  <script>
+    (function () {
+      const DATA = {
+        samsung: {
+          name: "三星電子 (005930 + 005935)",
+          ordShares: 5846278608,
+          prefShares: 802371203,
+          q3Rev: 195.3,
+          memShare: 0.7204,
+          q3Ebit: 107.4,
+          q3Np: 75.1,
+          q3Cfo: 98.6,
+          q3Ppe: 26.9,
+          q3Fcf: 71.7,
+          cash: 214.8,
+          debt: 17.19,
+          netCash: 197.6,
+          equity: 614.1,
+          baseMargin: 45
+        },
+        hynix: {
+          name: "SK 海力士 (000660)",
+          ordShares: 730492365,
+          q3Rev: 104.62,
+          memShare: 1.0,
+          q3Ebit: 83.33,
+          q3Np: 39.78,
+          q3Cfo: 54.78,
+          q3Ppe: 12.67,
+          q3Fcf: 42.11,
+          cash: 114.5,
+          debt: 15.8,
+          netCash: 98.66,
+          equity: 309.1,
+          baseMargin: 65
+        }
+      };
+
+      let modePreset = "Base";
+
+      function getMarketCaps() {
+        const usdKrw = LiveMarket.state.fx.USD_KRW || 1395;
+        const sOrd = LiveMarket.state.intl["005930.KS"] || { price: 188700, changePct: 0 };
+        const sPref = LiveMarket.state.intl["005935.KS"] || { price: 150300, changePct: 0 };
+        const hOrd = LiveMarket.state.intl["000660.KS"] || { price: 1132000, changePct: 0 };
+
+        const samOrdTril = (sOrd.price * DATA.samsung.ordShares) / 1e12;
+        const samPrefTril = (sPref.price * DATA.samsung.prefShares) / 1e12;
+        const samTotalTril = samOrdTril + samPrefTril;
+        const hynixTril = (hOrd.price * DATA.hynix.ordShares) / 1e12;
+
+        return {
+          usdKrw,
+          sPrice: sOrd.price,
+          sChg: sOrd.changePct || 0,
+          sPrefPrice: sPref.price,
+          samOrdTril,
+          samPrefTril,
+          samTotalTril,
+          samUsdB: (samTotalTril * 1000) / usdKrw,
+          samEvTril: samTotalTril - DATA.samsung.netCash,
+          hPrice: hOrd.price,
+          hChg: hOrd.changePct || 0,
+          hynixTril,
+          hynixUsdB: (hynixTril * 1000) / usdKrw,
+          hynixEvTril: hynixTril - DATA.hynix.netCash
+        };
+      }
+
+      function render() {
+        const m = getMarketCaps();
+        const dot = document.getElementById("status-dot");
+        const st = document.getElementById("status-text");
+        dot.className = `dot ${LiveMarket.state.snapshotLoaded ? "ok" : ""}`;
+        st.textContent = `KRX 行情與即時匯率已同步 (${LiveMarket.state.updatedAtHkt || "最新快照"} · USD/KRW ${m.usdKrw.toFixed(1)})`;
+
+        document.getElementById("macro-strip").innerHTML = `
+          <div class="macro-card">
+            <div class="macro-label"><span>005930 三星電子普通股</span><span class="${m.sChg >= 0 ? 'up' : 'down'}">${m.sChg >= 0 ? '+' : ''}${m.sChg.toFixed(2)}%</span></div>
+            <div class="macro-val">₩${Math.round(m.sPrice).toLocaleString()}</div>
+            <div style="font-size:11px;color:var(--text-muted);">合計市值 ₩${m.samTotalTril.toFixed(1)}萬億 (US$${m.samUsdB.toFixed(1)}B)</div>
+          </div>
+          <div class="macro-card">
+            <div class="macro-label"><span>000660 SK 海力士</span><span class="${m.hChg >= 0 ? 'up' : 'down'}">${m.hChg >= 0 ? '+' : ''}${m.hChg.toFixed(2)}%</span></div>
+            <div class="macro-val">₩${Math.round(m.hPrice).toLocaleString()}</div>
+            <div style="font-size:11px;color:var(--text-muted);">總市值 ₩${m.hynixTril.toFixed(1)}萬億 (US$${m.hynixUsdB.toFixed(1)}B)</div>
+          </div>
+          <div class="macro-card">
+            <div class="macro-label"><span>三星 EV Proxy</span><span>扣淨現金</span></div>
+            <div class="macro-val">₩${m.samEvTril.toFixed(1)}萬億</div>
+            <div style="font-size:11px;color:var(--text-muted);">淨現金 ₩197.6萬億 · P/B ${(m.samTotalTril / DATA.samsung.equity).toFixed(2)}×</div>
+          </div>
+          <div class="macro-card">
+            <div class="macro-label"><span>海力士 EV Proxy</span><span>扣淨現金</span></div>
+            <div class="macro-val">₩${m.hynixEvTril.toFixed(1)}萬億</div>
+            <div style="font-size:11px;color:var(--text-muted);">淨現金 ₩98.7萬億 · P/B ${(m.hynixTril / DATA.hynix.equity).toFixed(2)}×</div>
+          </div>
+        `;
+
+        document.getElementById("latest-table").innerHTML = `
+          <thead>
+            <tr>
+              <th>核心指標（萬億韓元 KRW Trillion）</th>
+              <th>三星電子 (Samsung)</th>
+              <th>SK 海力士 (SK Hynix)</th>
+              <th>會計與估值口徑說明</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>即時股價 (KRW)</strong></td><td>₩${Math.round(m.sPrice).toLocaleString()} (優 ₩${Math.round(m.sPrefPrice).toLocaleString()})</td><td>₩${Math.round(m.hPrice).toLocaleString()}</td><td style="text-align:left;">KRX 上市股份收市／即時價</td></tr>
+            <tr><td><strong>即時總市值</strong></td><td><strong>₩${m.samTotalTril.toFixed(1)}萬億</strong> (US$${m.samUsdB.toFixed(1)}B)</td><td><strong>₩${m.hynixTril.toFixed(1)}萬億</strong> (US$${m.hynixUsdB.toFixed(1)}B)</td><td style="text-align:left;">三星含普通股 ₩${m.samOrdTril.toFixed(1)}萬億 + 優先股 ₩${m.samPrefTril.toFixed(1)}萬億</td></tr>
+            <tr><td>淨現金 (現金工具 − 借款)</td><td>₩${DATA.samsung.netCash.toFixed(1)}萬億</td><td>₩${DATA.hynix.netCash.toFixed(2)}萬億</td><td style="text-align:left;">公司口徑現金及短期金融工具減借款</td></tr>
+            <tr><td><strong>即時企業價值 (EV Proxy)</strong></td><td>₩${m.samEvTril.toFixed(1)}萬億</td><td>₩${m.hynixEvTril.toFixed(1)}萬億</td><td style="text-align:left;">即時總市值 − 淨現金</td></tr>
+            <tr><td>2026Q3 單季營收 / EBIT</td><td>₩195.3萬億 / ₩107.4萬億</td><td>₩104.6萬億 / ₩83.3萬億</td><td style="text-align:left;">K-IFRS 官方季報實績</td></tr>
+            <tr><td>2026Q3 單季 CFO / PP&amp;E / FCF</td><td>98.6 / 26.9 / <strong>71.7萬億</strong></td><td>54.8 / 12.7 / <strong>42.1萬億</strong></td><td style="text-align:left;">嚴格 FCF = CFO − PP&amp;E 支出</td></tr>
+            <tr><td>即時 P/B Proxy</td><td>${(m.samTotalTril / DATA.samsung.equity).toFixed(2)}×</td><td>${(m.hynixTril / DATA.hynix.equity).toFixed(2)}×</td><td style="text-align:left;">股東權益：三星 ₩614.1萬億、海力士 ₩309.1萬億</td></tr>
+          </tbody>
+        `;
+
+        // Scenario Engine
+        const volPct = Number(document.getElementById("rng-vol").value) / 100;
+        const aspPct = Number(document.getElementById("rng-asp").value) / 100;
+        const mAdj = Number(document.getElementById("rng-margin-adj").value);
+        const samM = Math.min(70, Math.max(10, DATA.samsung.baseMargin + mAdj));
+        const hynM = Math.min(82, Math.max(15, DATA.hynix.baseMargin + mAdj));
+
+        document.getElementById("lbl-vol").textContent = `${volPct >= 0 ? "+" : ""}${Math.round(volPct * 100)}%`;
+        document.getElementById("lbl-asp").textContent = `${aspPct >= 0 ? "+" : ""}${Math.round(aspPct * 100)}%`;
+        document.getElementById("lbl-margin").textContent = `${samM}% / ${hynM}%`;
+
+        const samAnnQ3 = DATA.samsung.q3Rev * 4;
+        const samRev27 = samAnnQ3 * (DATA.samsung.memShare * (1 + volPct) * (1 + aspPct) + (1 - DATA.samsung.memShare));
+        const samEbit27 = samRev27 * (samM / 100);
+        const samNopat27 = samEbit27 * 0.75;
+
+        const hynAnnQ3 = DATA.hynix.q3Rev * 4;
+        const hynRev27 = hynAnnQ3 * (1 + volPct) * (1 + aspPct);
+        const hynEbit27 = hynRev27 * (hynM / 100);
+        const hynNopat27 = hynEbit27 * 0.75;
+
+        document.getElementById("scen-kpis").innerHTML = `
+          <div class="kpi-box">
+            <div class="kpi-title">三星 2027E 情景營收 / EBIT</div>
+            <div class="kpi-num">₩${samRev27.toFixed(0)}萬億 / ₩${samEbit27.toFixed(0)}萬億</div>
+            <div class="kpi-foot">稅後 NOPAT ₩${samNopat27.toFixed(1)}萬億</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-title">三星 即時市值 P/NOPAT · EV/EBIT</div>
+            <div class="kpi-num">${(m.samTotalTril / samNopat27).toFixed(2)}× · ${(m.samEvTril / samEbit27).toFixed(2)}×</div>
+            <div class="kpi-foot">隨即時市值動態重算</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-title">海力士 2027E 情景營收 / EBIT</div>
+            <div class="kpi-num">₩${hynRev27.toFixed(0)}萬億 / ₩${hynEbit27.toFixed(0)}萬億</div>
+            <div class="kpi-foot">稅後 NOPAT ₩${hynNopat27.toFixed(1)}萬億</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-title">海力士 即時市值 P/NOPAT · EV/EBIT</div>
+            <div class="kpi-num">${(m.hynixTril / hynNopat27).toFixed(2)}× · ${(m.hynixEvTril / hynEbit27).toFixed(2)}×</div>
+            <div class="kpi-foot">14 家客戶 LTA 覆蓋逾半產能</div>
+          </div>
+        `;
+      }
+
+      document.querySelectorAll("[data-preset]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const p = btn.dataset.preset;
+          if (p === "Bear") {
+            document.getElementById("rng-vol").value = 10;
+            document.getElementById("rng-asp").value = -40;
+            document.getElementById("rng-margin-adj").value = -20;
+          } else if (p === "Base") {
+            document.getElementById("rng-vol").value = 25;
+            document.getElementById("rng-asp").value = -12;
+            document.getElementById("rng-margin-adj").value = 0;
+          } else {
+            document.getElementById("rng-vol").value = 35;
+            document.getElementById("rng-asp").value = 10;
+            document.getElementById("rng-margin-adj").value = 13;
+          }
+          render();
+        });
+      });
+
+      ["rng-vol", "rng-asp", "rng-margin-adj"].forEach((id) => {
+        document.getElementById(id).addEventListener("input", render);
+      });
+
+      async function refreshAll() {
+        await LiveMarket.refresh(["usSSNLF"], "../data/market-snapshot.json");
+        render();
+      }
+
+      document.getElementById("btn-refresh").addEventListener("click", refreshAll);
+      refreshAll();
+    })();
+  </script>
+</body>
+</html>

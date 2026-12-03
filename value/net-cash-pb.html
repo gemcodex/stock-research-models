@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>港股淨現金實時監察・PB&lt;1 價值池・00655 穿透 NAV・03818 資金核對</title>
+  <meta name="description" content="港股主板 16 隻 A/B 級嚴格淨現金核心追蹤、17 隻 PB<1 藍籌價值股池、00655 香港華人穿透 NAV 互動模型與 03818 中國動向 Level 3 資金回收核對，全面支援即時股價與即時市值重算。" />
+  <link rel="stylesheet" href="../assets/research-ui.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <a href="../index.html" class="nav-link">← 模型總庫</a>
+        <h1>港股淨現金・PB&lt;1・事件驅動即時估值台</h1>
+        <span class="badge-tag">即時股價・即時市值重算</span>
+      </div>
+      <div class="nav-actions">
+        <a href="hsi-core-three.html" class="nav-link">0941·0883·0288 ↗</a>
+        <a href="../models/value/港股主板淨現金核心追蹤表_20261128.xlsx" class="nav-link" download>下載淨現金 Excel</a>
+        <button type="button" class="nav-btn" id="btn-refresh">刷新全部即時市值</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="status-banner">
+      <div><span class="dot" id="status-dot"></span><span id="status-text">正在連線港股即時行情，重算 35 隻價值股即時市值與淨現金覆蓋率…</span></div>
+      <div style="font-size:12px;">口徑：嚴格淨現金已剔除受限資金；動態 P/B 與市值/淨現金比率隨即時股價每 90 秒自動重算</div>
+    </div>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="netcash" type="button">1. 港股主板嚴格淨現金核心池 (16隻)</button>
+      <button class="tab-btn" data-tab="pbpool" type="button">2. 主板 P/B &lt; 1 候選池 (17隻)</button>
+      <button class="tab-btn" data-tab="hk0655" type="button">3. 00655 香港華人 穿透 NAV 模型</button>
+      <button class="tab-btn" data-tab="hk3818" type="button">4. 03818 中國動向 Level 3 與 FVTPL 核對</button>
+    </nav>
+
+    <!-- TAB 1: Net Cash -->
+    <section id="panel-netcash" class="card">
+      <h2>港股主板 A/B 級嚴格淨現金核心實時監察（按即時市值 / 嚴格淨現金由低至高排序）</h2>
+      <p class="card-sub">比率 &lt; 1.00× 代表即時總市值低於帳上嚴格淨現金（即市場給予核心業務負企業價值 EV）。</p>
+      <div class="kpi-grid" id="nc-kpis" style="margin-bottom:14px;"></div>
+      <div class="table-wrap hide-mobile-table">
+        <table class="data-table" id="nc-table"></table>
+      </div>
+      <div class="mobile-cards" id="nc-cards"></div>
+    </section>
+
+    <!-- TAB 2: PB < 1 Pool -->
+    <section id="panel-pbpool" class="card" hidden>
+      <h2>港股主板 P/B &lt; 1.0× 價值候選池（動態即時市值與即時 P/B）</h2>
+      <p class="card-sub">以基準帳面淨資產反推每股帳面值，隨即時市值動態更新最新 P/B 倍數。</p>
+      <div class="table-wrap">
+        <table class="data-table" id="pb-table"></table>
+      </div>
+    </section>
+
+    <!-- TAB 3: 00655 Look-through NAV -->
+    <section id="panel-hk0655" class="card" hidden>
+      <h2>00655.HK 香港華人 · 穿透 NAV 回收率與控股折讓互動模型</h2>
+      <p class="card-sub">2026-06-30 已核實帳面組成：LAAPL 權益 HK$5,236m、LAAPL 無抵押股東貸款 HK$2,909m、其他合營 HK$161.7m、其他淨資產(扣銀行債) -HK$138.8m，合計核實股東權益 HK$8,168m（已發行 1,998.28m 股，每股帳面 NAV HK$4.087）。</p>
+
+      <div class="preset-row" style="margin-bottom:12px;">
+        <button type="button" class="preset-btn" data-655="0.05,0.30,0.40,0.60">極端下行 ($0.21)</button>
+        <button type="button" class="preset-btn" data-655="0.15,0.50,0.50,0.55">保守 ($0.49)</button>
+        <button type="button" class="preset-btn" data-655="0.30,0.65,0.75,0.50">基本情景 ($0.86)</button>
+        <button type="button" class="preset-btn" data-655="0.70,0.95,1.00,0.35">樂觀 ($2.10)</button>
+        <button type="button" class="preset-btn" data-655="1.00,1.00,1.00,0.00">純帳面無折讓 ($4.09)</button>
+      </div>
+
+      <div class="controls-grid">
+        <div class="ctrl-group">
+          <div class="ctrl-head"><span>LAAPL 權益回收率</span><strong id="lbl-eq">30%</strong></div>
+          <input type="range" id="rng-eq" min="0" max="100" step="5" value="30" />
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-head"><span>LAAPL 股東貸款回收率</span><strong id="lbl-loan">65%</strong></div>
+          <input type="range" id="rng-loan" min="10" max="100" step="5" value="65" />
+        </div>
+        <div class="ctrl-group">
+          <div class="ctrl-head"><span>額外控股／治理折讓</span><strong id="lbl-disc">50%</strong></div>
+          <input type="range" id="rng-disc" min="0" max="75" step="5" value="50" />
+        </div>
+      </div>
+
+      <div class="kpi-grid" id="kpis-655"></div>
+    </section>
+
+    <!-- TAB 4: 03818 China Dongxiang -->
+    <section id="panel-hk3818" class="card" hidden>
+      <h2>03818.HK 中國動向 · Level 3 金融資產十個半年變動與 FVTPL 實際現金流核對</h2>
+      <p class="card-sub">最新業績補齊：FY27 H1（截至 2026-09-30）營收 RMB 7.14 億元 (-4.5%)，歸母轉虧 RMB 1,300 萬元（中國運動服裝經營轉虧 1,800 萬元）；嚴格區分 Level 3 帳面處置額與全組合 FVTPL 現金回籠。</p>
+      <div class="kpi-grid" id="kpis-3818" style="margin-bottom:14px;"></div>
+      <div class="table-wrap">
+        <table class="data-table" id="table-3818"></table>
+      </div>
+    </section>
+  </main>
+
+  <script src="../assets/live-quotes.js"></script>
+  <script>
+    (function () {
+      const NET_CASH_POOL = [
+        { tier: "A級(核心)", code: "00909", name: "明源雲", sector: "軟件服務", snapPrice: 0.74, sharesYi: 18.95, netCashYi: 30.45 },
+        { tier: "A級(核心)", code: "06626", name: "越秀服務", sector: "物管地產", sharesYi: 15.02, snapPrice: 1.79, netCashYi: 57.16 },
+        { tier: "A級(核心)", code: "00420", name: "福田實業", sector: "紡織服飾", sharesYi: 12.35, snapPrice: 0.62, netCashYi: 14.79 },
+        { tier: "A級(核心)", code: "00710", name: "京東方精電", sector: "車載顯示", sharesYi: 7.916, snapPrice: 3.01, netCashYi: 45.04 },
+        { tier: "A級(核心)", code: "03983", name: "中海石油化學", sector: "化肥化工", sharesYi: 46.10, snapPrice: 1.70, netCashYi: 133.80 },
+        { tier: "A級(核心)", code: "00032", name: "港通控股", sector: "隧道投資", sharesYi: 3.73, snapPrice: 6.30, netCashYi: 29.43 },
+        { tier: "A級(核心)", code: "00113", name: "迪生創建", sector: "零售消費", sharesYi: 3.861, snapPrice: 5.49, netCashYi: 26.16 },
+        { tier: "A級(核心)", code: "02877", name: "神威藥業", sector: "中藥醫藥", sharesYi: 8.27, snapPrice: 8.38, netCashYi: 83.23 },
+        { tier: "A級(核心)", code: "02348", name: "東瑞製葯", sector: "醫藥製造", sharesYi: 15.00, snapPrice: 0.84, netCashYi: 14.83 },
+        { tier: "B級(優質)", code: "01896", name: "貓眼娛樂", sector: "傳媒票務", sharesYi: 11.72, snapPrice: 3.01, netCashYi: 35.43 },
+        { tier: "B級(優質)", code: "00321", name: "德永佳集團", sector: "紡織服飾", sharesYi: 13.82, snapPrice: 0.72, netCashYi: 9.84 },
+        { tier: "B級(優質)", code: "01666", name: "同仁堂科技", sector: "中藥醫藥", sharesYi: 12.83, snapPrice: 2.92, netCashYi: 36.33 },
+        { tier: "B級(優質)", code: "01205", name: "中信資源", sector: "能源資源", sharesYi: 77.74, snapPrice: 0.46, netCashYi: 32.46 },
+        { tier: "B級(優質)", code: "01114", name: "華晨中國", sector: "汽車製造", sharesYi: 50.45, snapPrice: 1.60, netCashYi: 71.09 },
+        { tier: "B級(優質)", code: "06980", name: "八馬茶業", sector: "食品飲品", sharesYi: 0.8286, snapPrice: 21.22, netCashYi: 13.46 },
+        { tier: "B級(優質)", code: "00811", name: "新華文軒", sector: "出版傳媒", sharesYi: 12.34, snapPrice: 8.40, netCashYi: 97.82 }
+      ];
+
+      const PB_POOL = [
+        { code: "00017", name: "新世界發展", cat: "地產", baseMcapBn: 17.6, basePb: 0.09 },
+        { code: "00010", name: "恒隆集團", cat: "地產控股", baseMcapBn: 20.0, basePb: 0.13 },
+        { code: "00014", name: "希慎興業", cat: "地產收租", baseMcapBn: 16.0, basePb: 0.22 },
+        { code: "00101", name: "恒隆地產", cat: "地產收租", baseMcapBn: 35.0, basePb: 0.26 },
+        { code: "00001", name: "長和", cat: "綜合企業", baseMcapBn: 265.0, basePb: 0.37 },
+        { code: "00012", name: "恒基地產", cat: "地產", baseMcapBn: 129.0, basePb: 0.38 },
+        { code: "01113", name: "長實集團", cat: "地產／綜合", baseMcapBn: 158.0, basePb: 0.38 },
+        { code: "00019", name: "太古股份公司 A", cat: "綜合企業", baseMcapBn: 126.0, basePb: 0.39 },
+        { code: "00016", name: "新鴻基地產", cat: "地產", baseMcapBn: 333.0, basePb: 0.53 },
+        { code: "00083", name: "信和置業", cat: "地產(淨現金)", baseMcapBn: 98.0, basePb: 0.56 },
+        { code: "00004", name: "九龍倉集團", cat: "綜合／地產", baseMcapBn: 56.0, basePb: 0.60 },
+        { code: "00823", name: "領展房產基金", cat: "REIT", baseMcapBn: 100.0, basePb: 0.67 },
+        { code: "00148", name: "建滔集團", cat: "工業覆銅面板", baseMcapBn: 58.0, basePb: 0.67 },
+        { code: "03888", name: "金山軟件", cat: "科技軟件", baseMcapBn: 33.0, basePb: 0.82 },
+        { code: "00066", name: "港鐵公司", cat: "交通／地產", baseMcapBn: 198.0, basePb: 0.87 },
+        { code: "00288", name: "萬洲國際", cat: "食品消費", baseMcapBn: 96.0, basePb: 0.95 },
+        { code: "01044", name: "恒安國際", cat: "日用消費", baseMcapBn: 25.0, basePb: 0.98 }
+      ];
+
+      const L3_3818 = [
+        { p: "FY22 H1", open: 7297, add: 486.1, disp: 559.2, fv: -605.8, end: 6544, fvtplNet: 374.6 },
+        { p: "FY22 H2", open: 6544, add: 26.2, disp: 348.0, fv: -513.5, end: 5653, fvtplNet: -247.9 },
+        { p: "FY23 H1", open: 5653, add: 11.7, disp: 1226.0, fv: -169.8, end: 4524, fvtplNet: 1102.0 },
+        { p: "FY23 H2", open: 4524, add: 294.7, disp: 170.4, fv: 224.3, end: 4800, fvtplNet: 45.8 },
+        { p: "FY24 H1", open: 4800, add: 127.8, disp: 123.9, fv: -356.0, end: 4544, fvtplNet: 4.6 },
+        { p: "FY24 H2", open: 4544, add: 88.4, disp: 481.1, fv: -147.8, end: 3988, fvtplNet: 400.5 },
+        { p: "FY25 H1", open: 3988, add: 270.2, disp: 195.0, fv: 3.4, end: 4038, fvtplNet: 164.9 },
+        { p: "FY25 H2", open: 4038, add: 260.1, disp: 275.0, fv: -32.1, end: 4020, fvtplNet: 118.3 },
+        { p: "FY26 H1", open: 4020, add: 1533.0, disp: 584.8, fv: 190.0, end: 5144, fvtplNet: -572.3 },
+        { p: "FY26 H2", open: 5144, add: 1130.0, disp: 653.1, fv: -133.4, end: 5468, fvtplNet: -403.8 }
+      ];
+
+      let jv655 = 0.75;
+
+      function renderAll() {
+        const dot = document.getElementById("status-dot");
+        const st = document.getElementById("status-text");
+        dot.className = `dot ${LiveMarket.state.liveOk ? "ok" : ""}`;
+        st.textContent = LiveMarket.state.liveOk
+          ? `港股即時股價・即時市值已連線更新 (${LiveMarket.state.updatedAtHkt})`
+          : `基準快照模式 (${LiveMarket.state.updatedAtHkt || "離線備援"})`;
+
+        // Tab 1: Net Cash
+        const ncRows = NET_CASH_POOL.map((item) => {
+          const q = LiveMarket.getStock({ qt: `hk${item.code}` });
+          const price = q ? q.price : item.snapPrice;
+          const chg = q ? q.changePct : 0;
+          const mcapYi = q && q.totalHkdYi ? q.totalHkdYi : price * item.sharesYi;
+          const ratio = mcapYi / item.netCashYi;
+          const cashPct = (item.netCashYi / mcapYi) * 100;
+          return { ...item, price, chg, mcapYi, ratio, cashPct };
+        }).sort((a, b) => a.ratio - b.ratio);
+
+        const totalMcap = ncRows.reduce((s, r) => s + r.mcapYi, 0);
+        const totalCash = ncRows.reduce((s, r) => s + r.netCashYi, 0);
+        const belowOne = ncRows.filter((r) => r.ratio < 1).length;
+
+        document.getElementById("nc-kpis").innerHTML = `
+          <div class="kpi-box"><div class="kpi-title">16 隻標的即時總市值合計</div><div class="kpi-num">${totalMcap.toFixed(1)} 億港元</div><div class="kpi-foot">隨即時股價動態加總</div></div>
+          <div class="kpi-box"><div class="kpi-title">嚴格淨現金合計</div><div class="kpi-num up">${totalCash.toFixed(1)} 億港元</div><div class="kpi-foot">整體市值/淨現金 ${(totalMcap / totalCash).toFixed(2)}×</div></div>
+          <div class="kpi-box"><div class="kpi-title">市值低於淨現金 (&lt;1.0×) 家數</div><div class="kpi-num">${belowOne} / 16 隻</div><div class="kpi-foot">負企業價值 (Negative EV) 標的</div></div>
+        `;
+
+        document.getElementById("nc-table").innerHTML = `
+          <thead>
+            <tr>
+              <th>代碼 / 名稱</th>
+              <th>分級 / 行業</th>
+              <th>即時股價</th>
+              <th>即日升跌</th>
+              <th>即時總市值 (億港元)</th>
+              <th>嚴格淨現金 (億港元)</th>
+              <th>即時市值 / 嚴格淨現金</th>
+              <th>淨現金佔市值 %</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${ncRows.map((r) => {
+              const cls = r.chg > 0 ? "up" : r.chg < 0 ? "down" : "flat";
+              return `<tr>
+                <td><strong>${r.code}.HK</strong> ${r.name}</td>
+                <td><span class="pill ${r.tier.startsWith('A') ? 'teal' : ''}">${r.tier}</span> ${r.sector}</td>
+                <td>HK$${r.price.toFixed(r.price < 1 ? 3 : 2)}</td>
+                <td class="${cls}">${r.chg > 0 ? "+" : ""}${r.chg.toFixed(2)}%</td>
+                <td><strong>${r.mcapYi.toFixed(2)}</strong></td>
+                <td>${r.netCashYi.toFixed(2)}</td>
+                <td class="${r.ratio < 1 ? 'up' : ''}"><strong>${r.ratio.toFixed(3)}×</strong></td>
+                <td>${r.cashPct.toFixed(1)}%</td>
+              </tr>`;
+            }).join("")}
+          </tbody>
+        `;
+
+        document.getElementById("nc-cards").innerHTML = ncRows.map((r) => `
+          <div class="m-card">
+            <div class="m-card-top">
+              <div><strong>${r.code}.HK ${r.name}</strong> <span class="pill">${r.tier}</span></div>
+              <div><strong>HK$${r.price.toFixed(r.price < 1 ? 3 : 2)}</strong></div>
+            </div>
+            <div class="m-card-grid">
+              <div>即時市值：<strong>${r.mcapYi.toFixed(2)}億</strong></div>
+              <div>嚴格淨現金：<strong>${r.netCashYi.toFixed(2)}億</strong></div>
+              <div>市值/淨現金：<strong class="${r.ratio < 1 ? 'up' : ''}">${r.ratio.toFixed(3)}×</strong></div>
+              <div>淨現金覆蓋：<strong>${r.cashPct.toFixed(1)}%</strong></div>
+            </div>
+          </div>
+        `).join("");
+
+        // Tab 2: PB < 1 Pool
+        const pbRows = PB_POOL.map((p) => {
+          const bookEquityBn = p.baseMcapBn / p.basePb;
+          const q = LiveMarket.getStock({ qt: `hk${p.code}` });
+          const mcapBn = q && q.totalHkdYi ? q.totalHkdYi / 10 : p.baseMcapBn;
+          const livePb = mcapBn / bookEquityBn;
+          return { ...p, price: q ? q.price : null, chg: q ? q.changePct : 0, mcapBn, livePb, bookEquityBn };
+        }).sort((a, b) => a.livePb - b.livePb);
+
+        document.getElementById("pb-table").innerHTML = `
+          <thead>
+            <tr>
+              <th>代碼 / 公司</th>
+              <th>板塊</th>
+              <th>即時股價</th>
+              <th>即日升跌</th>
+              <th>即時總市值 (HK$bn)</th>
+              <th>推算帳面淨資產 (HK$bn)</th>
+              <th>動態即時 P/B</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${pbRows.map((r) => {
+              const cls = r.chg > 0 ? "up" : r.chg < 0 ? "down" : "flat";
+              return `<tr>
+                <td><strong>${r.code}.HK</strong> ${r.name}</td>
+                <td>${r.cat}</td>
+                <td>${r.price ? "HK$" + r.price.toFixed(2) : "—"}</td>
+                <td class="${cls}">${r.chg > 0 ? "+" : ""}${r.chg.toFixed(2)}%</td>
+                <td><strong>HK$${r.mcapBn.toFixed(1)}B</strong></td>
+                <td>HK$${r.bookEquityBn.toFixed(0)}B</td>
+                <td class="up"><strong>${r.livePb.toFixed(2)}×</strong></td>
+              </tr>`;
+            }).join("")}
+          </tbody>
+        `;
+
+        // Tab 3: 00655 Look-through NAV
+        const eqRec = Number(document.getElementById("rng-eq").value) / 100;
+        const loanRec = Number(document.getElementById("rng-loan").value) / 100;
+        const disc = Number(document.getElementById("rng-disc").value) / 100;
+        document.getElementById("lbl-eq").textContent = `${Math.round(eqRec * 100)}%`;
+        document.getElementById("lbl-loan").textContent = `${Math.round(loanRec * 100)}%`;
+        document.getElementById("lbl-disc").textContent = `${Math.round(disc * 100)}%`;
+
+        const grossRecM = 5236 * eqRec + 2909 * loanRec + 161.7 * jv655 - 138.8;
+        const netRecM = Math.max(0, grossRecM * (1 - disc));
+        const perShareRec = netRecM / 1998.28;
+
+        const q655 = LiveMarket.getStock({ qt: "hk00655" });
+        const p655 = q655 ? q655.price : 0.32;
+        const mcap655M = q655 && q655.totalHkdYi ? q655.totalHkdYi * 100 : p655 * 1998.28;
+        const upside655 = ((perShareRec - p655) / p655) * 100;
+
+        document.getElementById("kpis-655").innerHTML = `
+          <div class="kpi-box"><div class="kpi-title">00655 即時股價 / 即時市值</div><div class="kpi-num">HK$${p655.toFixed(3)}</div><div class="kpi-foot">即時市值 HK$${mcap655M.toFixed(1)}m · 會計 P/B ${(p655 / 4.087).toFixed(3)}×</div></div>
+          <div class="kpi-box"><div class="kpi-title">情景穿透回收總值</div><div class="kpi-num">HK$${Math.round(netRecM).toLocaleString()}m</div><div class="kpi-foot">折讓前 HK$${Math.round(grossRecM).toLocaleString()}m</div></div>
+          <div class="kpi-box"><div class="kpi-title">每股穿透資產回收值</div><div class="kpi-num">HK$${perShareRec.toFixed(3)}</div><div class="kpi-foot">帳面每股 NAV HK$4.087</div></div>
+          <div class="kpi-box"><div class="kpi-title">相對即時股價潛在空間</div><div class="kpi-num ${upside655 >= 0 ? 'up' : 'down'}">${upside655 >= 0 ? "+" : ""}${upside655.toFixed(1)}%</div><div class="kpi-foot">非目標價；反映回收與治理折讓敏感度</div></div>
+        `;
+
+        // Tab 4: 03818
+        const q3818 = LiveMarket.getStock({ qt: "hk03818" });
+        const p3818 = q3818 ? q3818.price : 0.231;
+        const mcap3818Yi = q3818 && q3818.totalHkdYi ? q3818.totalHkdYi : p3818 * 56.39;
+        const cnyHkd = LiveMarket.state.fx.CNY_HKD || 1.09;
+        const l3HkdYi = (54.68 * cnyHkd);
+
+        document.getElementById("kpis-3818").innerHTML = `
+          <div class="kpi-box"><div class="kpi-title">03818 即時股價 / 即時市值</div><div class="kpi-num">HK$${p3818.toFixed(3)}</div><div class="kpi-foot">即時總市值 ${mcap3818Yi.toFixed(2)} 億港元</div></div>
+          <div class="kpi-box"><div class="kpi-title">FY26末 Level 3 金融資產帳面</div><div class="kpi-num">RMB 54.68億</div><div class="kpi-foot">折合 ${l3HkdYi.toFixed(1)} 億港元（即時市值之 ${(l3HkdYi / mcap3818Yi).toFixed(2)}×）</div></div>
+          <div class="kpi-box"><div class="kpi-title">FY27 H1 最新業績 (2026-09-30)</div><div class="kpi-num down">-RMB 1,300萬</div><div class="kpi-foot">營收 RMB 7.14億 (-4.5%) · 運動服裝轉虧</div></div>
+        `;
+
+        document.getElementById("table-3818").innerHTML = `
+          <thead>
+            <tr>
+              <th>財年半年</th>
+              <th>Level 3 期初 (RMB m)</th>
+              <th>新增購入</th>
+              <th>處置帳面額</th>
+              <th>公允值變動</th>
+              <th>Level 3 期末 (RMB m)</th>
+              <th>全組合 FVTPL 實際淨現金回籠/(投入)</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${L3_3818.map((x) => `<tr>
+              <td><strong>${x.p}</strong></td>
+              <td>${x.open.toLocaleString()}</td>
+              <td>${x.add.toLocaleString()}</td>
+              <td>${x.disp.toLocaleString()}</td>
+              <td class="${x.fv >= 0 ? 'up' : 'down'}">${x.fv >= 0 ? "+" : ""}${x.fv.toLocaleString()}</td>
+              <td><strong>${x.end.toLocaleString()}</strong></td>
+              <td class="${x.fvtplNet >= 0 ? 'up' : 'down'}">${x.fvtplNet >= 0 ? "+" : ""}${x.fvtplNet.toLocaleString()}</td>
+            </tr>`).join("")}
+          </tbody>
+        `;
+      }
+
+      document.querySelectorAll("[data-655]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const [e, l, j, d] = btn.dataset["655"].split(",").map(Number);
+          jv655 = j;
+          document.getElementById("rng-eq").value = Math.round(e * 100);
+          document.getElementById("rng-loan").value = Math.round(l * 100);
+          document.getElementById("rng-disc").value = Math.round(d * 100);
+          renderAll();
+        });
+      });
+      ["rng-eq", "rng-loan", "rng-disc"].forEach((id) => {
+        document.getElementById(id).addEventListener("input", renderAll);
+      });
+
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach((x) => x.classList.remove("active"));
+          btn.classList.add("active");
+          ["netcash", "pbpool", "hk0655", "hk3818"].forEach((t) => {
+            document.getElementById(`panel-${t}`).hidden = t !== btn.dataset.tab;
+          });
+        });
+      });
+
+      async function doRefresh() {
+        const syms = ["hk00655", "hk03818"];
+        NET_CASH_POOL.forEach((x) => syms.push(`hk${x.code}`));
+        PB_POOL.forEach((x) => syms.push(`hk${x.code}`));
+        await LiveMarket.refresh(syms, "../data/market-snapshot.json");
+        renderAll();
+      }
+
+      document.getElementById("btn-refresh").addEventListener("click", doRefresh);
+      doRefresh();
+      setInterval(() => {
+        if (document.visibilityState === "visible") doRefresh();
+      }, 90000);
+    })();
+  </script>
+</body>
+</html>

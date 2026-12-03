@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>中國石油 Investment Report</title><meta name="description" content="中國石油 Brent 60–120 年度盈利互動情境。調整油價、匯率與派息假設，查看每萬股盈利及敏感度。"><link rel="stylesheet" href="./style.css"><link rel="stylesheet" href="../../assets/live-bar.css">
+</head>
+<body><main>
+<header><div><p class="eyebrow">00857.HK · PETROCHINA</p><h1>中國石油 <span>Investment Report</span></h1></div><span class="badge">年度條件情境</span></header>
+<p class="intro">以2025全年營運規模為基準，探索不同Brent油價的盈利影響。不是2026下半年預測；模型尚未完成歷史回測。</p>
+<section class="market" aria-label="價格及匯率輸入">
+ <label>股價 <span>HK$ · 手動輸入</span><input id="stock" type="number" min="0.01" max="1000" step="0.01" placeholder="輸入股價以計算市盈率"></label>
+ <label>人民幣兌港元 <span>HKD / CNY · 換算假設</span><input id="hkd" type="number" min="0.01" max="10" step="0.0001" value="1.1"></label>
+ <label>美元兌人民幣 <span>CNY / USD · 換算假設</span><input id="usd" type="number" min="0.1" max="20" step="0.01" value="7.1"></label>
+</section><p id="validation" role="status"></p>
+<section class="scenario"><div class="scenario-head"><div><p class="eyebrow">BRENT SCENARIO</p><h2>Brent US$<output id="brentValue">80</output></h2></div><label class="number-label">美元／桶<input id="brent" type="number" min="60" max="120" step="1" value="80"></label></div>
+<input id="slider" aria-label="Brent油價情境" type="range" min="60" max="120" step="1" value="80"><div id="presets" class="presets"></div>
+<div class="scenario-foot"><span>原油實現價假設 <b id="realised"></b></span><span>天然氣及下游利潤保持基準條件</span></div></section>
+<section class="ownership"><div class="section-title"><h2>每10,000股股東權益</h2><span>港元 · 按目前匯率假設換算</span></div><div class="cards">
+<article class="card focus"><p>每日盈利</p><strong id="daily"></strong><span>年度盈利 ÷ 365</span></article>
+<article class="card"><p>每日派息</p><strong id="dividend"></strong><span>年度派息的每日平均值</span></article>
+<article class="card"><p>年度盈利</p><strong id="annual"></strong><span>扣非盈利對應份額</span></article>
+<article class="card"><p>年產量</p><strong id="production"></strong><span>油氣當量 boe</span></article>
+</div></section>
+<section class="metrics"><article><p>EPS</p><strong id="eps"></strong></article><article><p>市盈率</p><strong id="pe"></strong></article><article><p>股息率</p><strong id="yield"></strong></article><article><p>公司年度盈利</p><strong id="earnings"></strong><small>HK$ bn</small></article></section>
+<section class="panel"><div class="section-title"><h2>Brent與年度盈利</h2><span>條件情境 · HK$ bn</span></div><div id="chart" class="chart" role="img" aria-label="Brent60至120美元對應年度盈利情境曲線"></div>
+<div class="scroll"><table><thead><tr><th>Brent US$</th><th>年度盈利 HK$ bn</th><th>EPS HK$</th><th>每萬股每日盈利 HK$</th><th>每日派息 HK$</th><th>市盈率</th></tr></thead><tbody id="sensitivity"></tbody></table></div></section>
+<details class="panel" open><summary>模型假設</summary><p class="note">這是其他條件不變的試算。產量視作銷量、固定實現價差、邊際稅率及海外稅負處理均屬假設；不能視為公司盈利指引。</p>
+<div class="settings">
+<label>Brent減實現油價（US$/桶）<input id="discount" type="number" min="0" max="30" step="0.01" value="4.08"></label>
+<label>派息比率假設（%）<input id="payout" type="number" min="0" max="100" step="1" value="45"></label>
+<label>境內資源稅假設（%）<input id="resource" type="number" min="0" max="20" step="0.1" value="6"></label>
+<label>境內礦業權收益假設（%）<input id="royalty" type="number" min="0" max="5" step="0.1" value="0.8"></label>
+<label>增量所得稅率假設（%）<input id="tax" type="number" min="0" max="80" step="0.1" value="25"></label>
+</div><button id="reset" class="reset">重設假設</button>
+<ul class="notes"><li>基準扣非歸母盈利RMB161.671bn；原油948.0百萬桶，其中境內780.3百萬桶；油氣當量1,841.9百萬桶；股數183.021bn。來自2025年報。</li><li>原油實現價基準US$64.11；預設價差4.08＝2025年報Brent期貨均價68.19−64.11。固定價差不是已驗證的定價關係。</li><li>煉化、銷售、天然氣銷售、總部抵銷、天然氣價格及產量維持2025年基準；原油售價變化假設全數傳遞至上游。海外額外財政負擔及成本通脹未重估，高油價情境可能高估盈利。</li><li>特別收益金按境內原油、US$65起徵及五級累進計算。每個情境假設12個月價格相同，並以產量代替應稅銷量。先加回2025實際RMB2.360bn，再扣情境收益金；沒有重複扣稅。</li><li>增量盈利按25%所得稅及2025歸母／集團淨利潤比例91.45%換算，均為簡化假設。因月度波動被移除，回到Brent68.19亦不會精確重現歷史盈利。</li><li>派息比率只影響派息，不改變盈利。每日盈利及派息均為年額÷365，並非每日收款。股價與匯率為手動輸入，沒有即時報價連線。</li></ul>
+</details>
+<section class="panel"><div class="section-title"><h2>季度盈利資料</h2><span>2022Q1–2026Q2 · 18季</span></div><p class="note">人民幣原幣資料。2022–2025保留各年報披露版本；尚未統一後續追溯調整，不能直接用作同口徑回測。</p><div class="scroll"><table><thead><tr><th>季度</th><th>報告盈利 RMB bn</th><th>扣非盈利 RMB bn</th><th>非經常性損益 RMB bn</th></tr></thead><tbody id="history"></tbody></table></div></section>
+<footer><h2>資料來源</h2><div class="sources"><a href="https://www1.hkexnews.hk/listedco/listconews/sehk/2023/0421/2023042100774_c.pdf" target="_blank" rel="noopener">2022年報</a><a href="https://www1.hkexnews.hk/listedco/listconews/sehk/2024/0325/2024032501549_c.pdf" target="_blank" rel="noopener">2023年報</a><a href="https://www1.hkexnews.hk/listedco/listconews/sehk/2025/0330/2025033000193_c.pdf" target="_blank" rel="noopener">2024年報</a><a href="https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0329/2026032900413_c.pdf" target="_blank" rel="noopener">2025年報</a><a href="https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0429/2026042901685_c.pdf" target="_blank" rel="noopener">2026Q1</a><a href="https://www1.hkexnews.hk/listedco/listconews/sehk/2026/0830/2026083000153_c.pdf" target="_blank" rel="noopener">2026H1</a></div><p>季度盈利為CAS歸母口徑；2026Q2＝H1−Q1。互動情境是模型試算，不是已核實的未來業績。</p></footer>
+</main><script type="module" src="./app.js"></script><script src="../../assets/live-quotes.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  LiveMarket.mountBar({
+    title: "中國石油 (00857.HK / 601857.SH) · 2026Q3 核實與油價敏感度",
+    backHref: "../../index.html",
+    snapshotUrl: "../../data/market-snapshot.json",
+    stocks: [
+      { label: "00857.HK 中國石油", qt: "hk00857", aShare: "sh601857" },
+      { label: "00883.HK 中海油", qt: "hk00883", aShare: "sh600938" }
+    ],
+    commodities: [
+      { label: "Brent 原油", code: "hf_OIL", unit: "/bbl" },
+      { label: "WTI 原油", code: "hf_CL", unit: "/bbl" }
+    ],
+    onUpdate: function (api) {
+      const s = api.getStock({ qt: "hk00857", aShare: "sh601857" });
+      if (s && s.price > 0) {
+        const stockInput = document.querySelector('input[name="stock"], #stock');
+        if (stockInput && (!stockInput.dataset.userEdited)) {
+          stockInput.value = s.price.toFixed(2);
+          stockInput.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+      }
+      if (api.fx && api.fx.CNY_HKD) {
+        const hkdInput = document.querySelector('input[name="hkd"], #hkd');
+        if (hkdInput && (!hkdInput.dataset.userEdited)) {
+          hkdInput.value = api.fx.CNY_HKD.toFixed(4);
+          hkdInput.dispatchEvent(new Event("input", { bubbles: true }));
+        }
+      }
+    }
+  });
+});
+</script>
+</body></html>
