@@ -1,0 +1,17 @@
+{
+  "name": "股票研究模型總控台",
+  "short_name": "股票模型",
+  "description": "跨板塊股票研究模型、即時股價與 A+H 實算市值私人總控台",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#0f2942",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

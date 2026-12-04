@@ -5,6 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>股票研究模型與 App 總控台｜全板塊即時股價與市值更新</title>
   <meta name="description" content="跨板塊已完成股票研究模型與港股回購監察 App 總入口：涵蓋石油、黃金礦業、煤炭、集運油運、韓國記憶體半導體、港股高息、嚴格淨現金及穿透 NAV 模型，全面整合即時股價與即時市值更新。" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="股票模型" />
+  <meta name="theme-color" content="#0f2942" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="stylesheet" href="./assets/research-ui.css" />
   <style>
     .hub-grid {
@@ -82,9 +89,10 @@
         <span class="badge-tag">27 標的 · 即時股價與市值</span>
       </div>
       <div class="nav-actions">
-        <a href="https://gemcodex.github.io/hkex-buyback-monitor/" target="_blank" rel="noopener" class="nav-link">港股回購監察 App ↗</a>
+        <a href="./go/buyback" class="nav-link">港股回購監察 App ↗</a>
         <a href="./models/index/Codex_Backup_跨板塊研究總索引_2026Q3_20261129_現行版.xlsx" class="nav-link" download>下載總索引 Excel</a>
         <button type="button" class="nav-btn" id="btn-refresh">刷新即時股價・市值</button>
+        <a href="./__auth/logout" class="nav-link" title="在此裝置登出並重新上鎖">鎖定</a>
       </div>
     </div>
   </header>
@@ -149,7 +157,7 @@
           title: "港股回購監察 App（HKEX 主板即時市值版）",
           desc: "自動抓取港交所每日主板股份購回報告，整合逐隻回購股即時股價、即時總市值、當日回購佔市值比例 (bps)，一鍵匯出標準 6 分頁中文 Excel。",
           leadSpec: { qt: "hk00700" }, leadLabel: "00700 騰訊示範",
-          href: "https://gemcodex.github.io/hkex-buyback-monitor/", external: true,
+          href: "./go/buyback", external: false,
           repoHref: "https://github.com/gemcodex/hkex-buyback-monitor"
         },
         {

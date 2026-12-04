@@ -1,42 +1,56 @@
-# 股票研究模型與即時估值總庫 (Stock Research Models · Live Quotes & Market Cap)
+# 股票研究模型與即時估值總庫 (Stock Research Models · 私人密碼鎖版)
 
-- **線上總控台（全板塊 27 隻覆蓋股票即時股價與市值矩陣）**：<https://gemcodex.github.io/stock-research-models/>
-- **港股回購監察 App & PWA（即時股價與市值版）**：<https://gemcodex.github.io/hkex-buyback-monitor/>
+> **私隱模式啟用中**：本儲存庫已設為 **Private**，並已下架公開的 GitHub Pages 網址。所有模型與 Excel 底稿僅供個人私人部署與瀏覽。
 
 ---
 
-## 一、線上互動模型直達連結（全數支援即時股價與即時市值更新）
+## 一、iPhone 私人密碼鎖部署（Vercel 免費 3 分鐘設定）
+
+本專案已內建伺服器端密碼閘門（`middleware.js` + `vercel.json`）與 iPhone PWA 圖示設定（`manifest.json` / `icon.svg`）：
+
+1. 登入免費的 [Vercel](https://vercel.com)（以 GitHub 帳號授權登入），點選 **Add New Project** 並匯入此 Private 儲存庫 `gemcodex/stock-research-models`（Root Directory 保持根目錄 `/` 即可）。
+2. 在 **Environment Variables** 新增：
+   - `ACCESS_PASSWORD`：`你自己設定的私人解鎖密碼`（必填；未設定前網頁會自動鎖定並回傳 503，不會外洩任何內容）。
+   - `BUYBACK_APP_URL`：*(選填)* 你同時部署好的私人 `hkex-buyback-monitor` Vercel 網址，用於總控台一鍵跳轉。
+3. 點選 **Deploy** 後，用 **iPhone Safari** 開啟產生的專屬 `https://你的專案.vercel.app` 網址：
+   - 輸入 `ACCESS_PASSWORD` 解鎖（會以 `HttpOnly` Cookie 記住此裝置 1 年，可用 iPhone 密碼／Face ID 儲存）。
+   - 點擊 Safari 底部 **「分享」→「加入主畫面」**，即可於 iPhone 桌面建立獨立全螢幕 **「股票模型」** App 圖示。
+   - 如需登出重新上鎖，點擊頁面右上角 **「鎖定」** 即可。
+
+---
+
+## 二、研究模型目錄（相對路徑）
 
 ### 1. 石油與天然氣
-- **中海油 CNOOC Research v34 (`00883.HK`)**：<https://gemcodex.github.io/stock-research-models/oil/index.html>
-- **六大油企盈利預測引擎 (`00883` · `XOM` · `CVX` · `COP` · `OXY` · `PBR`)**：<https://gemcodex.github.io/stock-research-models/oil/earnings-lab.html>
-- **中國石油油價敏感度模型 (`00857.HK`)**：<https://gemcodex.github.io/stock-research-models/oil/petrochina/index.html>
-- **全球上游油企 Brent $85 估值研究**：<https://gemcodex.github.io/stock-research-models/oil/brent85.html>
-- **Occidental (`OXY`) 頁岩油四季業績與經濟性**：<https://gemcodex.github.io/stock-research-models/oil/oxy-2025.html>
+- **中海油 CNOOC Research v34 (`00883.HK`)**：[`oil/index.html`](./oil/index.html)
+- **六大油企盈利預測引擎 (`00883` · `XOM` · `CVX` · `COP` · `OXY` · `PBR`)**：[`oil/earnings-lab.html`](./oil/earnings-lab.html)
+- **中國石油油價敏感度模型 (`00857.HK`)**：[`oil/petrochina/index.html`](./oil/petrochina/index.html)
+- **全球上游油企 Brent $85 估值研究**：[`oil/brent85.html`](./oil/brent85.html)
+- **Occidental (`OXY`) 頁岩油四季業績與經濟性**：[`oil/oxy-2025.html`](./oil/oxy-2025.html)
 
 ### 2. 黃金與礦業
-- **金礦股研究室 v2（`02259.HK` 逐礦橋接 · US$2,000–5,000 壓力測試 · 18 家港股／國際金礦即時市值對比）**：<https://gemcodex.github.io/stock-research-models/gold/index.html>
-- **紫金礦業 2026 業績預測與五年分析框架 (`02899.HK` A+H 實算即時市值)**：<https://gemcodex.github.io/stock-research-models/mining/zijin-2899.html>
+- **金礦股研究室 v2（`02259.HK` 逐礦橋接 · US$2,000–5,000 壓力測試 · 18 家港股／國際金礦即時市值對比）**：[`gold/index.html`](./gold/index.html)
+- **紫金礦業 2026 業績預測與五年分析框架 (`02899.HK` A+H 實算即時市值)**：[`mining/zijin-2899.html`](./mining/zijin-2899.html)
 
 ### 3. 煤炭
-- **香港煤炭股 IFRS 18 季互動與分部敏感度模型 (`01088` · `01171` · `01898`)**：<https://gemcodex.github.io/stock-research-models/coal/index.html>
+- **香港煤炭股 IFRS 18 季互動與分部敏感度模型 (`01088` · `01171` · `01898`)**：[`coal/index.html`](./coal/index.html)
 
 ### 4. 集運與油運
-- **航運盈利研究室｜中遠海控 (`01919.HK`) 與國際集運同業敏感度**：<https://gemcodex.github.io/stock-research-models/shipping/index.html>
-- **中遠海能 (`01138.HK`) 18 季財務回測與 VLCC 運價敏感度**：<https://gemcodex.github.io/stock-research-models/shipping/cosco-energy-1138.html>
+- **航運盈利研究室｜中遠海控 (`01919.HK`) 與國際集運同業敏感度**：[`shipping/index.html`](./shipping/index.html)
+- **中遠海能 (`01138.HK`) 18 季財務回測與 VLCC 運價敏感度**：[`shipping/cosco-energy-1138.html`](./shipping/cosco-energy-1138.html)
 
 ### 5. 半導體與記憶體
-- **三星電子 (`005930.KS`) & SK 海力士 (`000660.KS`) 五年 K-IFRS 與 2027 HBM 情景估值**：<https://gemcodex.github.io/stock-research-models/value/semiconductor.html>
+- **三星電子 (`005930.KS`) & SK 海力士 (`000660.KS`) 五年 K-IFRS 與 2027 HBM 情景估值**：[`value/semiconductor.html`](./value/semiconductor.html)
 
 ### 6. 港股高息、嚴格淨現金與事件驅動
-- **港股主板嚴格淨現金核心實時監察 (16隻) · PB<1 價值池 (17隻) · `00655` 穿透 NAV · `03818` Level 3 核對**：<https://gemcodex.github.io/stock-research-models/value/net-cash-pb.html>
-- **高息低估值核心三股 (`00941` · `00883` · `00288`)**：<https://gemcodex.github.io/stock-research-models/value/hsi-core-three.html>
-- **恆指低估值高派息及環球估值折讓**：<https://gemcodex.github.io/stock-research-models/value/hsi-high-dividend.html>
-- **萬洲國際 (`00288.HK`) 完整投資分析**：<https://gemcodex.github.io/stock-research-models/value/wh-group-0288.html>
+- **港股主板嚴格淨現金核心實時監察 (16隻) · PB<1 價值池 (17隻) · `00655` 穿透 NAV · `03818` Level 3 核對**：[`value/net-cash-pb.html`](./value/net-cash-pb.html)
+- **高息低估值核心三股 (`00941` · `00883` · `00288`)**：[`value/hsi-core-three.html`](./value/hsi-core-three.html)
+- **恆指低估值高派息及環球估值折讓**：[`value/hsi-high-dividend.html`](./value/hsi-high-dividend.html)
+- **萬洲國際 (`00288.HK`) 完整投資分析**：[`value/wh-group-0288.html`](./value/wh-group-0288.html)
 
 ---
 
-## 二、即時股價與市值更新架構
+## 三、即時股價與市值更新架構
 
 1. **瀏覽器直連即時行情 (`assets/live-quotes.js`)**：透過支援跨網域 (`Access-Control-Allow-Origin: *`) 之騰訊財經批次行情接口 (`qt.gtimg.cn`) 及即時匯率接口 (`open.er-api.com`)，於頁面開啟時即時拉取港股、滬深 A 股、美股及六大商品期貨（Brent、WTI、Henry Hub、COMEX 黃金、白銀、美銅），並每 60–90 秒自動刷新。
 2. **雙重上市市值精算**：針對 A+H 雙重上市標的（如 `00883`、`00857`、`01088`、`01171`、`01898`、`01919`、`01138`、`02899`、`01787`、`00941`），同時計算並展示 **A+H 實算總市值**（港股流通市值 ＋ A股流通市值折合港元）與 **H股口徑總市值**（總股本 × H股現價）。
