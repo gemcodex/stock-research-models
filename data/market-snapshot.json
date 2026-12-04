@@ -1,5 +1,5 @@
 {
-  "updatedAtHkt": "2026-12-04 23:23:36 HKT",
+  "updatedAtHkt": "2026-12-05 06:04:07 HKT",
   "fx": {
     "USD_HKD": 7.8339,
     "USD_CNY": 6.6735,
@@ -10,45 +10,45 @@
   },
   "commodities": {
     "hf_OIL": {
-      "price": 90.11,
+      "price": 91.28,
       "prevClose": 92.94,
-      "changePct": -3.04,
-      "time": "2026-12-04 23:22:59",
+      "changePct": -1.79,
+      "time": "2026-12-05 06:03:00",
       "name": "布伦特原油"
     },
     "hf_CL": {
-      "price": 81.78,
+      "price": 82.96,
       "prevClose": 84.36,
-      "changePct": -3.06,
-      "time": "2026-12-04 23:23:01",
+      "changePct": -1.66,
+      "time": "2026-12-05 05:59:58",
       "name": "纽约原油"
     },
     "hf_NG": {
-      "price": 3.66,
+      "price": 3.55,
       "prevClose": 3.66,
-      "changePct": 0.0,
-      "time": "2026-12-04 23:23:00",
+      "changePct": -3.01,
+      "time": "2026-12-05 05:59:57",
       "name": "美国天然气"
     },
     "hf_GC": {
-      "price": 3747.47,
+      "price": 3820.24,
       "prevClose": 3770.9,
-      "changePct": -0.62,
-      "time": "2026-12-04 23:23:00",
+      "changePct": 1.31,
+      "time": "2026-12-05 05:59:58",
       "name": "纽约黄金"
     },
     "hf_SI": {
-      "price": 45.43,
+      "price": 46.51,
       "prevClose": 46.38,
-      "changePct": -2.05,
-      "time": "2026-12-04 23:23:00",
+      "changePct": 0.28,
+      "time": "2026-12-05 05:59:59",
       "name": "纽约白银"
     },
     "hf_HG": {
-      "price": 563.73,
+      "price": 567.87,
       "prevClose": 569.55,
-      "changePct": -1.02,
-      "time": "2026-12-04 23:22:55",
+      "changePct": -0.29,
+      "time": "2026-12-05 05:59:55",
       "name": "美铜"
     }
   },
@@ -122,57 +122,57 @@
     "usXOM": {
       "name": "埃克森美孚",
       "code": "XOM.N",
-      "price": 161.51,
+      "price": 162.3,
       "prevClose": 161.37,
-      "changePct": 0.09,
-      "floatMktCapYi": 5881.18428,
-      "totalMktCapYi": 6588.35217,
+      "changePct": 0.58,
+      "floatMktCapYi": 5909.95114,
+      "totalMktCapYi": 6620.57803,
       "currency": "USD",
-      "time": "2026-12-04 10:23:19"
+      "time": "2026-12-04 16:04:03"
     },
     "usCVX": {
       "name": "雪佛龙",
       "code": "CVX.N",
-      "price": 211.33,
+      "price": 212.31,
       "prevClose": 212.33,
-      "changePct": -0.47,
-      "floatMktCapYi": 4104.50128,
-      "totalMktCapYi": 4123.58441,
+      "changePct": -0.01,
+      "floatMktCapYi": 4123.53507,
+      "totalMktCapYi": 4142.7067,
       "currency": "USD",
-      "time": "2026-12-04 10:23:19"
+      "time": "2026-12-04 16:04:03"
     },
     "usCOP": {
       "name": "康菲石油",
       "code": "COP.N",
-      "price": 136.96,
+      "price": 137.33,
       "prevClose": 137.51,
-      "changePct": -0.4,
-      "floatMktCapYi": 1617.75038,
-      "totalMktCapYi": 1619.32609,
+      "changePct": -0.13,
+      "floatMktCapYi": 1622.12077,
+      "totalMktCapYi": 1623.70073,
       "currency": "USD",
-      "time": "2026-12-04 10:23:19"
+      "time": "2026-12-04 16:04:03"
     },
     "usOXY": {
       "name": "西方石油",
       "code": "OXY.N",
-      "price": 53.91,
+      "price": 54.56,
       "prevClose": 55.0,
-      "changePct": -1.98,
-      "floatMktCapYi": 394.54791,
-      "totalMktCapYi": 539.04326,
+      "changePct": -0.8,
+      "floatMktCapYi": 399.30502,
+      "totalMktCapYi": 545.54257,
       "currency": "USD",
-      "time": "2026-12-04 10:23:18"
+      "time": "2026-12-04 16:04:03"
     },
     "usPBR": {
       "name": "巴西石油公司",
       "code": "PBR.N",
-      "price": 16.26,
+      "price": 16.49,
       "prevClose": 16.48,
-      "changePct": -1.37,
-      "floatMktCapYi": 167.50033,
-      "totalMktCapYi": 1047.53176,
+      "changePct": 0.06,
+      "floatMktCapYi": 169.92189,
+      "totalMktCapYi": 1062.67602,
       "currency": "USD",
-      "time": "2026-12-04 10:23:16"
+      "time": "2026-12-04 16:04:03"
     },
     "hk01088": {
       "name": "中国神华",
@@ -287,13 +287,13 @@
     "usZIM": {
       "name": "以星航运",
       "code": "ZIM.N",
-      "price": 30.8,
+      "price": 31.27,
       "prevClose": 30.8,
-      "changePct": 0.0,
-      "floatMktCapYi": 36.66305,
-      "totalMktCapYi": 37.15991,
+      "changePct": 1.53,
+      "floatMktCapYi": 37.22252,
+      "totalMktCapYi": 37.72696,
       "currency": "USD",
-      "time": "2026-12-04 10:23:13"
+      "time": "2026-12-04 16:04:03"
     },
     "hk01138": {
       "name": "中远海能",
@@ -485,79 +485,79 @@
     "usNEM": {
       "name": "纽曼矿业",
       "code": "NEM.N",
-      "price": 112.24,
+      "price": 114.43,
       "prevClose": 110.84,
-      "changePct": 1.26,
-      "floatMktCapYi": 1010.96072,
-      "totalMktCapYi": 1166.33847,
+      "changePct": 3.24,
+      "floatMktCapYi": 1030.73226,
+      "totalMktCapYi": 1189.14876,
       "currency": "USD",
-      "time": "2026-12-04 10:23:19"
+      "time": "2026-12-04 16:04:03"
     },
     "usAEM": {
       "name": "伊格尔矿业",
       "code": "AEM.N",
-      "price": 180.69,
+      "price": 182.71,
       "prevClose": 178.79,
-      "changePct": 1.06,
-      "floatMktCapYi": 876.51193,
-      "totalMktCapYi": 913.48205,
+      "changePct": 2.19,
+      "floatMktCapYi": 886.30097,
+      "totalMktCapYi": 923.68398,
       "currency": "USD",
-      "time": "2026-12-04 10:23:19"
+      "time": "2026-12-04 16:04:03"
     },
     "usB": {
       "name": "巴里克矿业",
       "code": "B.N",
-      "price": 37.4,
+      "price": 37.96,
       "prevClose": 37.04,
-      "changePct": 0.97,
-      "floatMktCapYi": 607.15959,
-      "totalMktCapYi": 609.10874,
+      "changePct": 2.48,
+      "floatMktCapYi": 616.25075,
+      "totalMktCapYi": 618.22909,
       "currency": "USD",
-      "time": "2026-12-04 10:23:19"
+      "time": "2026-12-04 16:04:03"
     },
     "usKGC": {
       "name": "金罗斯黄金",
       "code": "KGC.N",
-      "price": 19.96,
+      "price": 20.25,
       "prevClose": 20.03,
-      "changePct": -0.37,
-      "floatMktCapYi": 233.73757,
-      "totalMktCapYi": 235.07751,
+      "changePct": 1.1,
+      "floatMktCapYi": 237.19297,
+      "totalMktCapYi": 238.55272,
       "currency": "USD",
-      "time": "2026-12-04 10:23:14"
+      "time": "2026-12-04 16:04:03"
     },
     "usWPM": {
       "name": "Wheaton Precious Metals Corp",
       "code": "WPM.N",
-      "price": 137.68,
+      "price": 139.29,
       "prevClose": 136.73,
-      "changePct": 0.69,
-      "floatMktCapYi": 624.01374,
-      "totalMktCapYi": 625.32692,
+      "changePct": 1.87,
+      "floatMktCapYi": 631.31128,
+      "totalMktCapYi": 632.63982,
       "currency": "USD",
-      "time": "2026-12-04 10:23:17"
+      "time": "2026-12-04 16:04:03"
     },
     "usAU": {
       "name": "盎格鲁黄金",
       "code": "AU.N",
-      "price": 81.64,
+      "price": 82.91,
       "prevClose": 81.01,
-      "changePct": 0.78,
-      "floatMktCapYi": 348.18204,
-      "totalMktCapYi": 413.0027,
+      "changePct": 2.35,
+      "floatMktCapYi": 353.5984,
+      "totalMktCapYi": 419.42741,
       "currency": "USD",
-      "time": "2026-12-04 10:23:05"
+      "time": "2026-12-04 16:04:03"
     },
     "usGFI": {
       "name": "金田",
       "code": "GFI.N",
-      "price": 36.46,
+      "price": 36.93,
       "prevClose": 36.38,
-      "changePct": 0.22,
-      "floatMktCapYi": 251.61872,
-      "totalMktCapYi": 317.41117,
+      "changePct": 1.51,
+      "floatMktCapYi": 254.8623,
+      "totalMktCapYi": 321.50286,
       "currency": "USD",
-      "time": "2026-12-04 10:23:19"
+      "time": "2026-12-04 16:04:03"
     },
     "hk00941": {
       "name": "中国移动",
