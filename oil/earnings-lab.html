@@ -115,7 +115,7 @@
               <span class="font-bold text-sm sm:text-lg tracking-tight truncate">Global Oil Earnings Lab</span>
               <span class="text-[10px] sm:text-[11px] font-semibold px-1.5 sm:px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30 shrink-0">2026–2028E</span>
             </div>
-            <div class="text-[11px] sm:text-xs text-slate-400 truncate">六大油企 Business Plan · 油氣分離實現價 · 各項稅制盈利預測</div>
+            <div class="text-[11px] sm:text-xs text-slate-400 truncate">六大油企 Business Plan · 分國別生產稅／資源稅／利得稅／PSC 利潤分成實算</div>
           </div>
         </div>
 
@@ -149,7 +149,7 @@
         </button>
         <button type="button" data-tab="taxgas" class="tab-btn shrink-0 px-4 py-2 rounded-xl text-sm font-semibold inline-flex items-center gap-1.5">
           <i data-lucide="receipt" class="w-4 h-4"></i>
-          <span>油氣實現價與稅制</span>
+          <span>各國稅制與分成</span>
         </button>
       </nav>
     </div>
@@ -166,13 +166,16 @@
             <span id="liveDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
             <span id="liveStatusMini" class="text-[11px] text-slate-500">2026-12-05 最新戰略與報價基準</span>
           </div>
-          <h1 class="text-base sm:text-lg font-bold text-slate-900 mt-0.5">油氣分離產量與實現價驅動 · 各公司稅制實算</h1>
+          <h1 class="text-base sm:text-lg font-bold text-slate-900 mt-0.5">油氣分離產量與實現價驅動 · 26 國別財稅／分成實算</h1>
           <p id="aggVolumeBadge" class="text-[11px] text-slate-500 mt-0.5 tabular-nums">—</p>
         </div>
-        <div id="yearSelector" class="inline-flex rounded-xl bg-slate-100 p-1 gap-1">
-          <button type="button" data-year="2026" class="px-3 py-1.5 rounded-lg text-xs font-bold transition bg-slate-900 text-white shadow-sm">2026E</button>
-          <button type="button" data-year="2027" class="px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600">2027E</button>
-          <button type="button" data-year="2028" class="px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600">2028E</button>
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="pscToggleBtn" type="button" class="px-3 py-1.5 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-900 text-xs font-bold transition">PSC 實物分成桶數：開啟</button>
+          <div id="yearSelector" class="inline-flex rounded-xl bg-slate-100 p-1 gap-1">
+            <button type="button" data-year="2026" class="px-3 py-1.5 rounded-lg text-xs font-bold transition bg-slate-900 text-white shadow-sm">2026E</button>
+            <button type="button" data-year="2027" class="px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600">2027E</button>
+            <button type="button" data-year="2028" class="px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600">2028E</button>
+          </div>
         </div>
       </div>
 
@@ -256,9 +259,9 @@
           <div id="kpiTotalNiSub" class="mt-0.5 text-[11px] text-slate-500">—</div>
         </article>
         <article class="bg-white rounded-2xl border border-amber-200 p-3.5 sm:p-4 shadow-sm">
-          <div class="text-[11px] sm:text-xs font-semibold text-amber-800">六企合計總稅負</div>
+          <div class="text-[11px] sm:text-xs font-semibold text-amber-800">六企合計稅費與政府分成</div>
           <div id="kpiTotalTax" class="mt-1.5 text-xl sm:text-2xl font-extrabold text-amber-800">—</div>
-          <div class="mt-0.5 text-[11px] text-slate-500">含資源稅、暴利稅與所得稅</div>
+          <div id="kpiTotalTaxSub" class="mt-0.5 text-[11px] text-slate-500">生產稅＋資源稅＋利潤分成＋各國利得稅</div>
         </article>
       </div>
 
@@ -266,13 +269,14 @@
       <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <div>
-            <p class="eyebrow">橫向盈利、估值與油氣產量對比</p>
+            <p class="eyebrow">橫向盈利、估值、產量與財稅分成對比</p>
             <h2 id="forecastChartTitle" class="text-base sm:text-lg font-bold text-slate-900">2026E 預測普通股淨利 (US$B) vs 預測 P/E (×)</h2>
           </div>
           <div class="inline-flex flex-wrap rounded-xl bg-slate-100 p-1 gap-1" id="chartMetricToggle">
             <button type="button" data-chart-metric="pe" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-900 text-white">淨利 &amp; P/E</button>
             <button type="button" data-chart-metric="fcf" class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600">可分配 FCF 率</button>
             <button type="button" data-chart-metric="prod" class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600">油氣產量結構</button>
+            <button type="button" data-chart-metric="tax" class="px-2.5 py-1 rounded-lg text-xs font-bold text-slate-600">稅費與政府分成</button>
           </div>
         </div>
         <div class="relative h-64 sm:h-72">
@@ -295,13 +299,13 @@
 
         <!-- Desktop Full Table -->
         <div class="hidden lg:block table-scroll">
-          <table class="w-full min-w-[1140px] text-sm border-collapse">
+          <table class="w-full min-w-[1160px] text-sm border-collapse">
             <thead class="bg-slate-50 text-xs text-slate-500">
               <tr>
                 <th class="px-4 py-3 text-left font-semibold">公司</th>
                 <th class="px-2.5 py-3 text-right font-semibold">石油 / 天然氣日產量</th>
                 <th class="px-2.5 py-3 text-right font-semibold">實現油 / 氣價</th>
-                <th class="px-2.5 py-3 text-right font-semibold">總稅負</th>
+                <th class="px-2.5 py-3 text-right font-semibold">稅費分成 / 政府佔比</th>
                 <th class="px-2.5 py-3 text-right font-semibold">普通股淨利</th>
                 <th class="px-2.5 py-3 text-right font-semibold">預測 EPS</th>
                 <th class="px-2.5 py-3 text-right font-semibold">預測 P/E</th>
@@ -352,7 +356,7 @@
             <div id="compFcfYield" class="text-[11px] text-emerald-800 mt-0.5">—</div>
           </div>
           <div class="rounded-xl border border-amber-200 bg-amber-50/60 p-3.5">
-            <div class="text-[11px] font-semibold text-amber-900">合計總稅負</div>
+            <div class="text-[11px] font-semibold text-amber-900">四項稅費與政府分成</div>
             <div id="compTotalTax" class="mt-1 text-xl sm:text-2xl font-extrabold text-amber-900">—</div>
             <div id="compTaxRateEff" class="text-[11px] text-amber-800 mt-0.5">—</div>
           </div>
@@ -368,7 +372,7 @@
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <div class="lg:col-span-7 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200">
-            <p class="eyebrow">逐項損益、稅項與現金流預測橋</p>
+            <p class="eyebrow">逐項損益、五層稅費與現金流預測橋</p>
             <h3 id="compBridgeTitle" class="text-base font-bold text-slate-900">2026E 盈利至可分配 FCF 明細 (US$B)</h3>
           </div>
           <div id="compBridgeBody" class="divide-y divide-slate-100 px-4 sm:px-5 py-1 tabular-nums"></div>
@@ -390,9 +394,37 @@
           </div>
 
           <div class="bg-slate-950 text-white rounded-2xl p-4 sm:p-5 shadow-sm">
-            <p class="eyebrow text-cyan-300">專屬稅制與資本開支註記</p>
+            <p class="eyebrow text-cyan-300">專屬各國稅制與資本開支註記</p>
             <ul id="compNotesList" class="mt-3 space-y-2 text-xs leading-5 text-slate-300"></ul>
           </div>
+        </div>
+      </div>
+
+      <!-- Country-by-Country Bottom-Up Fiscal & Profit-Sharing Breakdown -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p class="eyebrow">分國別／財稅制度逐區實算（Bottom-Up Fiscal Engine）</p>
+            <h3 id="compJurisdictionTitle" class="text-base font-bold text-slate-900">2026E 各產油國生產稅、資源稅、利潤分成與利得稅拆解</h3>
+          </div>
+          <span class="text-xs text-slate-500">單位：十億美元 (US$B)</span>
+        </div>
+        <div id="compJurisdictionMobile" class="md:hidden p-3.5 space-y-2.5 tabular-nums"></div>
+        <div class="hidden md:block table-scroll">
+          <table class="w-full min-w-[880px] text-xs sm:text-sm border-collapse">
+            <thead class="bg-slate-50 text-xs text-slate-500">
+              <tr>
+                <th class="px-4 py-2.5 text-left font-semibold">產油國／財稅制度區塊</th>
+                <th class="px-2.5 py-2.5 text-right font-semibold">淨產量 (佔比)</th>
+                <th class="px-2.5 py-2.5 text-right font-semibold">① 生產稅及規費</th>
+                <th class="px-2.5 py-2.5 text-right font-semibold">② 資源稅／特許費</th>
+                <th class="px-2.5 py-2.5 text-right font-semibold">③ 利潤分成／暴利稅</th>
+                <th class="px-2.5 py-2.5 text-right font-semibold">④ 當地利得稅 (稅率)</th>
+                <th class="px-4 py-2.5 text-right font-semibold">區塊政府總分成</th>
+              </tr>
+            </thead>
+            <tbody id="compJurisdictionBody" class="divide-y divide-slate-100 tabular-nums"></tbody>
+          </table>
         </div>
       </div>
     </section>
@@ -402,18 +434,44 @@
       <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
         <p class="eyebrow">2026–2030 / 2031 官方戰略與資本開支規劃</p>
         <h2 class="text-lg sm:text-xl font-bold text-slate-900 mt-0.5">六大油企最新 Business Plan 總覽</h2>
-        <p class="text-xs text-slate-500 mt-1">整合截至 2026 年 12 月初最新官方指引（含 ExxonMobil 12/1、Chevron 12/2、Petrobras 11/23 BP 2027–2031、COP 11/5、OXY 11/9 及中海油 3Q26 季報），以獨立石油（kbbl/d）與商業天然氣（mmcf/d）產量直接驅動本站 2026E–2028E 預測引擎。</p>
+        <p class="text-xs text-slate-500 mt-1">整合截至 2026 年 12 月初最新官方指引（含 ExxonMobil 12/1、Chevron 12/2、Petrobras 11/23 BP 2027–2031、COP 11/5、OXY 11/9 及中海油 3Q26 季報），以獨立石油（kbbl/d）與商業天然氣（mmcf/d）產量及 26 個分國別財稅模型驅動 2026E–2028E 預測引擎。</p>
       </div>
       <div id="plansGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
     </section>
 
-    <!-- ==================== TAB 4: OIL/GAS REALIZATION & TAX STRUCTURE ==================== -->
+    <!-- ==================== TAB 4: COUNTRY FISCAL REGIMES & PROFIT SHARING ==================== -->
     <section id="tab-taxgas" class="hidden space-y-5">
       <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
-        <p class="eyebrow">稅負結構橫向對比</p>
-        <h2 id="taxChartTitle" class="text-base sm:text-lg font-bold text-slate-900 mt-0.5">2026E 總稅負拆解：資源/生產稅 vs 暴利/特別參與金 vs 所得稅 (US$B)</h2>
+        <p class="eyebrow">各國稅費與利潤分成橫向對比</p>
+        <h2 id="taxChartTitle" class="text-base sm:text-lg font-bold text-slate-900 mt-0.5">2026E 五項稅費與分成拆解 vs 綜合政府分成率 (Government Take %)</h2>
         <div class="relative h-64 sm:h-72 mt-3">
           <canvas id="taxBreakdownChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Global 12-Country Fiscal Regime Reference Card -->
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="px-4 sm:px-5 py-4 border-b border-slate-200">
+          <p class="eyebrow">全球 12 大核心產油國／礦區財稅制度基準</p>
+          <h2 class="text-base sm:text-lg font-bold text-slate-900 mt-0.5">各國生產稅、資源稅、PSC 利潤分成、暴利稅與利得稅對照表</h2>
+        </div>
+        <div id="countryRegimesMobile" class="lg:hidden p-3.5 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs"></div>
+        <div class="hidden lg:block table-scroll">
+          <table class="w-full min-w-[1080px] text-xs sm:text-sm border-collapse">
+            <thead class="bg-slate-50 text-xs text-slate-500">
+              <tr>
+                <th class="px-4 py-3 text-left font-semibold">國家／礦區</th>
+                <th class="px-2.5 py-3 text-left font-semibold">涉及油企</th>
+                <th class="px-2.5 py-3 text-left font-semibold">合約制度</th>
+                <th class="px-2.5 py-3 text-left font-semibold">① 生產稅／規費</th>
+                <th class="px-2.5 py-3 text-left font-semibold">② 資源稅／特許費</th>
+                <th class="px-2.5 py-3 text-left font-semibold">③ 利潤分成／暴利稅機制</th>
+                <th class="px-2.5 py-3 text-right font-semibold">④ 利得稅率</th>
+                <th class="px-4 py-3 text-right font-semibold">典型政府分成</th>
+              </tr>
+            </thead>
+            <tbody id="countryRegimesBody" class="divide-y divide-slate-100"></tbody>
+          </table>
         </div>
       </div>
 
@@ -425,7 +483,7 @@
   <!-- Desktop / iPad Footer -->
   <footer class="hidden md:block border-t border-slate-200 bg-white">
     <div class="max-w-7xl mx-auto px-6 lg:px-8 py-4 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
-      <div>Global Oil Earnings Forecast Lab · 整合六大油企 2026/12 最新 Business Plan、油氣分離產量／實現價與各項稅制之確定性預測模型。</div>
+      <div>Global Oil Earnings Forecast Lab · 整合六大油企 2026/12 最新 Business Plan、油氣分離產量／實現價與 26 個產油國生產稅／資源稅／利得稅／PSC 利潤分成實算模型。</div>
       <div>報價基準：2026-12-05（港股／美股收市及商品快照）· 僅供研究參考。</div>
     </div>
   </footer>
@@ -447,7 +505,7 @@
       </button>
       <button type="button" data-tab="taxgas" class="bottom-tab flex flex-col items-center justify-center gap-0.5 rounded-xl">
         <i data-lucide="receipt" class="w-5 h-5"></i>
-        <span class="text-[10px] font-bold">氣價稅制</span>
+        <span class="text-[10px] font-bold">各國稅制</span>
       </button>
     </div>
   </nav>
@@ -457,42 +515,59 @@
 
   <script>
     // =========================================================================
-    // 1. GROUNDED 6-MAJOR DATASET (2026/12 Business Plans, Explicit Oil & Gas)
+    // 1. GROUNDED 6-MAJOR DATASET (2026/12 Business Plans + 26-Jurisdiction Fiscal Regimes)
     // =========================================================================
     const byYear = (val, year) => (val && typeof val === "object" ? val[year] : val);
+
+    const COUNTRY_REGIMES = [
+      { country: "中國海域", peers: "00883・COP", system: "特許自營＋PSC", prodTax: "增值稅附加/城建/廢棄環境費 (~1.15%+$0.65/b)", resourceTax: "資源稅 6% 減徵後 ~4.55%", profitShare: "$65/b 起徵五級特別收益金 (20%–40%)+PSC 分成", cit: "25%（高新減按 15% 部分適用）", govTake: "38%–47%" },
+      { country: "蓋亞那 (Stabroek)", peers: "XOM・CVX・00883", system: "PSA 產品分成", prodTax: "合約微額海關/環保費 (~0.2%+$0.25/b)", resourceTax: "2% 總特許權費 (Royalty)", profitShare: "75% 成本油上限＋50:50 利潤油分成＋高油價桶數壓縮", cit: "25%（政府從利潤油份額代付口徑）", govTake: "52%–58%" },
+      { country: "巴西鹽下（特許制）", peers: "PBR", system: "特許經營制", prodTax: "ANP 1% 研發強徵＋州監管費 (TFPG)", resourceTax: "10% 法定特許權費 (Law 9,478)", profitShare: "高產油田特別參與金 (Special Participation 0%–40%)", cit: "34% IRPJ/CSLL（抵減後 ~30.8%）", govTake: "50%–58%" },
+      { country: "巴西鹽下（分成制）", peers: "PBR・00883", system: "PPSA 產品分成", prodTax: "ANP 1% 研發強徵＋州監管費", resourceTax: "15% 法定特許權費 (Law 12,351)", profitShare: "成本油回收後 PPSA 聯邦滑動利潤油分成", cit: "34% IRPJ/CSLL（抵減後 ~31.2%）", govTake: "55%–64%" },
+      { country: "美國本土 (TX/NM/ND)", peers: "XOM・CVX・COP・OXY", system: "礦權特許＋州生產稅", prodTax: "開採稅 4.6%–10% (ND 最高)＋縣從價稅 (~6.4%–7.1%)", resourceTax: "私人/聯邦礦權 12.5%–25% 已從淨產量扣除", profitShare: "無額外政府利潤分成或暴利稅", cit: "21% 聯邦＋~1%–1.5% 州所得稅（含 45Q 抵免）", govTake: "31%–36%" },
+      { country: "美國墨西哥灣深水", peers: "XOM・CVX・OXY", system: "聯邦海域租約", prodTax: "幾乎無州開採稅，僅聯邦安全環保費 (~0.35/b)", resourceTax: "聯邦深水 12.5%–18.75%（已淨桶口徑）", profitShare: "無政府利潤分成", cit: "21.0%–21.5% 聯邦所得稅", govTake: "26%–31%" },
+      { country: "美國阿拉斯加北坡", peers: "COP・XOM", system: "累進淨利生產稅", prodTax: "地方財產從價稅＋管輸溢油徵費 (~4.5%)", resourceTax: "州立/聯邦租約特許費", profitShare: "AS 43.55 35% 淨利生產稅（高油價每桶抵免額遞減）", cit: "21% 聯邦＋9.4% 州稅（綜合 ~28.4%）", govTake: "45%–55%" },
+      { country: "加拿大亞省油砂", peers: "XOM・COP・00883", system: "Crown 滑動分成", prodTax: "省級環保/碳排合規費 (~0.8%+$0.50/b)", resourceTax: "回本前 1%–9% 總收益基礎特許費", profitShare: "回本後改按油價 WTI 滑動徵收 25%–40% 淨收益分成", cit: "23.5%（15% 聯邦＋8%–8.5% 亞省）", govTake: "35%–46%" },
+      { country: "挪威北海", peers: "COP・（EQNR）", system: "78% 現金流石油稅", prodTax: "CO2／NOx 離岸碳稅 (~$1.45/boe)", resourceTax: "0%（已廢除特許權費與礦區分成）", profitShare: "無實物分成，高資本開支即期 56% 扣除", cit: "78.0%（22% 企業稅＋56% 石油特別稅）", govTake: "78%" },
+      { country: "英國北海", peers: "00883・（BP/SHEL）", system: "78% 暴利稅延伸", prodTax: "海域監管與棄置準備費 (~1.2%)", resourceTax: "0%（全面取消傳統特許權費）", profitShare: "無實物分成，由利得稅層直接附加 38% 暴利稅", cit: "78.0%（30% RFCT + 10% SC + 38% EPL 延至 2030）", govTake: "78%" },
+      { country: "澳洲＆以色列東地中海", peers: "CVX・（WDS）", system: "資源超額利潤稅", prodTax: "離岸安全／國內氣體保留義務費 (~1.8%)", resourceTax: "以色列 12.5%＋澳洲聯邦州域特許費 (~4.8%)", profitShare: "澳洲 40% PRRT＋以色列 Sheshinski 20%–46.8% 暴利稅", cit: "30%（澳洲）＋ 23%（以色列）＋附加徵收", govTake: "52%–62%" },
+      { country: "中東／哈薩克／西非", peers: "XOM・CVX・OXY・COP", system: "主權 PSC / 出口稅", prodTax: "哈薩克原油出口稅＋地方發展費 (~1.5%–2.8%)", resourceTax: "哈薩克 MET 礦產稅／阿聯酋特許費 (~3.2%–5.5%)", profitShare: "Oman/Algeria/UAE/West Africa 65%–80% 利潤油或滑動租金", cit: "42%–58%（阿聯酋特許最高達 55%–85%）", govTake: "65%–82%" },
+    ];
 
     const COMPANIES = [
       {
         id: "00883.HK", name: "中國海洋石油", shortName: "中海油", ticker: "00883.HK", yahooSym: "0883.HK", isCnooc: true,
         priceUsd: 2.699, priceLocalLabel: "HK$21.14", sharesB: 47.530, liveMktCapB: 128.26, netDebtB: -39.43, leaseEvAdjB: 0, prefNciB: 0.38,
-        // 9M26 actual: 593.7 mmboe (464.4 mmbbl liquids + 755.3 bcf gas @ ~5.84 cf/boe = 2,175 kboe/d)
-        // Guidance: 2026 780-800 mmboe (~2,175 kboe/d), 2027 810-830 mmboe (2,247 kboe/d), 2028E ~850 mmboe (2,329 kboe/d)
         oilKbd: { 2026: 1701, 2027: 1750, 2028: 1806 },
         gasMmcfd: { 2026: 2767, 2027: 2902, 2028: 3054 },
         gasMcfPerBoe: 5.84,
         capexB: { 2026: 17.20, 2027: 17.80, 2028: 18.20 },
         oilMode: "discount", oilDiscount: 2.11, oilRealizationPct: 0.976,
         liquidsMixNote: "98% 海上原油＋2% 凝析油/NGL（無北美 NGL 大幅折價，實現油價貼近 Brent 減 $2.11）",
-        usGasShare: 0.0, usGasFactor: 0.0, intlGasFactor: 0.775, // 10.50 * 0.775 = $8.14/mcf (matching 9M26 $8.13/mcf)
+        usGasShare: 0.0, usGasFactor: 0.0, intlGasFactor: 0.775,
         gasMechanism: "100% 中國長約及海外氣價（與美國 HH 脫鉤，2026H1 實績 US$8.00/mcf、9M26 US$8.13/mcf）",
-        loePerBoe: { 2026: 7.55, 2027: 7.50, 2028: 7.45 }, ddaPerBoe: 14.78, otherCostPerBoe: 4.45,
-        royaltyTaxRate: 0.0561, windfallType: "cnooc_sog", etr: 0.281,
-        downstreamEbitB: { 2026: 0.45, 2027: 0.50, 2028: 0.55 },
+        loePerBoe: { 2026: 7.55, 2027: 7.50, 2028: 7.45 }, ddaPerBoe: 14.78, otherCostPerBoe: 3.80,
+        downstreamEbitB: { 2026: 0.45, 2027: 0.50, 2028: 0.55 }, downstreamCit: 0.250, corpTaxRate: 0.250,
         netInterestB: { 2026: -0.30, 2027: -0.34, 2028: -0.38 },
         prefDivB: 0, leaseAndIntOutsideCfoB: 0, nonCashAddbackB: 1.45,
         whtPct: 10, dividendPolicy: "2025–2027 派息率 ≥45%（香港/離岸 WHT 10%）",
+        jurisdictions: [
+          { name: "中國海域（自營＋PSC）", regime: "特許自營＋PSC", share: { 2026: 0.690, 2027: 0.680, 2028: 0.675 }, revMult: 0.98, prodTaxRate: 0.0115, feePerBoe: 0.65, resourceTaxRate: 0.0455, profitShare: { type: "cnooc_sog", label: "$65 起徵五級特別收益金 (20%–40%)" }, pscBeta: 0.0003, citRate: 0.250 },
+          { name: "蓋亞那（Stabroek PSA 25%）", regime: "PSC 產品分成", share: { 2026: 0.088, 2027: 0.102, 2028: 0.110 }, revMult: 1.12, prodTaxRate: 0.0020, feePerBoe: 0.20, resourceTaxRate: 0.0200, profitShare: { type: "sliding", base: 0.015, threshold: 70, slope: 0.0012, cap: 0.065, label: "75% 成本油上限＋50:50 利潤油分成" }, pscBeta: 0.0026, citRate: 0.250 },
+          { name: "巴西鹽下（Búzios/Mero 分成制）", regime: "PSC 鹽下分成", share: { 2026: 0.047, 2027: 0.050, 2028: 0.052 }, revMult: 1.08, prodTaxRate: 0.0150, feePerBoe: 0.40, resourceTaxRate: 0.1500, profitShare: { type: "sliding", base: 0.030, threshold: 65, slope: 0.0015, cap: 0.090, label: "15% 特許費＋PPSA 聯邦利潤油分成" }, pscBeta: 0.0018, citRate: 0.340 },
+          { name: "英國北海／加拿大／尼日利亞／伊拉克", regime: "暴利稅＋海外PSC", share: { 2026: 0.175, 2027: 0.168, 2028: 0.163 }, revMult: 1.00, prodTaxRate: 0.0120, feePerBoe: 0.65, resourceTaxRate: 0.0580, profitShare: { type: "sliding", base: 0.010, threshold: 65, slope: 0.0014, cap: 0.070, label: "亞省油砂滑動分成＋伊拉克/尼日利亞 PSC" }, pscBeta: 0.0012, citRate: 0.450 },
+        ],
         planTitle: "2026–2028 經營策略與發展計劃（結合 2026Q3 實績更新）",
         planHorizon: "2026–2028E",
         planTargetProd: "2026E 794 mmboe（指引 780–800，9M26 已達 593.7 mmboe / 2,175 kboe/d）→ 2027 目標 810–830 mmboe（中位 2,247 kboe/d）→ 2028E 850 mmboe（2,329 kboe/d）",
         planCapex: "2026 預算 RMB 112–122B（約 US$17.2B，9M26 已投 RMB 89.9B）；2027–28 維持 US$17.8–18.2B 推進深水與海外項目",
         planProjects: "渤中 19-6 凝析氣田、深海一號二期氣田、蓋亞那 Stabroek（25% 權益：Uaru 已於 2026/11 投產、Whiptail 2027H2 投產）、巴西 Búzios P-80/P-82",
         planCapitalAlloc: "淨現金高達 US$39.4B（3Q26 期末，全行業唯一巨額淨現金）；已註銷回購股份令總股本縮至 475.3 億股，2025–2027 承諾派息率 ≥45%",
-        taxSummary: "中國資源稅及其他稅金 5.61% ＋ 境內原油（69.02%）五級特別收益金（$65起徵 20%–40%）＋ 企業所得稅 28.1%。",
+        taxSummary: "分 4 大區塊計稅：① 國內外生產稅與棄置環保費（~1.1%+$0.65/b）；② 中國資源稅 4.55%＋蓋亞那 2%＋巴西 15%；③ 境內原油 $65 起徵五級特別收益金＋海外 PSC 實物/現金分成；④ 中國 25%＋英國北海 78% EPL 與非洲 50% 加權利得稅 (~28%–29%)。",
       },
       {
         id: "XOM", name: "埃克森美孚", shortName: "XOM", ticker: "XOM", yahooSym: "XOM", isCnooc: false,
         priceUsd: 162.30, priceLocalLabel: "US$162.30", sharesB: 4.0792, liveMktCapB: 662.06, netDebtB: 22.10, leaseEvAdjB: 6.94, prefNciB: 6.73,
-        // Dec 1, 2026 Official 2027 Guidance: 2026 YTD 4,534 koebd (Middle East ~350 koebd curtailment), 2027 jumps to ~5,000 koebd (Permian 2.0M + Guyana >1.0M gross bpd + Golden Pass LNG), 2030 5,500 koebd
         oilKbd: { 2026: 3330, 2027: 3640, 2028: 3760 },
         gasMmcfd: { 2026: 7350, 2027: 8160, 2028: 8520 },
         gasMcfPerBoe: 6.0,
@@ -503,24 +578,29 @@
         usGasFactor: { 2026: 0.82, 2027: 0.84, 2028: 0.86 },
         intlGasFactor: 0.82,
         gasMechanism: "美國本土氣約佔 40%–45%（0.82–0.86× HH）；國際 LNG／歐洲氣佔 55%–60%（隨 Golden Pass 兩列新線及卡達/PNG LNG 放量升至 60%）",
-        loePerBoe: { 2026: 11.29, 2027: 10.90, 2028: 10.65 }, ddaPerBoe: 14.76, otherCostPerBoe: 4.15,
-        royaltyTaxRate: 0.045, windfallType: "none", etr: 0.320,
-        downstreamEbitB: { 2026: 13.20, 2027: 11.80, 2028: 12.40 },
+        loePerBoe: { 2026: 11.29, 2027: 10.90, 2028: 10.65 }, ddaPerBoe: 14.76, otherCostPerBoe: 3.50,
+        downstreamEbitB: { 2026: 14.20, 2027: 13.00, 2028: 13.60 }, downstreamCit: 0.240, corpTaxRate: 0.210,
         netInterestB: { 2026: 0.45, 2027: 0.40, 2028: 0.35 },
-        prefDivB: 0, leaseAndIntOutsideCfoB: 0, nonCashAddbackB: 2.50,
+        prefDivB: 0, leaseAndIntOutsideCfoB: 0, nonCashAddbackB: 2.60,
         whtPct: 30, dividendPolicy: "連續 44 年增派股息（季息 $1.07）＋ 2026–2027 每年 US$20B 回購（香港 WHT 30%）",
+        jurisdictions: [
+          { name: "美國二疊紀及本土頁岩（TX/NM/ND）", regime: "礦權特許＋州生產稅", share: { 2026: 0.420, 2027: 0.425, 2028: 0.430 }, revMult: 0.88, prodTaxRate: 0.0640, feePerBoe: 0.45, resourceTaxRate: 0.0050, profitShare: { type: "none", label: "無額外政府分成（礦主特許費已扣淨桶數）" }, pscBeta: 0.0, citRate: 0.225 },
+          { name: "美國墨西哥灣深水（聯邦海域）", regime: "聯邦海域租約", share: { 2026: 0.045, 2027: 0.042, 2028: 0.040 }, revMult: 1.05, prodTaxRate: 0.0040, feePerBoe: 0.35, resourceTaxRate: 0.0120, profitShare: { type: "none", label: "聯邦 12.5%–18.75% 特許費已扣淨桶數" }, pscBeta: 0.0, citRate: 0.215 },
+          { name: "蓋亞那（Stabroek PSA 45% 作業者）", regime: "PSC 產品分成", share: { 2026: 0.105, 2027: 0.125, 2028: 0.135 }, revMult: 1.18, prodTaxRate: 0.0020, feePerBoe: 0.25, resourceTaxRate: 0.0200, profitShare: { type: "sliding", base: 0.015, threshold: 70, slope: 0.0014, cap: 0.070, label: "50:50 利潤油分成＋高油價權益壓縮" }, pscBeta: 0.0026, citRate: 0.250 },
+          { name: "加拿大油砂（Imperial Kearl/Cold Lake）", regime: "Crown 滑動分成", share: { 2026: 0.135, 2027: 0.125, 2028: 0.120 }, revMult: 0.86, prodTaxRate: 0.0080, feePerBoe: 0.55, resourceTaxRate: 0.0550, profitShare: { type: "sliding", base: 0.010, threshold: 60, slope: 0.0032, cap: 0.145, label: "回本後 25%–40% 淨收益滑動特許分成" }, pscBeta: 0.0, citRate: 0.235 },
+          { name: "中東／卡達／巴布亞 LNG／歐洲及西非", regime: "PSC＋高石油稅", share: { 2026: 0.295, 2027: 0.283, 2028: 0.275 }, revMult: 1.16, prodTaxRate: 0.0150, feePerBoe: 0.50, resourceTaxRate: 0.0320, profitShare: { type: "sliding", base: 0.010, threshold: 65, slope: 0.0015, cap: 0.075, label: "阿聯酋/卡達/西非主權利潤分成" }, pscBeta: 0.0018, citRate: 0.535 },
+        ],
         planTitle: "2027 Guidance & Reaffirmed 2030 Plan（2026年12月1日官方發布）",
         planHorizon: "2026–2030E",
         planTargetProd: "2026E 4,555 kboe/d（9M26 4,534，受中東減產影響）→ 2027 官方指引躍升至 ~5,000 kboe/d（二疊紀 2.0M + 蓋亞那 6 座 FPSO 逾 1.0M 總日產）→ 2030 目標 5,500 kboe/d",
         planCapex: "2026 現金 Capex US$27–29B（中位 $28.0B）；2027 官方最新指引收窄至 US$28–30B（中位 $29.0B）",
         planProjects: "蓋亞那 Uaru（2026/11 投產，2027Q1 滿產）與 Whiptail（2027H2 投產）、Golden Pass LNG 新增兩條生產線投產、巴布亞 LNG（34% 作業者）與莫三比克 Rovuma LNG（50%）",
         planCapitalAlloc: "2026 及 2027 連續維持每年 US$20B 股份回購 ＋ 連續 44 年增派股息（季息 $1.07）；重申 2030 較 2024 新增 $25B 盈利與 $35B 現金流",
-        taxSummary: "美國聯邦及海外生產/特許稅約 4.5% ＋ 全球綜合有效所得稅率 32.0%（2025–26 區間 24%–36%）；IFRS EV 加回經營租賃 $6.94B。",
+        taxSummary: "分 5 大區塊計稅：① 美國二疊紀 TX/NM 州生產及從價稅 6.4%；② 加拿大油砂 Crown 特許＋蓋亞那 2%＋海外資源稅；③ 加拿大回本後 25%–40% 滑動分成＋蓋亞那/中東 PSC 實物與現金分成；④ 美國 22.5%＋中東/歐洲 53.5%＋下游 24% 混合利得稅 (~32%)；IFRS EV 加回租賃 $6.94B。",
       },
       {
         id: "CVX", name: "雪佛龍", shortName: "CVX", ticker: "CVX", yahooSym: "CVX", isCnooc: false,
         priceUsd: 212.31, priceLocalLabel: "US$212.31", sharesB: 1.9513, liveMktCapB: 414.27, netDebtB: 20.73, leaseEvAdjB: 5.99, prefNciB: 5.65,
-        // 3Q26 actual: 2,466 kbbl/d liquids + 9,085 mmcf/d gas = 3,980 kboe/d; Dec 2, 2026 Capex Budget $18.5-19.5B organic + $2.4-2.8B affiliate; 2-3% CAGR
         oilKbd: { 2026: 2500, 2027: 2565, 2028: 2635 },
         gasMmcfd: { 2026: 9060, 2027: 9270, 2028: 9480 },
         gasMcfPerBoe: 6.0,
@@ -531,24 +611,29 @@
         usGasFactor: { 2026: 0.68, 2027: 0.72, 2028: 0.75 },
         intlGasFactor: 0.76,
         gasMechanism: "38% 產量為天然氣（六企最高）：38%–39% 美國氣（0.68–0.75× HH）＋ 61%–62% 澳洲 Gorgon/Wheatstone LNG 與東地中海氣田（~0.76× 國際氣）",
-        loePerBoe: { 2026: 9.71, 2027: 9.45, 2028: 9.30 }, ddaPerBoe: 14.58, otherCostPerBoe: 4.10,
-        royaltyTaxRate: 0.042, windfallType: "none", etr: 0.368,
-        downstreamEbitB: { 2026: 5.80, 2027: 5.90, 2028: 6.30 },
+        loePerBoe: { 2026: 9.71, 2027: 9.45, 2028: 9.30 }, ddaPerBoe: 14.58, otherCostPerBoe: 3.40,
+        downstreamEbitB: { 2026: 6.80, 2027: 6.90, 2028: 7.30 }, downstreamCit: 0.250, corpTaxRate: 0.210,
         netInterestB: { 2026: 0.60, 2027: 0.55, 2028: 0.50 },
-        prefDivB: 0, leaseAndIntOutsideCfoB: 0, nonCashAddbackB: 1.80,
+        prefDivB: 0, leaseAndIntOutsideCfoB: 0, nonCashAddbackB: 2.10,
         whtPct: 30, dividendPolicy: "股息增長同業領先（年化股息 $13.99B，香港 WHT 30%）",
+        jurisdictions: [
+          { name: "美國二疊紀／Bakken(10%)／DJ 頁岩", regime: "礦權特許＋州生產稅", share: { 2026: 0.430, 2027: 0.425, 2028: 0.420 }, revMult: 0.80, prodTaxRate: 0.0680, feePerBoe: 0.45, resourceTaxRate: 0.0050, profitShare: { type: "none", label: "北達科他 10% 開採生產稅＋德州/科州從價稅" }, pscBeta: 0.0, citRate: 0.225 },
+          { name: "美國墨西哥灣深水（Anchor/Whale）", regime: "聯邦海域租約", share: { 2026: 0.080, 2027: 0.085, 2028: 0.085 }, revMult: 1.12, prodTaxRate: 0.0030, feePerBoe: 0.35, resourceTaxRate: 0.0100, profitShare: { type: "none", label: "聯邦深水特許費已扣淨桶數" }, pscBeta: 0.0, citRate: 0.215 },
+          { name: "蓋亞那（Stabroek PSA 30% 權益）", regime: "PSC 產品分成", share: { 2026: 0.085, 2027: 0.095, 2028: 0.100 }, revMult: 1.24, prodTaxRate: 0.0020, feePerBoe: 0.25, resourceTaxRate: 0.0200, profitShare: { type: "sliding", base: 0.015, threshold: 70, slope: 0.0014, cap: 0.070, label: "50:50 利潤油分成＋成本油回收調整" }, pscBeta: 0.0026, citRate: 0.250 },
+          { name: "哈薩克（TCO 田吉茲／Karachaganak）", regime: "特許出口稅＋PSC", share: { 2026: 0.160, 2027: 0.155, 2028: 0.155 }, revMult: 1.15, prodTaxRate: 0.0280, feePerBoe: 0.50, resourceTaxRate: 0.0550, profitShare: { type: "sliding", base: 0.015, threshold: 60, slope: 0.0022, cap: 0.105, label: "礦產開採稅 MET＋滑動原油出口租金稅" }, pscBeta: 0.0016, citRate: 0.420 },
+          { name: "澳洲 LNG／東地中海／西非及阿根廷", regime: "PRRT／暴利分成＋PSC", share: { 2026: 0.245, 2027: 0.240, 2028: 0.240 }, revMult: 1.14, prodTaxRate: 0.0180, feePerBoe: 0.50, resourceTaxRate: 0.0480, profitShare: { type: "sliding", base: 0.012, threshold: 62, slope: 0.0022, cap: 0.100, label: "澳洲 PRRT 40%＋以色列 Sheshinski 暴利稅＋西非 PSC" }, pscBeta: 0.0018, citRate: 0.580 },
+        ],
         planTitle: "2027 Capex Budget & 2030 Plan（2026年12月2日官方發布）",
         planHorizon: "2026–2030E",
         planTargetProd: "2026E 4,010 kboe/d（3Q26 液體 2,466 kb/d + 天然氣 9,085 mmcf/d）→ 2027–2030 年複合增長 2%–3%（美國維持 >2.0M boe/d）",
         planCapex: "2027 官方合併有機 Capex US$18.5–19.5B（低於長期指引 $18–21B 中位：上游 $17B 含離岸 $9B 與美頁岩 $5B、下游 $1B）；另聯營 Capex $2.4–2.8B",
         planProjects: "蓋亞那 30% 權益、墨西哥灣深水（Ballymore/Whale/Anchor）、阿根廷 Vaca Muerta、東地中海氣田、CPChem 兩座世界級化工廠 2027 投產、西德州 2.67GW AI 供電",
         planCapitalAlloc: "目標調整後 FCF 年複合增速 >10%；Hess 協同效益達 $1.5B/年並重組 Bakken 中游合約削減 50% 管輸費，淨負債較 2025 底大減 $13.8B 至 $20.7B",
-        taxSummary: "高國際上游佔比令全球有效所得稅率達 36.8%（2025 10-K 及 2026 稅務透明報告）；IFRS EV 加回經營租賃 $5.99B。",
+        taxSummary: "分 5 大區塊計稅：① 併購 Hess 後 Bakken 10%＋二疊紀 6.8% 生產稅與哈薩克出口稅；② 哈薩克 MET 5.5%＋以色列 12.5%＋阿根廷 12% 特許費；③ 澳洲 PRRT 40%、以色列 Sheshinski 暴利稅、蓋亞那/西非 PSC 分成；④ 高國際稅率區塊（哈薩克 42%、西非/澳洲 58%）拉升綜合利得稅至 34%–37%。",
       },
       {
         id: "COP", name: "康菲石油", shortName: "COP", ticker: "COP", yahooSym: "COP", isCnooc: false,
         priceUsd: 137.33, priceLocalLabel: "US$137.33", sharesB: 1.1823, liveMktCapB: 162.37, netDebtB: 13.33, leaseEvAdjB: 0, prefNciB: 0,
-        // Nov 5, 2026 3Q26 release: FY26 2,295-2,325 MBOED (mid 2,310), Capex $12.0-12.5B; 2027-2028 Capex declines as Qatar NFE & Port Arthur LNG start up (13 MTPA LNG)
         oilKbd: { 2026: 1658, 2027: 1685, 2028: 1720 },
         gasMmcfd: { 2026: 3912, 2027: 4140, 2028: 4410 },
         gasMcfPerBoe: 6.0,
@@ -559,24 +644,29 @@
         usGasFactor: { 2026: 0.78, 2027: 0.80, 2028: 0.82 },
         intlGasFactor: 0.82,
         gasMechanism: "2026 年 55% 美國 Lower 48 氣（約 0.78–0.82× HH）＋ 45% 歐洲/APLNG；隨 2027–28 卡達 NFE 與 Port Arthur LNG 投產，國際 LNG 佔比升至 53%",
-        loePerBoe: { 2026: 11.45, 2027: 11.15, 2028: 10.95 }, ddaPerBoe: 14.05, otherCostPerBoe: 4.25,
-        royaltyTaxRate: 0.065, windfallType: "none", etr: 0.360,
-        downstreamEbitB: { 2026: 0.60, 2027: 0.85, 2028: 1.10 },
+        loePerBoe: { 2026: 11.45, 2027: 11.15, 2028: 10.95 }, ddaPerBoe: 14.05, otherCostPerBoe: 3.45,
+        downstreamEbitB: { 2026: 0.90, 2027: 1.15, 2028: 1.40 }, downstreamCit: 0.250, corpTaxRate: 0.210,
         netInterestB: { 2026: 0.75, 2027: 0.70, 2028: 0.65 },
-        prefDivB: 0, leaseAndIntOutsideCfoB: 0, nonCashAddbackB: 0.65,
+        prefDivB: 0, leaseAndIntOutsideCfoB: 0, nonCashAddbackB: 0.90,
         whtPct: 30, dividendPolicy: "3Q26 季息上調 11% 至 $0.93/股 ＋ 高回購率（3Q26 期末股本縮至 11.82 億股，香港 WHT 30%）",
+        jurisdictions: [
+          { name: "美國 Lower 48（二疊紀/Eagle Ford/Bakken）", regime: "礦權特許＋州生產稅", share: { 2026: 0.655, 2027: 0.645, 2028: 0.635 }, revMult: 0.89, prodTaxRate: 0.0680, feePerBoe: 0.45, resourceTaxRate: 0.0060, profitShare: { type: "none", label: "德州/新墨州/北達科他生產及從價稅" }, pscBeta: 0.0, citRate: 0.225 },
+          { name: "美國阿拉斯加（北坡 35% 累進淨值稅區）", regime: "累進淨利生產稅", share: { 2026: 0.080, 2027: 0.078, 2028: 0.078 }, revMult: 1.18, prodTaxRate: 0.0450, feePerBoe: 0.65, resourceTaxRate: 0.0250, profitShare: { type: "sliding", base: 0.015, threshold: 65, slope: 0.0042, cap: 0.175, label: "AS 43.55 淨值 35% 稅（高油價每桶抵免遞減）" }, pscBeta: 0.0, citRate: 0.284 },
+          { name: "加拿大油砂及 Montney（Surmont 滑動分成）", regime: "Crown 滑動分成", share: { 2026: 0.080, 2027: 0.080, 2028: 0.078 }, revMult: 0.85, prodTaxRate: 0.0080, feePerBoe: 0.50, resourceTaxRate: 0.0650, profitShare: { type: "sliding", base: 0.015, threshold: 60, slope: 0.0038, cap: 0.165, label: "Surmont 回本後 25%–40% 淨收益滑動分成" }, pscBeta: 0.0, citRate: 0.235 },
+          { name: "挪威北海（78% 石油特別利得稅區）", regime: "78% 石油特別稅", share: { 2026: 0.075, 2027: 0.072, 2028: 0.070 }, revMult: 1.38, prodTaxRate: 0.0060, feePerBoe: 1.45, resourceTaxRate: 0.0000, profitShare: { type: "none", label: "零特許費，改徵 22% CIT＋56% 石油特別稅＋CO2 費" }, pscBeta: 0.0, citRate: 0.780 },
+          { name: "卡達 LNG／亞太 PSC／利比亞特許區", regime: "PSC＋高石油稅", share: { 2026: 0.110, 2027: 0.125, 2028: 0.139 }, revMult: 1.32, prodTaxRate: 0.0180, feePerBoe: 0.45, resourceTaxRate: 0.0450, profitShare: { type: "sliding", base: 0.015, threshold: 65, slope: 0.0022, cap: 0.095, label: "馬來西亞/中國 PSC 利潤分成＋卡達/利比亞主權分成" }, pscBeta: 0.0022, citRate: 0.580 },
+        ],
         planTitle: "2026Q3 業績及 2027–2029 LNG 與 Willow 現金流拐點計劃（2026年11月5日）",
         planHorizon: "2026–2029E",
         planTargetProd: "2026 官方指引 2,295–2,325 kboe/d（中位 2,310）→ 2027–28 低個位數增長並由卡達 NFE 與 Port Arthur LNG 拉動天然氣佔比升至 ~30% → 2029 初 Willow 原油 +180 kb/d",
         planCapex: "2026 指引 US$12.0–12.5B（中位 $12.25B）；2027 預指引下調至 ~US$11.7B，2028 續降至 ~US$11.4B",
         planProjects: "Port Arthur LNG 一期與卡達 NFE/NFS（商業 LNG 規模擴至 13 MTPA）、Lower 48 四大盆地（1,517 kboe/d）、阿拉斯加 Willow（2029 初投產）",
         planCapitalAlloc: "3Q26 季息上調 11% 至 $0.93/股，單季回購 $2.4B 令期末股本縮至 11.82 億股；隨大型項目完工邁向 2029 年 +$6–7B 結構性 FCF 增量",
-        taxSummary: "含美國州生產稅與加拿大 Surmont 特許權費（約 6.5% 營收）＋ 全球有效所得稅率指引 36.0%（1Q26 簡報 35%–37%）。",
+        taxSummary: "分 5 大區塊計稅：① Lower 48 州開採/從價稅 6.8%＋挪威 CO2/NOx 稅 $1.45/b；② 加拿大 Surmont 與亞太特許費；③ 阿拉斯加 AS 43.55 35% 累進淨生產稅＋Surmont 滑動分成；④ 挪威 78% 石油特別稅、卡達/利比亞 58% 拉高加權 ETR 至 36%–41%。",
       },
       {
         id: "OXY", name: "西方石油", shortName: "OXY", ticker: "OXY", yahooSym: "OXY", isCnooc: false,
         priceUsd: 54.56, priceLocalLabel: "US$54.56", sharesB: 0.9999, liveMktCapB: 54.55, netDebtB: 7.95, leaseEvAdjB: 0.79, prefNciB: 9.13,
-        // Nov 9, 2026 3Q26 release: 1Q 1,426 / 2Q 1,433 / 3Q 1,427 Mboed; GoA pipeline restored late Oct 2026; $10.0B principal debt milestone hit (2026 interest cut ~$630M)
         oilKbd: { 2026: 1044, 2027: 1055, 2028: 1068 },
         gasMmcfd: { 2026: 2340, 2027: 2340, 2028: 2352 },
         gasMcfPerBoe: 6.0,
@@ -587,25 +677,28 @@
         usGasFactor: { 2026: 0.54, 2027: 0.65, 2028: 0.72 },
         intlGasFactor: 0.50,
         gasMechanism: "80% 美國本土氣（2026 受二疊紀 Waha 基差折價僅 NYMEX 54% / $1.61/mcf，隨新管線投運 2027–28 逐步修復至 65%–72%）＋ 20% 中東氣",
-        loePerBoe: { 2026: 8.78, 2027: 8.60, 2028: 8.45 }, ddaPerBoe: 13.10, otherCostPerBoe: 5.65,
-        royaltyTaxRate: 0.058, windfallType: "none", etr: 0.290,
-        downstreamEbitB: { 2026: 0.55, 2027: 0.75, 2028: 0.95 },
+        loePerBoe: { 2026: 8.78, 2027: 8.60, 2028: 8.45 }, ddaPerBoe: 13.10, otherCostPerBoe: 4.95,
+        downstreamEbitB: { 2026: 0.75, 2027: 0.95, 2028: 1.15 }, downstreamCit: 0.220, corpTaxRate: 0.210,
         netInterestB: { 2026: 0.65, 2027: 0.58, 2028: 0.52 },
-        prefDivB: 0.68, leaseAndIntOutsideCfoB: 0, nonCashAddbackB: 0.20,
+        prefDivB: 0.68, leaseAndIntOutsideCfoB: 0, nonCashAddbackB: 0.35,
         whtPct: 30, dividendPolicy: "去槓桿優先；普通季息 $0.28/股，須先付巴郡 8% 優先股息 $0.68B/年（香港 WHT 30%）",
+        jurisdictions: [
+          { name: "美國二疊紀盆地（德州 TX / 新墨州 NM）", regime: "礦權特許＋州生產稅", share: { 2026: 0.568, 2027: 0.568, 2028: 0.570 }, revMult: 0.93, prodTaxRate: 0.0660, feePerBoe: 0.45, resourceTaxRate: 0.0060, profitShare: { type: "none", label: "德州 4.6%／新墨州 ~8.1% 生產及縣從價稅" }, pscBeta: 0.0, citRate: 0.215 },
+          { name: "美國洛磯山脈（科羅拉多 DJ / 懷俄明 PRB）", regime: "州生產及保育稅", share: { 2026: 0.195, 2027: 0.192, 2028: 0.190 }, revMult: 0.88, prodTaxRate: 0.0710, feePerBoe: 0.45, resourceTaxRate: 0.0080, profitShare: { type: "none", label: "科州/懷州開採稅與聯邦租約規費" }, pscBeta: 0.0, citRate: 0.220 },
+          { name: "美國墨西哥灣深水（聯邦海域）", regime: "聯邦海域租約", share: { 2026: 0.082, 2027: 0.085, 2028: 0.085 }, revMult: 1.24, prodTaxRate: 0.0030, feePerBoe: 0.35, resourceTaxRate: 0.0120, profitShare: { type: "none", label: "聯邦海域特許費已扣淨桶數" }, pscBeta: 0.0, citRate: 0.215 },
+          { name: "中東及北非（阿曼/阿爾及利亞 PSC・阿聯酋）", regime: "PSC 利潤分成", share: { 2026: 0.155, 2027: 0.155, 2028: 0.155 }, revMult: 1.28, prodTaxRate: 0.0120, feePerBoe: 0.50, resourceTaxRate: 0.0420, profitShare: { type: "sliding", base: 0.020, threshold: 65, slope: 0.0040, cap: 0.165, label: "阿曼 Mukhaizna／阿爾及利亞 PSC 政府利潤油分成" }, pscBeta: 0.0030, citRate: 0.560 },
+        ],
         planTitle: "達成 $10B 本金負債里程碑暨 2030 現金流增長計劃（2026年11月9日）",
         planHorizon: "2026–2030E",
         planTargetProd: "2026E 1,434 kboe/d（3Q26 1,427 超指引中位，墨西哥灣管線 10 月底復產）→ 2027–2028 維持 1,445–1,460 kboe/d 高質量穩產",
         planCapex: "2026 持續經營 Capex US$5.5–5.9B（中位 $5.70B）；2027–28 維持 US$5.85–5.90B 嚴守資本紀律",
         planProjects: "2026 年初完成 $9.7B 出售 OxyChem，9M26 累計削債 $10.4B 達成 $10.0B 本金債務目標（中期邁向 $6B）；二疊紀次級層位、先進 EOR 與中游高價長約到期釋放利潤",
         planCapitalAlloc: "年化利息支出大減 ~$630M 至 ~$0.65B；目標至 2030 新增 $4B 非油價依賴現金流；普通股估值與 FCF 嚴格扣除巴郡 $8.49B 優先股（年息 $0.68B）",
-        taxSummary: "美國生產及從價稅約 5.8% ＋ 持續經營有效所得稅率 29.0%（2026 8-K 區間 23%–33%）；普通股淨利扣 $0.68B 優先股息。",
+        taxSummary: "分 4 大區塊計稅：① 美國 84.5% 產量承擔 TX/NM/CO/WY 高州開採與從價稅（6.6%–7.1%）；② 阿曼/阿爾及利亞 PSC 高額政府實物＋現金利潤油分成；③ 美國 21.5% 與中東/北非 56% 所得稅加權 (~27%–31%，低油價因中東定額稅較剛性而顯高)；普通股淨利扣 $0.68B 優先股息。",
       },
       {
         id: "PBR", name: "巴西石油", shortName: "PBR", ticker: "PBR", yahooSym: "PBR", isCnooc: false,
         priceUsd: 16.49, priceLocalLabel: "US$16.49", sharesB: 6.4444, liveMktCapB: 106.27, netDebtB: 57.85, leaseEvAdjB: 0, prefNciB: 0.18,
-        // Nov 23, 2026 BP 2027-2031: Commercial production 2,950 -> 3,100 -> 3,200 kboed (2,750->2,900->2,900 kb/d oil+NGL + 1,200->1,200->1,800 mmcf/d commercial gas)
-        // Total own production incl. reinjected gas: 3,350 -> 3,550 -> 3,650 kboed (used for per-BOE cost denominator)
         oilKbd: { 2026: 2750, 2027: 2900, 2028: 2900 },
         gasMmcfd: { 2026: 1200, 2027: 1200, 2028: 1800 },
         totalOwnKboed: { 2026: 3350, 2027: 3550, 2028: 3650 },
@@ -615,24 +708,28 @@
         liquidsMixNote: "商業產量中原油及 NGL 高達 90.6%–93.5%（鹽下中輕質 Búzios/Tupi 原油出口與國內精煉定價，實現價約 92.5% Brent）",
         usGasShare: 0.0, usGasFactor: 0.0, intlGasFactor: 0.68,
         gasMechanism: "100% 巴西國內合約及鹽下商業銷售氣價（僅計可銷售商業氣 1,200→1,800 mmcf/d，排除回注及平台自用氣；2028 起受 Rota 3 與 Raia 外輸管線擴張大增 +50%）",
-        loePerBoe: { 2026: 6.39, 2027: 6.30, 2028: 6.25 }, ddaPerBoe: 10.85, otherCostPerBoe: 4.80,
-        royaltyTaxRate: 0.100, windfallType: "pbr_sp", etr: 0.310,
-        downstreamEbitB: { 2026: 3.10, 2027: 3.30, 2028: 3.45 },
+        loePerBoe: { 2026: 6.39, 2027: 6.30, 2028: 6.25 }, ddaPerBoe: 10.85, otherCostPerBoe: 4.10,
+        downstreamEbitB: { 2026: 3.40, 2027: 3.60, 2028: 3.75 }, downstreamCit: 0.310, corpTaxRate: 0.310,
         netInterestB: { 2026: 2.10, 2027: 2.15, 2028: 2.15 },
-        prefDivB: 0, leaseAndIntOutsideCfoB: 13.00, nonCashAddbackB: 3.60,
+        prefDivB: 0, leaseAndIntOutsideCfoB: 13.00, nonCashAddbackB: 4.10,
         whtPct: 10, dividendPolicy: "浮動派息（45% × 嚴格 FCF，僅在總債務 ≤$75B 區間派發），2026 起非居民開徵 10% WHT",
+        jurisdictions: [
+          { name: "巴西鹽下特許經營區（Tupi/Búzios 特別參與金）", regime: "特許制＋特別參與金", share: { 2026: 0.480, 2027: 0.450, 2028: 0.430 }, revMult: 1.03, prodTaxRate: 0.0180, feePerBoe: 0.40, resourceTaxRate: 0.1000, profitShare: { type: "pbr_sp", label: "10% 特許費＋0%–40% 累進特別參與金 (Special Participation)" }, pscBeta: 0.0, citRate: 0.308 },
+          { name: "巴西鹽下產品分成區（Mero/Búzios ToR/Atapu PPSA）", regime: "PSC 鹽下分成制", share: { 2026: 0.380, 2027: 0.420, 2028: 0.445 }, revMult: 1.03, prodTaxRate: 0.0170, feePerBoe: 0.40, resourceTaxRate: 0.1500, profitShare: { type: "sliding", base: 0.025, threshold: 60, slope: 0.0022, cap: 0.115, label: "15% 法定特許費＋PPSA 聯邦滑動利潤油分成" }, pscBeta: 0.0018, citRate: 0.312 },
+          { name: "巴西鹽上／深水老油田及海外（Campos/陸上/哥倫比亞）", regime: "一般特許經營制", share: { 2026: 0.140, 2027: 0.130, 2028: 0.125 }, revMult: 0.82, prodTaxRate: 0.0160, feePerBoe: 0.35, resourceTaxRate: 0.0850, profitShare: { type: "none", label: "5%–10% 法定特許費，免徵高產油田特別參與金" }, pscBeta: 0.0, citRate: 0.310 },
+        ],
         planTitle: "Business Plan 2027–2031（2026年11月23日董事會正式批准）",
         planHorizon: "2027–2031E",
         planTargetProd: "商業產量：2026E 2,950 kboe/d（油 2,750 kb/d + 商業氣 1,200 mmcf/d）→ 2027E 3,100 → 2028E 3,200 kboe/d（維持 2,900 kb/d 原油高原期＋商業氣增 50% 至 1,800 mmcf/d；含回注總產量 3,350→3,650 kboe/d）",
         planCapex: "3Q26 上調 2026 Capex 至 US$24.0–25.5B（現金 ~$23.5B）；BP 2027–2031 五年總投資 US$122B（實施中 $113B + 評估中 $9B；E&P 佔 $86B）",
         planProjects: "Búzios P-80 與 P-82（2027 投產）等 9 座新 FPSO、Rota 3 與 Raia 天然氣外輸商業化、赤道邊緣（Equatorial Margin）勘探、煉廠與生物燃料",
         planCapitalAlloc: "官方預測 2027/2028 經營現金流達 $44B/$45B；計算可分配 FCF 嚴格扣除 IFRS 16 FPSO 租賃本金還款（~$11.0B/年）及融資活動利息（~$2.0B/年）",
-        taxSummary: "巴西政府分成重：法定特許權費（Royalties ~10%）＋ 鹽下高產油田特別參與金（Special Participation 累進 3%–14%）＋ 所得稅 31.0%；成本分母按總產量計，收入嚴格按商業產量計。",
+        taxSummary: "雙軌制重稅：① ANP 1% 鹽下研發強徵＋州監管費 (TFPG)；② 特許區 10% 與分成區 15% 法定特許權費（六企最高資源稅）；③ 鹽下特許區累進特別參與金＋分成區 PPSA 聯邦利潤油實物及現金分成（隨 Búzios/Mero 放量佔比升至 44.5%）；④ 巴西 34% 法定稅率（抵減後 ~31%）＋ 非居民 10% 股息 WHT。",
       },
     ];
 
     // =========================================================================
-    // 2. DETERMINISTIC FORECAST ENGINE (EXPLICIT OIL + GAS VOLUME DRIVEN)
+    // 2. DETERMINISTIC MULTI-COUNTRY FISCAL & PRODUCTION FORECAST ENGINE
     // =========================================================================
     function cnoocSogPerBbl(realizedOil) {
       if (realizedOil <= 65) return 0;
@@ -644,23 +741,36 @@
     }
 
     function pbrSpecialParticipationRate(realizedOil) {
-      if (realizedOil <= 60) return 0.03;
-      if (realizedOil <= 80) return 0.03 + (realizedOil - 60) * 0.0025;
-      return Math.min(0.14, 0.08 + (realizedOil - 80) * 0.0020);
+      if (realizedOil <= 55) return 0.045;
+      if (realizedOil <= 80) return 0.045 + (realizedOil - 55) * 0.0028;
+      return Math.min(0.165, 0.115 + (realizedOil - 80) * 0.0022);
     }
 
-    function forecastCompany(c, year, brent, henryHub, intlGas) {
-      const oilKbd = c.oilKbd[year];
-      const gasMmcfd = c.gasMmcfd[year];
-      const gasKboed = gasMmcfd / c.gasMcfPerBoe;
-      const prodK = oilKbd + gasKboed;
-      const totalOwnK = c.totalOwnKboed ? c.totalOwnKboed[year] : prodK;
-      const liquidsRatioYear = prodK > 0 ? oilKbd / prodK : 0;
+    function calcProfitShare(rule, brent, realizedOil, oilRevJ, upRevJ, liqMmJ) {
+      const t = rule?.type || "none";
+      if (t === "cnooc_sog") {
+        return cnoocSogPerBbl(realizedOil) * liqMmJ * 0.985 / 1000;
+      }
+      if (t === "pbr_sp") {
+        return oilRevJ * pbrSpecialParticipationRate(realizedOil);
+      }
+      if (t === "sliding") {
+        const th = rule.threshold ?? 65;
+        const sl = rule.slope ?? 0.001;
+        const cap = rule.cap ?? 0.08;
+        const base = rule.base ?? 0.0;
+        const rate = base + (brent <= th ? 0 : Math.min(cap - base, (brent - th) * sl));
+        return upRevJ * rate;
+      }
+      return 0;
+    }
 
-      const annualBoeMm = prodK * 0.365;
-      const costBoeMm = totalOwnK * 0.365;
-      const liquidsMm = oilKbd * 0.365;
-      const gasBcf = gasMmcfd * 0.365;
+    function forecastCompany(c, year, brent, henryHub, intlGas, enablePsc = state.enablePscEntitlement) {
+      const planOilKbd = c.oilKbd[year];
+      const planGasMmcfd = c.gasMmcfd[year];
+      const planGasKboed = planGasMmcfd / c.gasMcfPerBoe;
+      const planProdK = planOilKbd + planGasKboed;
+      const planTotalOwnK = c.totalOwnKboed ? c.totalOwnKboed[year] : planProdK;
 
       const realizedOil = c.oilMode === "discount"
         ? Math.max(20, brent - c.oilDiscount)
@@ -670,36 +780,115 @@
       const usGasFactor = byYear(c.usGasFactor, year);
       const realizedGas = usGasShare * (henryHub * usGasFactor) + (1 - usGasShare) * (intlGas * c.intlGasFactor);
 
-      const oilRevB = liquidsMm * realizedOil / 1000;
-      const gasRevB = gasBcf * realizedGas / 1000;
-      const upstreamRevB = oilRevB + gasRevB;
-
-      // Itemized Pre-Income Taxes
-      const prodRoyaltyTaxB = upstreamRevB * c.royaltyTaxRate;
-      let windfallTaxB = 0;
-      let windfallLabel = "特別暴利稅 / 參與金";
-      if (c.windfallType === "cnooc_sog") {
-        windfallTaxB = cnoocSogPerBbl(realizedOil) * liquidsMm * 0.69024 / 1000;
-        windfallLabel = "中國石油特別收益金 (五級暴利稅)";
-      } else if (c.windfallType === "pbr_sp") {
-        windfallTaxB = oilRevB * pbrSpecialParticipationRate(realizedOil);
-        windfallLabel = "巴西特別參與金 (Special Participation)";
-      }
-
       const loePerBoe = byYear(c.loePerBoe, year);
       const downstreamEbitB = byYear(c.downstreamEbitB, year);
       const netInterestB = byYear(c.netInterestB, year);
 
-      const opexB = costBoeMm * loePerBoe / 1000;
-      const ddaB = costBoeMm * c.ddaPerBoe / 1000;
-      const otherCostB = costBoeMm * c.otherCostPerBoe / 1000;
+      const normRev = c.jurisdictions.reduce((s, j) => s + byYear(j.share, year) * j.revMult, 0);
 
-      const upstreamEbitB = upstreamRevB - prodRoyaltyTaxB - windfallTaxB - opexB - ddaB - otherCostB;
+      let oilKbd = 0, gasMmcfd = 0, liquidsMm = 0, gasBcf = 0;
+      let oilRevB = 0, gasRevB = 0, upstreamRevB = 0;
+      let prodTaxB = 0, resourceTaxB = 0, profitShareB = 0, pscImplicitB = 0;
+      let opexB = 0, ddaB = 0, otherCostB = 0, upstreamEbitB = 0, upstreamCitB = 0;
+
+      const jurisdictionBreakdown = c.jurisdictions.map(j => {
+        const sh = byYear(j.share, year);
+        const rm = normRev > 0 ? j.revMult / normRev : 1;
+        const pscDelta = enablePsc ? Math.max(-0.045, Math.min(0.095, (brent - 70) * j.pscBeta)) : 0;
+        const mult = 1 - pscDelta;
+
+        const oilKbdJ = planOilKbd * sh * mult;
+        const gasMmcfdJ = planGasMmcfd * sh * mult;
+        const prodKJ = oilKbdJ + gasMmcfdJ / c.gasMcfPerBoe;
+        const planProdKJ = planProdK * sh;
+        const pscAdjKJ = prodKJ - planProdKJ;
+
+        const liqMmJ = oilKbdJ * 0.365;
+        const gasBcfJ = gasMmcfdJ * 0.365;
+        const costBoeMmJ = planTotalOwnK * sh * 0.365;
+
+        const oilRevJ = (liqMmJ * realizedOil / 1000) * rm;
+        const gasRevJ = (gasBcfJ * realizedGas / 1000) * rm;
+        const upstreamRevJ = oilRevJ + gasRevJ;
+
+        const pscImplicitBJ = Math.max(
+          0,
+          ((planOilKbd * sh - oilKbdJ) * 0.365 * realizedOil / 1000 + (planGasMmcfd * sh - gasMmcfdJ) * 0.365 * realizedGas / 1000) * rm
+        );
+
+        const prodTaxBJ = upstreamRevJ * j.prodTaxRate + costBoeMmJ * j.feePerBoe / 1000;
+        const resourceTaxBJ = upstreamRevJ * j.resourceTaxRate;
+        const profitShareBJ = calcProfitShare(j.profitShare, brent, realizedOil, oilRevJ, upstreamRevJ, liqMmJ);
+
+        const opexJ = costBoeMmJ * loePerBoe / 1000;
+        const ddaJ = costBoeMmJ * c.ddaPerBoe / 1000;
+        const otherCostJ = costBoeMmJ * c.otherCostPerBoe / 1000;
+        const ebitJ = upstreamRevJ - prodTaxBJ - resourceTaxBJ - profitShareBJ - opexJ - ddaJ - otherCostJ;
+        const citBJ = Math.max(0, ebitJ) * j.citRate;
+
+        const totalGovBJ = prodTaxBJ + resourceTaxBJ + profitShareBJ + citBJ + pscImplicitBJ;
+        const afterCitJ = ebitJ - citBJ;
+        const pieJ = Math.max(0.01, afterCitJ + totalGovBJ);
+        const govTakePctJ = (totalGovBJ / pieJ) * 100;
+
+        oilKbd += oilKbdJ;
+        gasMmcfd += gasMmcfdJ;
+        liquidsMm += liqMmJ;
+        gasBcf += gasBcfJ;
+        oilRevB += oilRevJ;
+        gasRevB += gasRevJ;
+        upstreamRevB += upstreamRevJ;
+        prodTaxB += prodTaxBJ;
+        resourceTaxB += resourceTaxBJ;
+        profitShareB += profitShareBJ;
+        pscImplicitB += pscImplicitBJ;
+        opexB += opexJ;
+        ddaB += ddaJ;
+        otherCostB += otherCostJ;
+        upstreamEbitB += ebitJ;
+        upstreamCitB += citBJ;
+
+        return {
+          name: j.name,
+          regime: j.regime,
+          sharePct: sh * 100,
+          oilKbdJ,
+          gasMmcfdJ,
+          prodKJ,
+          pscAdjKJ,
+          upstreamRevJ,
+          prodTaxBJ,
+          resourceTaxBJ,
+          profitShareBJ,
+          profitShareNote: j.profitShare.label,
+          pscImplicitBJ,
+          citRate: j.citRate,
+          citBJ,
+          totalGovBJ,
+          govTakePctJ,
+        };
+      });
+
+      const gasKboed = gasMmcfd / c.gasMcfPerBoe;
+      const prodK = oilKbd + gasKboed;
+      const pscAdjK = prodK - planProdK;
+      const totalOwnK = c.totalOwnKboed ? planTotalOwnK - (planProdK - prodK) : prodK;
+      const liquidsRatioYear = prodK > 0 ? oilKbd / prodK : 0;
+      const annualBoeMm = prodK * 0.365;
+      const costBoeMm = planTotalOwnK * 0.365;
+
       const pretaxB = upstreamEbitB + downstreamEbitB - netInterestB;
-      const incomeTaxB = Math.max(0, pretaxB) * c.etr;
-      const totalTaxB = prodRoyaltyTaxB + windfallTaxB + incomeTaxB;
+      const rawCitB = upstreamCitB + Math.max(0, downstreamEbitB) * c.downstreamCit - Math.max(0, netInterestB) * c.corpTaxRate;
+      const incomeTaxB = pretaxB > 0 ? Math.max(0, rawCitB) : 0;
+      const effectiveEtrPct = pretaxB > 0 ? (incomeTaxB / pretaxB) * 100 : 0;
+
+      const totalTaxB = prodTaxB + resourceTaxB + profitShareB + incomeTaxB;
+      const totalGovTakeB = totalTaxB + pscImplicitB;
       const netIncomeTotalB = pretaxB - incomeTaxB;
       const netIncomeCommonB = netIncomeTotalB - c.prefDivB;
+
+      const fiscalPieB = Math.max(0.01, netIncomeTotalB + totalGovTakeB);
+      const govTakePct = (totalGovTakeB / fiscalPieB) * 100;
 
       const cfoB = netIncomeTotalB + ddaB + c.nonCashAddbackB;
       const capexB = c.capexB[year];
@@ -711,19 +900,23 @@
       const epsUsd = c.sharesB > 0 ? netIncomeCommonB / c.sharesB : 0;
       const pe = netIncomeCommonB > 0 ? mktCapB / netIncomeCommonB : null;
       const fcfYieldPct = mktCapB > 0 ? (distFcfB / mktCapB) * 100 : 0;
+      const afterWhtFcfYieldPct = fcfYieldPct * (1 - c.whtPct / 100);
       const evFcf = distFcfB > 0 ? evB / distFcfB : null;
       const effTotalTaxPct = upstreamRevB > 0 ? (totalTaxB / upstreamRevB) * 100 : 0;
 
       return {
-        company: c, year, oilKbd, gasMmcfd, gasKboed, prodK, totalOwnK, liquidsRatioYear,
+        company: c, year, planOilKbd, planGasMmcfd, planProdK, planTotalOwnK,
+        oilKbd, gasMmcfd, gasKboed, prodK, pscAdjK, totalOwnK, liquidsRatioYear,
         annualBoeMm, costBoeMm, liquidsMm, gasBcf, loePerBoe,
         realizedOil, realizedGas, oilRevB, gasRevB, upstreamRevB,
-        prodRoyaltyTaxB, windfallTaxB, windfallLabel, opexB, ddaB, otherCostB,
+        prodTaxB, resourceTaxB, profitShareB, pscImplicitB,
+        opexB, ddaB, otherCostB,
         upstreamEbitB, downstreamEbitB, netInterestB,
-        pretaxB, incomeTaxB, totalTaxB, effTotalTaxPct,
+        pretaxB, incomeTaxB, effectiveEtrPct, totalTaxB, totalGovTakeB, govTakePct, effTotalTaxPct,
         netIncomeTotalB, prefDivB: c.prefDivB, netIncomeCommonB,
         cfoB, capexB, strictFcfB, leaseDedB: c.leaseAndIntOutsideCfoB, distFcfB,
-        mktCapB, evB, epsUsd, pe, fcfYieldPct, evFcf,
+        mktCapB, evB, epsUsd, pe, fcfYieldPct, afterWhtFcfYieldPct, evFcf,
+        jurisdictionBreakdown,
       };
     }
 
@@ -738,6 +931,7 @@
       intlGas: 10.5,
       selectedCompanyId: "00883.HK",
       chartMetric: "pe",
+      enablePscEntitlement: true,
       isRefreshing: false,
       usdHkd: 7.8339,
     };
@@ -771,7 +965,7 @@
     // =========================================================================
     // 4. RENDER FUNCTIONS
     // =========================================================================
-    function renderControls() {
+    function renderControls(results = null) {
       document.getElementById("valBrent").textContent = state.brent;
       document.getElementById("sliderBrent").value = state.brent;
       document.getElementById("valHH").textContent = state.henryHub.toFixed(2);
@@ -786,20 +980,36 @@
           : "px-3 py-1.5 rounded-lg text-xs font-bold transition text-slate-600 hover:text-slate-900";
       });
 
-      const totOilK = COMPANIES.reduce((s, c) => s + c.oilKbd[state.year], 0);
-      const totGasM = COMPANIES.reduce((s, c) => s + c.gasMmcfd[state.year], 0);
-      const totCommK = COMPANIES.reduce((s, c) => s + c.oilKbd[state.year] + c.gasMmcfd[state.year] / c.gasMcfPerBoe, 0);
+      const pscBtn = document.getElementById("pscToggleBtn");
+      if (pscBtn) {
+        if (state.enablePscEntitlement) {
+          pscBtn.className = "px-3 py-1.5 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-900 text-xs font-bold transition";
+          pscBtn.textContent = "PSC 實物分成桶數：開啟";
+        } else {
+          pscBtn.className = "px-3 py-1.5 rounded-xl border border-slate-300 bg-slate-100 text-slate-700 text-xs font-bold transition";
+          pscBtn.textContent = "PSC 實物分成桶數：固定計劃量";
+        }
+      }
+
+      const activeResults = results || COMPANIES.map(c => forecastCompany(c, state.year, state.brent, state.henryHub, state.intlGas));
+      const totOilK = activeResults.reduce((s, r) => s + r.oilKbd, 0);
+      const totGasM = activeResults.reduce((s, r) => s + r.gasMmcfd, 0);
+      const totCommK = activeResults.reduce((s, r) => s + r.prodK, 0);
+      const totPscDeltaK = activeResults.reduce((s, r) => s + r.pscAdjK, 0);
       const aggBadge = document.getElementById("aggVolumeBadge");
       if (aggBadge) {
-        aggBadge.textContent = `${state.year}E 六企合計商業產量 ${fmt2(totCommK / 1000)} MMboe/d ＝ 石油 ${fmt2(totOilK / 1000)} MMbbl/d ＋ 商業天然氣 ${fmt2(totGasM / 1000)} Bcf/d`;
+        const pscStr = state.enablePscEntitlement && Math.abs(totPscDeltaK) >= 1
+          ? `（PSC 權益調整 ${totPscDeltaK >= 0 ? "+" : ""}${Math.round(totPscDeltaK)} kboe/d）`
+          : "（計劃基準口徑）";
+        aggBadge.textContent = `${state.year}E 六企淨商業產量 ${fmt2(totCommK / 1000)} MMboe/d ＝ 石油 ${fmt2(totOilK / 1000)} MMbbl/d ＋ 氣 ${fmt2(totGasM / 1000)} Bcf/d${pscStr}`;
       }
     }
 
-    function renderForecastTab() {
-      const results = COMPANIES.map(c => forecastCompany(c, state.year, state.brent, state.henryHub, state.intlGas));
+    function renderForecastTab(results = null) {
+      const resList = results || COMPANIES.map(c => forecastCompany(c, state.year, state.brent, state.henryHub, state.intlGas));
 
       // Top KPIs
-      const validPe = results.filter(r => r.pe !== null && r.pe > 0).sort((a, b) => a.pe - b.pe);
+      const validPe = resList.filter(r => r.pe !== null && r.pe > 0).sort((a, b) => a.pe - b.pe);
       if (validPe.length) {
         document.getElementById("kpiLowestPe").textContent = `${validPe[0].company.shortName} ${fmt1(validPe[0].pe)}×`;
         document.getElementById("kpiLowestPeSub").textContent = `淨利 US$${fmt1(validPe[0].netIncomeCommonB)}B · EPS $${fmt2(validPe[0].epsUsd)}`;
@@ -808,27 +1018,37 @@
         document.getElementById("kpiLowestPeSub").textContent = "虧損情境";
       }
 
-      const bestFcf = [...results].sort((a, b) => b.fcfYieldPct - a.fcfYieldPct)[0];
+      const bestFcf = [...resList].sort((a, b) => b.fcfYieldPct - a.fcfYieldPct)[0];
       document.getElementById("kpiHighestFcf").textContent = `${bestFcf.company.shortName} ${fmt1(bestFcf.fcfYieldPct)}%`;
-      document.getElementById("kpiHighestFcfSub").textContent = `可分配 FCF US$${fmt1(bestFcf.distFcfB)}B`;
+      document.getElementById("kpiHighestFcfSub").textContent = `可分配 FCF US$${fmt1(bestFcf.distFcfB)}B（稅後 ${fmt1(bestFcf.afterWhtFcfYieldPct)}%）`;
 
-      const totalNi = results.reduce((s, r) => s + r.netIncomeCommonB, 0);
-      const totalFcf = results.reduce((s, r) => s + r.distFcfB, 0);
-      const totalTax = results.reduce((s, r) => s + r.totalTaxB, 0);
+      const totalNi = resList.reduce((s, r) => s + r.netIncomeCommonB, 0);
+      const totalNiAll = resList.reduce((s, r) => s + r.netIncomeTotalB, 0);
+      const totalFcf = resList.reduce((s, r) => s + r.distFcfB, 0);
+      const totalTax = resList.reduce((s, r) => s + r.totalTaxB, 0);
+      const totalGov = resList.reduce((s, r) => s + r.totalGovTakeB, 0);
+      const avgGovPct = (totalGov / Math.max(0.01, totalNiAll + totalGov)) * 100;
+
       document.getElementById("kpiTotalNi").textContent = `US$${fmt1(totalNi)}B`;
       document.getElementById("kpiTotalNiSub").textContent = `${state.year}E 合計可分配 FCF US$${fmt1(totalFcf)}B`;
       document.getElementById("kpiTotalTax").textContent = `US$${fmt1(totalTax)}B`;
+      const taxSub = document.getElementById("kpiTotalTaxSub");
+      if (taxSub) {
+        taxSub.textContent = `含 PSC 實物政府分成 US$${fmt1(totalGov)}B（綜合佔比 ${fmt1(avgGovPct)}%）`;
+      }
 
-      document.getElementById("matrixTitle").textContent = `${state.year}E 六大油企盈利、油氣產量與可分配現金流`;
+      document.getElementById("matrixTitle").textContent = `${state.year}E 六大油企盈利、油氣產量與分國稅費預測`;
       document.getElementById("forecastChartTitle").textContent =
         state.chartMetric === "pe"
           ? `${state.year}E 預測普通股淨利 (US$B) vs 預測 P/E (×)`
           : state.chartMetric === "fcf"
             ? `${state.year}E 普通股可分配 FCF 收益率 (%) 對比`
-            : `${state.year}E 商業日產量結構：石油及液體 vs 商業天然氣 (kboe/d)`;
+            : state.chartMetric === "prod"
+              ? `${state.year}E 淨權益商業日產量：石油及液體 vs 天然氣 (kboe/d)`
+              : `${state.year}E 四項稅費與政府實物分成拆解 (US$B) vs 政府分成率 (%)`;
 
       // Mobile / iPad Cards (Zero Horizontal Scroll)
-      document.getElementById("forecastCardsMobile").innerHTML = results.map(r => `
+      document.getElementById("forecastCardsMobile").innerHTML = resList.map(r => `
         <button type="button" data-open-company="${r.company.id}" class="w-full text-left rounded-2xl border p-3.5 transition ${r.company.isCnooc ? "border-cyan-500 bg-cyan-50/50 ring-1 ring-cyan-400" : "border-slate-200 bg-slate-50/50 active:bg-slate-100"}">
           <div class="flex items-center justify-between gap-2">
             <div>
@@ -841,23 +1061,30 @@
             <div><div class="text-[10px] text-slate-500">普通股淨利</div><div class="font-bold text-slate-900">$${fmt1(r.netIncomeCommonB)}B</div></div>
             <div><div class="text-[10px] text-slate-500">可分配 FCF</div><div class="font-bold ${r.distFcfB >= 0 ? "text-emerald-700" : "text-rose-700"}">$${fmt1(r.distFcfB)}B</div></div>
             <div><div class="text-[10px] text-slate-500">FCF 收益率</div><div class="font-bold ${r.fcfYieldPct >= 10 ? "text-emerald-700" : r.fcfYieldPct < 0 ? "text-rose-700" : "text-slate-900"}">${fmt1(r.fcfYieldPct)}%</div></div>
-            <div><div class="text-[10px] text-slate-500">油 / 氣日產量</div><div class="text-[11px] sm:text-xs font-semibold text-slate-700 leading-tight">${r.oilKbd.toLocaleString()}kb + ${r.gasMmcfd.toLocaleString()}m</div></div>
-            <div><div class="text-[10px] text-slate-500">商業總產 / Capex</div><div class="text-[11px] sm:text-xs font-semibold text-slate-700 leading-tight">${Math.round(r.prodK).toLocaleString()}k / $${fmt1(r.capexB)}B</div></div>
+            <div><div class="text-[10px] text-slate-500">油 / 氣日產量</div><div class="text-[11px] sm:text-xs font-semibold text-slate-700 leading-tight">${Math.round(r.oilKbd).toLocaleString()}kb + ${Math.round(r.gasMmcfd).toLocaleString()}m</div></div>
+            <div><div class="text-[10px] text-slate-500">淨總產 / Capex</div><div class="text-[11px] sm:text-xs font-semibold text-slate-700 leading-tight">${Math.round(r.prodK).toLocaleString()}k / $${fmt1(r.capexB)}B</div></div>
             <div><div class="text-[10px] text-slate-500">實現油 / 氣價</div><div class="text-[11px] sm:text-xs font-semibold text-slate-700 leading-tight">$${fmt1(r.realizedOil)} / $${fmt2(r.realizedGas)}</div></div>
+          </div>
+          <div class="mt-2 pt-2 border-t border-slate-200/70 flex flex-wrap items-center justify-between gap-1 text-[11px] text-slate-600">
+            <span>四項稅費 <strong class="text-amber-900">$${fmt1(r.totalTaxB)}B</strong>（實效利得稅 ${fmt1(r.effectiveEtrPct)}%）</span>
+            <span class="font-bold text-rose-800">總分成 ${fmt1(r.govTakePct)}%</span>
           </div>
         </button>
       `).join("");
 
       // Desktop Full Table
-      document.getElementById("forecastTableBody").innerHTML = results.map(r => `
+      document.getElementById("forecastTableBody").innerHTML = resList.map(r => `
         <tr data-open-company="${r.company.id}" class="cursor-pointer transition ${r.company.isCnooc ? "bg-cyan-50/70 font-semibold" : "hover:bg-slate-50"}">
           <td class="px-4 py-3 font-bold text-slate-900">${r.company.name} <span class="text-xs font-normal text-slate-500">(${r.company.ticker})</span></td>
           <td class="px-2.5 py-2.5 text-right">
-            <div class="font-bold text-slate-900">${r.oilKbd.toLocaleString()} kb/d · ${r.gasMmcfd.toLocaleString()} mmcf/d</div>
-            <div class="text-[11px] font-normal text-slate-500">商業 ${Math.round(r.prodK).toLocaleString()} kboe/d（油 ${(r.liquidsRatioYear * 100).toFixed(0)}%）${r.totalOwnK !== r.prodK ? `· 總產 ${r.totalOwnK.toLocaleString()}k` : ""}</div>
+            <div class="font-bold text-slate-900">${Math.round(r.oilKbd).toLocaleString()} kb/d · ${Math.round(r.gasMmcfd).toLocaleString()} mmcf/d</div>
+            <div class="text-[11px] font-normal text-slate-500">淨商業 ${Math.round(r.prodK).toLocaleString()}k${Math.abs(r.pscAdjK) >= 1 ? ` (PSC ${r.pscAdjK >= 0 ? "+" : ""}${Math.round(r.pscAdjK)}k)` : ""}${r.planTotalOwnK !== r.planProdK ? ` · 總產 ${Math.round(r.totalOwnK).toLocaleString()}k` : ""}</div>
           </td>
           <td class="px-2.5 py-3 text-right">$${fmt1(r.realizedOil)} / $${fmt2(r.realizedGas)}</td>
-          <td class="px-2.5 py-3 text-right text-amber-800">$${fmt1(r.totalTaxB)}B</td>
+          <td class="px-2.5 py-2.5 text-right">
+            <div class="font-bold text-amber-800">$${fmt1(r.totalTaxB)}B</div>
+            <div class="text-[11px] font-normal text-slate-500">總分成 ${fmt1(r.govTakePct)}% · ETR ${fmt1(r.effectiveEtrPct)}%</div>
+          </td>
           <td class="px-2.5 py-3 text-right font-bold text-slate-900">$${fmt1(r.netIncomeCommonB)}B</td>
           <td class="px-2.5 py-3 text-right">$${fmt2(r.epsUsd)}</td>
           <td class="px-2.5 py-3 text-right font-bold ${r.pe && r.pe < 8 ? "text-cyan-800" : ""}">${r.pe ? `${fmt1(r.pe)}×` : "不適用"}</td>
@@ -868,7 +1095,7 @@
         </tr>
       `).join("");
 
-      renderForecastChart(results);
+      renderForecastChart(resList);
     }
 
     function renderForecastChart(results) {
@@ -939,7 +1166,7 @@
             scales: { y: { title: { display: true, text: "收益率 (%)", font: { size: 10 } }, grid: { color: "#e2e8f0" } } },
           },
         });
-      } else {
+      } else if (state.chartMetric === "prod") {
         charts.compare = new Chart(ctx, {
           type: "bar",
           data: {
@@ -974,10 +1201,10 @@
                     const r = idx !== undefined ? results[idx] : null;
                     if (!r) return [];
                     const lines = [
-                      `天然氣原量: ${r.gasMmcfd.toLocaleString()} mmcf/d`,
-                      `商業合計: ${Math.round(r.prodK).toLocaleString()} kboe/d (液體 ${(r.liquidsRatioYear * 100).toFixed(1)}%)`,
+                      `天然氣原量: ${Math.round(r.gasMmcfd).toLocaleString()} mmcf/d`,
+                      `淨商業合計: ${Math.round(r.prodK).toLocaleString()} kboe/d (液體 ${(r.liquidsRatioYear * 100).toFixed(1)}%)`,
                     ];
-                    if (r.totalOwnK !== r.prodK) lines.push(`含回注總產量: ${r.totalOwnK.toLocaleString()} kboe/d`);
+                    if (Math.abs(r.pscAdjK) >= 1) lines.push(`PSC 權益桶數調整: ${r.pscAdjK >= 0 ? "+" : ""}${Math.round(r.pscAdjK)} kboe/d`);
                     return lines;
                   },
                 },
@@ -986,6 +1213,56 @@
             scales: {
               x: { stacked: true },
               y: { stacked: true, title: { display: true, text: "日產量 (kboe/d)", font: { size: 10 } }, grid: { color: "#e2e8f0" } },
+            },
+          },
+        });
+      } else {
+        charts.compare = new Chart(ctx, {
+          type: "bar",
+          data: {
+            labels,
+            datasets: [
+              { label: "① 生產稅及規費", data: results.map(r => Number(r.prodTaxB.toFixed(2))), backgroundColor: "#64748b", stack: "tax", maxBarSize: 38 },
+              { label: "② 資源稅／特許費", data: results.map(r => Number(r.resourceTaxB.toFixed(2))), backgroundColor: "#0284c7", stack: "tax", maxBarSize: 38 },
+              { label: "③ 利潤分成／暴利稅", data: results.map(r => Number(r.profitShareB.toFixed(2))), backgroundColor: "#f59e0b", stack: "tax", maxBarSize: 38 },
+              { label: "④ 各國利得稅", data: results.map(r => Number(r.incomeTaxB.toFixed(2))), backgroundColor: "#0891b2", stack: "tax", maxBarSize: 38 },
+              {
+                type: "line",
+                label: "綜合政府分成率 (%)",
+                data: results.map(r => Number(r.govTakePct.toFixed(1))),
+                borderColor: "#be123c",
+                backgroundColor: "#be123c",
+                borderWidth: 2.5,
+                pointRadius: 4,
+                yAxisID: "y1",
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: "index", intersect: false },
+            plugins: {
+              legend: { labels: { boxWidth: 10, font: { size: 11 } } },
+              tooltip: {
+                callbacks: {
+                  afterBody: (items) => {
+                    const idx = items[0]?.dataIndex;
+                    const r = idx !== undefined ? results[idx] : null;
+                    if (!r) return [];
+                    return [
+                      `損益表四稅合計: US$${fmt2(r.totalTaxB)}B`,
+                      `PSC 政府實物利潤油等值: US$${fmt2(r.pscImplicitB)}B`,
+                      `合計綜合政府分成率: ${fmt1(r.govTakePct)}%`,
+                    ];
+                  },
+                },
+              },
+            },
+            scales: {
+              x: { stacked: true },
+              y: { stacked: true, position: "left", title: { display: true, text: "稅費與現金分成 (US$B)", font: { size: 10 } }, grid: { color: "#e2e8f0" } },
+              y1: { position: "right", min: 20, max: 80, title: { display: true, text: "政府分成率 (%)", font: { size: 10 } }, grid: { drawOnChartArea: false } },
             },
           },
         });
@@ -1012,34 +1289,39 @@
       document.getElementById("compNi").textContent = `US$${fmt2(f.netIncomeCommonB)}B`;
       document.getElementById("compEps").textContent = `EPS US$${fmt2(f.epsUsd)} · P/E ${f.pe ? fmt1(f.pe) + "×" : "不適用"}`;
       document.getElementById("compDistFcf").textContent = `US$${fmt2(f.distFcfB)}B`;
-      document.getElementById("compFcfYield").textContent = `收益率 ${fmt1(f.fcfYieldPct)}% · EV/FCF ${f.evFcf ? fmt1(f.evFcf) + "×" : "不適用"}`;
+      document.getElementById("compFcfYield").textContent = `收益率 ${fmt1(f.fcfYieldPct)}% · WHT 後 ${fmt1(f.afterWhtFcfYieldPct)}%`;
       document.getElementById("compTotalTax").textContent = `US$${fmt2(f.totalTaxB)}B`;
-      document.getElementById("compTaxRateEff").textContent = `佔上游收入 ${fmt1(f.effTotalTaxPct)}%（ETR ${(c.etr * 100).toFixed(1)}%）`;
+      document.getElementById("compTaxRateEff").textContent = `政府總分成 ${fmt1(f.govTakePct)}% · 實效 ETR ${fmt1(f.effectiveEtrPct)}%`;
       document.getElementById("compRealized").textContent = `$${fmt1(f.realizedOil)} / $${fmt2(f.realizedGas)}`;
-      document.getElementById("compMixNote").textContent = `${state.year}E：油 ${f.oilKbd.toLocaleString()} kb/d (${(f.liquidsRatioYear * 100).toFixed(1)}%) · 氣 ${f.gasMmcfd.toLocaleString()} mmcf/d`;
+      document.getElementById("compMixNote").textContent = `${state.year}E 淨油 ${Math.round(f.oilKbd).toLocaleString()}kb (${(f.liquidsRatioYear * 100).toFixed(1)}%) · 氣 ${Math.round(f.gasMmcfd).toLocaleString()}m${Math.abs(f.pscAdjK) >= 1 ? ` · PSC ${f.pscAdjK >= 0 ? "+" : ""}${Math.round(f.pscAdjK)}k` : ""}`;
 
-      document.getElementById("compBridgeTitle").textContent = `${state.year}E ${c.shortName} 損益、稅項與現金流明細 (US$B)`;
+      document.getElementById("compBridgeTitle").textContent = `${state.year}E ${c.shortName} 損益、五層稅費與現金流明細 (US$B)`;
+
+      const pscRevNote = Math.abs(f.pscAdjK) >= 1
+        ? `；PSC 調整 ${f.pscAdjK >= 0 ? "+" : ""}${Math.round(f.pscAdjK)}k（實物分成等值 $${fmt2(f.pscImplicitB)}B）`
+        : "";
 
       const bridgeRows = [
-        ["原油及液體銷售收入", f.oilRevB, `${f.oilKbd.toLocaleString()} kbbl/d（全年 ${fmt1(f.liquidsMm)} mmbbl）× US$${fmt2(f.realizedOil)}/bbl`, false],
-        ["天然氣銷售收入", f.gasRevB, `${f.gasMmcfd.toLocaleString()} mmcf/d（全年 ${fmt1(f.gasBcf)} bcf）× US$${fmt2(f.realizedGas)}/mcf`, false],
-        ["上游油氣總收入", f.upstreamRevB, `商業油氣 ${Math.round(f.prodK).toLocaleString()} kboe/d（${fmt1(f.annualBoeMm)} mmboe/年）${f.totalOwnK !== f.prodK ? `；含回注總產量 ${f.totalOwnK.toLocaleString()} kboe/d` : ""}`, true],
-        ["資源稅／生產稅／特許權費", -f.prodRoyaltyTaxB, `按上游收入 ${(c.royaltyTaxRate * 100).toFixed(2)}% 計算`, false],
-        ...(f.windfallTaxB > 0 ? [[f.windfallLabel, -f.windfallTaxB, c.windfallType === "cnooc_sog" ? "境內原油 69.02% 適用 $65 起徵五級累進" : "鹽下油田高油價累進特別參與金", false]] : []),
-        ["桶油作業費 (LOE)", -f.opexB, `US$${fmt2(f.loePerBoe)}/boe${f.totalOwnK !== f.prodK ? `（按總產 ${f.totalOwnK.toLocaleString()} kboe/d 計）` : ""}`, false],
+        ["原油及液體銷售收入", f.oilRevB, `${Math.round(f.oilKbd).toLocaleString()} kbbl/d（全年 ${fmt1(f.liquidsMm)} mmbbl）× US$${fmt2(f.realizedOil)}/bbl`, false],
+        ["天然氣銷售收入", f.gasRevB, `${Math.round(f.gasMmcfd).toLocaleString()} mmcf/d（全年 ${fmt1(f.gasBcf)} bcf）× US$${fmt2(f.realizedGas)}/mcf`, false],
+        ["上游淨權益油氣收入", f.upstreamRevB, `淨商業 ${Math.round(f.prodK).toLocaleString()} kboe/d（${fmt1(f.annualBoeMm)} mmboe）${pscRevNote}`, true],
+        ["減：① 各國生產稅及法定規費", -f.prodTaxB, "美州開採/從價稅、中國增值稅附加/棄置費、巴西 1% 研發費、環境/出口稅", false],
+        ["減：② 各國資源稅及法定特許權費", -f.resourceTaxB, "中國資源稅 4.55%、巴西 10%–15% 特許費、蓋亞那 2%、哈薩克 MET", false],
+        ["減：③ 政府利潤分成與特別收益金／暴利稅", -f.profitShareB, `現金利潤分成/特別參與金/油砂滑動分成${f.pscImplicitB > 0 ? `（另計 PSC 實物扣桶 $${fmt2(f.pscImplicitB)}B）` : ""}`, false],
+        ["桶油作業費 (LOE)", -f.opexB, `US$${fmt2(f.loePerBoe)}/boe${f.planTotalOwnK !== f.planProdK ? `（按總產 ${f.planTotalOwnK.toLocaleString()} kboe/d 計）` : ""}`, false],
         ["折舊、耗竭及攤銷 (DD&A)", -f.ddaB, `US$${fmt2(c.ddaPerBoe)}/boe（非現金費用）`, false],
         ["勘探、管銷及其他上游開支", -f.otherCostB, `US$${fmt2(c.otherCostPerBoe)}/boe`, false],
-        ["上游營業利潤 (Upstream EBIT)", f.upstreamEbitB, "上游稅前營運盈利", true],
+        ["上游營業利潤 (Upstream EBIT)", f.upstreamEbitB, "已扣除生產稅、資源稅與現金利潤分成後之上游盈利", true],
         ["下游／化工／聯營分紅及淨利息", f.downstreamEbitB - f.netInterestB, `下游/聯營 +$${fmt2(f.downstreamEbitB)}B；淨利息 ${f.netInterestB >= 0 ? "-" : "+"}$${fmt2(Math.abs(f.netInterestB))}B`, false],
         ["稅前利潤 (PBT)", f.pretaxB, "合併稅前盈利", true],
-        ["企業所得稅", -f.incomeTaxB, `全球有效稅率 (ETR) ${(c.etr * 100).toFixed(1)}%`, false],
+        ["減：④ 各國企業利得稅／特別石油所得稅", -f.incomeTaxB, `按產區稅率加權彙總（綜合實效 ETR ${fmt1(f.effectiveEtrPct)}%）`, false],
         ...(f.prefDivB > 0 ? [["巴郡 8% 優先股息扣除", -f.prefDivB, "優先股面值 $8.49B（普通股盈利扣減項）", false]] : []),
-        ["普通股股東預測淨利", f.netIncomeCommonB, `預測 EPS US$${fmt2(f.epsUsd)}`, "highlight"],
+        ["普通股股東預測淨利", f.netIncomeCommonB, `預測 EPS US$${fmt2(f.epsUsd)} · 政府綜合分成率 ${fmt1(f.govTakePct)}%`, "highlight"],
         ["加回 DD&A 及其他非現金項 → 經營現金流 (CFO)", f.cfoB, `DD&A +$${fmt1(f.ddaB)}B；非現金加回 +$${fmt1(c.nonCashAddbackB)}B`, true],
         ["減：Business Plan 現金資本開支 (Capex)", -f.capexB, `${state.year}E 官方戰略開支預算`, false],
         ...(f.leaseDedB > 0 ? [["減：IFRS 16 FPSO 租賃還款及 CFO 外利息", -f.leaseDedB, "巴西石油剛性現金流出扣減", false]] : []),
         ...(f.prefDivB > 0 ? [["減：優先股現金股息", -f.prefDivB, "普通股可支配現金流前扣除", false]] : []),
-        ["普通股股東可分配自由現金流 (Distributable FCF)", f.distFcfB, `收益率 ${fmt1(f.fcfYieldPct)}% · EV/FCF ${f.evFcf ? fmt1(f.evFcf) + "×" : "不適用"}`, "emerald"],
+        ["普通股股東可分配自由現金流 (Distributable FCF)", f.distFcfB, `稅前收益率 ${fmt1(f.fcfYieldPct)}% · 香港 WHT (${c.whtPct}%) 後 ${fmt1(f.afterWhtFcfYieldPct)}% · EV/FCF ${f.evFcf ? fmt1(f.evFcf) + "×" : "不適用"}`, "emerald"],
       ];
 
       document.getElementById("compBridgeBody").innerHTML = bridgeRows.map(([label, val, note, style]) => {
@@ -1066,11 +1348,13 @@
       const threeYearEl = document.getElementById("compThreeYearTable");
       if (threeYearEl) {
         const rows = [
-          ["石油及液體 (kbbl/d)", ...traj.map(t => t.oilKbd.toLocaleString())],
-          ["商業天然氣 (mmcf/d)", ...traj.map(t => t.gasMmcfd.toLocaleString())],
-          ["商業總產量 (kboe/d)", ...traj.map(t => Math.round(t.prodK).toLocaleString())],
-          ...(c.totalOwnKboed ? [["含回注總產量 (kboe/d)", ...traj.map(t => t.totalOwnK.toLocaleString())]] : []),
+          ["淨石油及液體 (kbbl/d)", ...traj.map(t => Math.round(t.oilKbd).toLocaleString())],
+          ["淨商業氣 (mmcf/d)", ...traj.map(t => Math.round(t.gasMmcfd).toLocaleString())],
+          ["淨商業總產 (kboe/d)", ...traj.map(t => Math.round(t.prodK).toLocaleString())],
+          ...(c.totalOwnKboed ? [["含回注總產 (kboe/d)", ...traj.map(t => Math.round(t.totalOwnK).toLocaleString())]] : []),
           ["現金 Capex (US$B)", ...traj.map(t => `$${fmt2(t.capexB)}B`)],
+          ["四項總稅費 (US$B)", ...traj.map(t => `$${fmt2(t.totalTaxB)}B`)],
+          ["政府綜合分成率", ...traj.map(t => `${fmt1(t.govTakePct)}%`)],
           ["普通股淨利 (US$B)", ...traj.map(t => `$${fmt2(t.netIncomeCommonB)}B`)],
           ["可分配 FCF (US$B)", ...traj.map(t => `$${fmt2(t.distFcfB)}B`)],
         ];
@@ -1094,10 +1378,73 @@
         </table>`;
       }
 
+      document.getElementById("compJurisdictionTitle").textContent = `${state.year}E ${c.shortName} 分產油國生產稅、資源稅、利潤分成與利得稅拆解`;
+      const jMob = document.getElementById("compJurisdictionMobile");
+      if (jMob) {
+        jMob.innerHTML = f.jurisdictionBreakdown.map(j => `
+          <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-1.5">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="text-xs font-extrabold text-slate-900">${j.name}</div>
+                <div class="text-[10px] text-slate-500">${j.regime} · 佔產 ${j.sharePct.toFixed(1)}% · 淨產 ${Math.round(j.prodKJ).toLocaleString()}k${Math.abs(j.pscAdjKJ) >= 1 ? ` (PSC ${j.pscAdjKJ >= 0 ? "+" : ""}${Math.round(j.pscAdjKJ)}k)` : ""}</div>
+              </div>
+              <span class="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 text-[11px] font-bold shrink-0">分成 $${fmt2(j.totalGovBJ)}B (${fmt1(j.govTakePctJ)}%)</span>
+            </div>
+            <div class="grid grid-cols-4 gap-1.5 text-[11px] pt-1 border-t border-slate-200/70">
+              <div><div class="text-[9px] text-slate-500">① 生產稅</div><div class="font-semibold text-slate-800">$${fmt2(j.prodTaxBJ)}B</div></div>
+              <div><div class="text-[9px] text-slate-500">② 資源稅</div><div class="font-semibold text-sky-800">$${fmt2(j.resourceTaxBJ)}B</div></div>
+              <div><div class="text-[9px] text-slate-500">③ 利潤分成</div><div class="font-semibold text-amber-800">$${fmt2(j.profitShareBJ + j.pscImplicitBJ)}B</div></div>
+              <div><div class="text-[9px] text-slate-500">④ 利得(${(j.citRate * 100).toFixed(0)}%)</div><div class="font-semibold text-cyan-800">$${fmt2(j.citBJ)}B</div></div>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      const jBody = document.getElementById("compJurisdictionBody");
+      if (jBody) {
+        const upCitTot = f.jurisdictionBreakdown.reduce((s, j) => s + j.citBJ, 0);
+        const upGovTot = f.jurisdictionBreakdown.reduce((s, j) => s + j.totalGovBJ, 0);
+        jBody.innerHTML = f.jurisdictionBreakdown.map(j => `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-2.5">
+              <div class="font-bold text-slate-900">${j.name}</div>
+              <div class="text-[11px] text-slate-500">${j.regime} · ${j.profitShareNote}</div>
+            </td>
+            <td class="px-2.5 py-2.5 text-right">
+              <div class="font-bold text-slate-900">${Math.round(j.prodKJ).toLocaleString()} kboe/d</div>
+              <div class="text-[11px] text-slate-500">佔比 ${j.sharePct.toFixed(1)}%${Math.abs(j.pscAdjKJ) >= 1 ? ` · PSC ${j.pscAdjKJ >= 0 ? "+" : ""}${Math.round(j.pscAdjKJ)}k` : ""}</div>
+            </td>
+            <td class="px-2.5 py-2.5 text-right text-slate-700">$${fmt2(j.prodTaxBJ)}B</td>
+            <td class="px-2.5 py-2.5 text-right text-sky-800 font-medium">$${fmt2(j.resourceTaxBJ)}B</td>
+            <td class="px-2.5 py-2.5 text-right">
+              <div class="font-semibold text-amber-800">$${fmt2(j.profitShareBJ)}B</div>
+              ${j.pscImplicitBJ > 0.005 ? `<div class="text-[10px] text-purple-700">+PSC 實物 $${fmt2(j.pscImplicitBJ)}B</div>` : ""}
+            </td>
+            <td class="px-2.5 py-2.5 text-right">
+              <div class="font-semibold text-cyan-800">$${fmt2(j.citBJ)}B</div>
+              <div class="text-[10px] text-slate-500">稅率 ${(j.citRate * 100).toFixed(1)}%</div>
+            </td>
+            <td class="px-4 py-2.5 text-right">
+              <div class="font-extrabold text-slate-900">$${fmt2(j.totalGovBJ)}B</div>
+              <div class="text-[11px] text-rose-700 font-semibold">分成 ${fmt1(j.govTakePctJ)}%</div>
+            </td>
+          </tr>
+        `).join("") + `
+          <tr class="bg-slate-50 font-extrabold text-slate-900 border-t-2 border-slate-200">
+            <td class="px-4 py-2.5">上游各產區合計（稅前下游及利息調整前）</td>
+            <td class="px-2.5 py-2.5 text-right">${Math.round(f.prodK).toLocaleString()} kboe/d (100%)</td>
+            <td class="px-2.5 py-2.5 text-right">$${fmt2(f.prodTaxB)}B</td>
+            <td class="px-2.5 py-2.5 text-right text-sky-900">$${fmt2(f.resourceTaxB)}B</td>
+            <td class="px-2.5 py-2.5 text-right text-amber-900">$${fmt2(f.profitShareB)}B${f.pscImplicitB > 0.005 ? ` (+$${fmt2(f.pscImplicitB)}B)` : ""}</td>
+            <td class="px-2.5 py-2.5 text-right text-cyan-900">$${fmt2(upCitTot)}B</td>
+            <td class="px-4 py-2.5 text-right">$${fmt2(upGovTot)}B</td>
+          </tr>`;
+      }
+
       document.getElementById("compNotesList").innerHTML = `
         <li><strong class="text-white">液體與原油實現結構：</strong>${c.liquidsMixNote}</li>
         <li><strong class="text-white">天然氣定價機制：</strong>${c.gasMechanism}</li>
-        <li><strong class="text-white">稅制結構：</strong>${c.taxSummary}</li>
+        <li><strong class="text-white">分國五層稅制拆解：</strong>${c.taxSummary}</li>
         <li><strong class="text-white">核心成長項目：</strong>${c.planProjects}</li>
         <li><strong class="text-white">股東回報與稅務：</strong>${c.dividendPolicy}</li>
       `;
@@ -1131,6 +1478,7 @@
       document.getElementById("plansGrid").innerHTML = COMPANIES.map(c => {
         const p26 = Math.round(c.oilKbd[2026] + c.gasMmcfd[2026] / c.gasMcfPerBoe);
         const p28 = Math.round(c.oilKbd[2028] + c.gasMmcfd[2028] / c.gasMcfPerBoe);
+        const mixPills = c.jurisdictions.map(j => `${j.name.split("（")[0]} ${(byYear(j.share, state.year) * 100).toFixed(0)}%`).join(" · ");
         return `
         <article class="bg-white rounded-2xl border ${c.isCnooc ? "border-cyan-400 ring-1 ring-cyan-300" : "border-slate-200"} p-4 sm:p-5 shadow-sm flex flex-col justify-between">
           <div>
@@ -1145,7 +1493,7 @@
 
             <!-- Compact 2026E-2028E Oil / Gas / Capex Table -->
             <div class="mt-3 rounded-xl border border-slate-200 bg-slate-50/70 p-2.5 tabular-nums">
-              <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">2026E–2028E 油氣分年產量與 Capex 驅動參數</div>
+              <div class="text-[10px] font-bold text-slate-500 uppercase tracking-wide mb-1.5">2026E–2028E 油氣分年產量與 Capex 驅動參數（計劃基準）</div>
               <div class="grid grid-cols-[1.35fr_1fr_1fr_1fr] gap-1 text-[11px] text-right font-semibold text-slate-500 border-b border-slate-200 pb-1">
                 <div class="text-left">指標</div><div>2026E</div><div>2027E</div><div>2028E</div>
               </div>
@@ -1165,6 +1513,9 @@
                 <div class="text-left text-slate-600">Capex (US$B)</div>
                 ${years.map(y => `<div>$${fmt1(c.capexB[y])}B</div>`).join("")}
               </div>
+              <div class="mt-2 pt-1.5 border-t border-slate-200/80 text-[10px] text-slate-500 leading-4">
+                <strong class="text-slate-700">${state.year}E 產區財稅權重：</strong>${mixPills}
+              </div>
             </div>
 
             <dl class="mt-3 space-y-2 text-xs leading-5">
@@ -1176,15 +1527,15 @@
           </div>
           <div class="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
             <span class="text-slate-500 tabular-nums">商業 26→28E: ${p26.toLocaleString()} → ${p28.toLocaleString()} kboe/d</span>
-            <button type="button" data-open-company="${c.id}" class="font-bold text-cyan-700 hover:underline">查看預測拆解 →</button>
+            <button type="button" data-open-company="${c.id}" class="font-bold text-cyan-700 hover:underline">查看預測與分國稅費 →</button>
           </div>
         </article>`;
       }).join("");
     }
 
-    function renderTaxGasTab() {
-      const results = COMPANIES.map(c => forecastCompany(c, state.year, state.brent, state.henryHub, state.intlGas));
-      document.getElementById("taxChartTitle").textContent = `${state.year}E 總稅負拆解：資源/特許稅 vs 暴利/特別參與金 vs 所得稅 (US$B)`;
+    function renderTaxGasTab(results = null) {
+      const resList = results || COMPANIES.map(c => forecastCompany(c, state.year, state.brent, state.henryHub, state.intlGas));
+      document.getElementById("taxChartTitle").textContent = `${state.year}E 五項稅費與分成拆解：生產稅 vs 資源稅 vs 利潤分成/PSC vs 各國利得稅 (US$B)｜綜合分成率 (%)`;
 
       if (state.activeTab === "taxgas") {
         const ctx = document.getElementById("taxBreakdownChart");
@@ -1193,43 +1544,97 @@
           charts.tax = new Chart(ctx, {
             type: "bar",
             data: {
-              labels: results.map(r => r.company.shortName),
+              labels: resList.map(r => r.company.shortName),
               datasets: [
-                { label: "資源/生產稅/特許費", data: results.map(r => Number(r.prodRoyaltyTaxB.toFixed(2))), backgroundColor: "#64748b", borderRadius: 4 },
-                { label: "暴利稅 / 特別參與金", data: results.map(r => Number(r.windfallTaxB.toFixed(2))), backgroundColor: "#f59e0b", borderRadius: 4 },
-                { label: "企業所得稅", data: results.map(r => Number(r.incomeTaxB.toFixed(2))), backgroundColor: "#0891b2", borderRadius: 4 },
+                { label: "① 生產稅及規費", data: resList.map(r => Number(r.prodTaxB.toFixed(2))), backgroundColor: "#64748b", stack: "gov", borderRadius: 2 },
+                { label: "② 資源稅／特許費", data: resList.map(r => Number(r.resourceTaxB.toFixed(2))), backgroundColor: "#0284c7", stack: "gov", borderRadius: 2 },
+                { label: "③ 現金利潤分成／暴利稅", data: resList.map(r => Number(r.profitShareB.toFixed(2))), backgroundColor: "#f59e0b", stack: "gov", borderRadius: 2 },
+                { label: "③ PSC 實物分成等值", data: resList.map(r => Number(r.pscImplicitB.toFixed(2))), backgroundColor: "#a855f7", stack: "gov", borderRadius: 2 },
+                { label: "④ 各國利得稅", data: resList.map(r => Number(r.incomeTaxB.toFixed(2))), backgroundColor: "#0891b2", stack: "gov", borderRadius: 2 },
+                {
+                  type: "line",
+                  label: "綜合政府分成率 (%)",
+                  data: resList.map(r => Number(r.govTakePct.toFixed(1))),
+                  borderColor: "#be123c",
+                  backgroundColor: "#be123c",
+                  borderWidth: 2.5,
+                  pointRadius: 4,
+                  yAxisID: "y1",
+                },
               ],
             },
             options: {
               responsive: true,
               maintainAspectRatio: false,
+              interaction: { mode: "index", intersect: false },
               plugins: { legend: { position: "top", labels: { boxWidth: 10, font: { size: 11 } } } },
               scales: {
                 x: { stacked: true },
-                y: { stacked: true, title: { display: true, text: "稅負 (US$B)", font: { size: 10 } }, grid: { color: "#e2e8f0" } },
+                y: { stacked: true, position: "left", title: { display: true, text: "稅費與分成總額 (US$B)", font: { size: 10 } }, grid: { color: "#e2e8f0" } },
+                y1: { position: "right", min: 20, max: 80, title: { display: true, text: "綜合政府分成率 (%)", font: { size: 10 } }, grid: { drawOnChartArea: false } },
               },
             },
           });
         }
       }
 
-      document.getElementById("taxGasCards").innerHTML = results.map(r => {
+      const crMob = document.getElementById("countryRegimesMobile");
+      if (crMob) {
+        crMob.innerHTML = COUNTRY_REGIMES.map(cr => `
+          <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-extrabold text-slate-900">${cr.country}</span>
+              <span class="px-2 py-0.5 rounded-md bg-rose-50 text-rose-800 text-[11px] font-bold">政府分成 ${cr.govTake}</span>
+            </div>
+            <div class="text-[11px] text-cyan-800 font-semibold">${cr.peers}｜${cr.system}</div>
+            <div class="text-[11px] text-slate-600"><strong class="text-slate-800">① 生產稅：</strong>${cr.prodTax}</div>
+            <div class="text-[11px] text-slate-600"><strong class="text-slate-800">② 資源稅：</strong>${cr.resourceTax}</div>
+            <div class="text-[11px] text-slate-600"><strong class="text-slate-800">③ 利潤分成：</strong>${cr.profitShare}</div>
+            <div class="text-[11px] text-slate-600"><strong class="text-slate-800">④ 利得稅：</strong>${cr.cit}</div>
+          </div>
+        `).join("");
+      }
+
+      const crBody = document.getElementById("countryRegimesBody");
+      if (crBody) {
+        crBody.innerHTML = COUNTRY_REGIMES.map(cr => `
+          <tr class="hover:bg-slate-50">
+            <td class="px-4 py-2.5 font-bold text-slate-900">${cr.country}</td>
+            <td class="px-2.5 py-2.5 text-xs font-semibold text-cyan-800">${cr.peers}</td>
+            <td class="px-2.5 py-2.5 text-xs text-slate-700">${cr.system}</td>
+            <td class="px-2.5 py-2.5 text-xs text-slate-600">${cr.prodTax}</td>
+            <td class="px-2.5 py-2.5 text-xs text-sky-900">${cr.resourceTax}</td>
+            <td class="px-2.5 py-2.5 text-xs text-amber-900">${cr.profitShare}</td>
+            <td class="px-2.5 py-2.5 text-right text-xs font-semibold text-cyan-900">${cr.cit}</td>
+            <td class="px-4 py-2.5 text-right text-xs font-extrabold text-rose-800">${cr.govTake}</td>
+          </tr>
+        `).join("");
+      }
+
+      document.getElementById("taxGasCards").innerHTML = resList.map(r => {
         const c = r.company;
         return `<article class="bg-white rounded-2xl border ${c.isCnooc ? "border-cyan-400" : "border-slate-200"} p-4 shadow-sm space-y-2.5 tabular-nums">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-2">
             <div class="font-extrabold text-slate-900">${c.name} <span class="text-xs font-semibold text-slate-500">${c.ticker}</span></div>
-            <span class="px-2 py-0.5 rounded-lg bg-amber-50 text-amber-900 text-xs font-bold">總稅負 $${fmt1(r.totalTaxB)}B (${fmt1(r.effTotalTaxPct)}%)</span>
+            <span class="px-2 py-0.5 rounded-lg bg-amber-50 text-amber-900 text-xs font-bold">損益稅 $${fmt1(r.totalTaxB)}B · 總分成 ${fmt1(r.govTakePct)}%</span>
           </div>
-          <div class="grid grid-cols-3 gap-2 text-xs bg-slate-50 rounded-xl p-2.5">
-            <div><div class="text-[10px] text-slate-500">實現油價</div><div class="font-bold text-slate-900">$${fmt2(r.realizedOil)}</div></div>
-            <div><div class="text-[10px] text-slate-500">實現氣價</div><div class="font-bold text-emerald-700">$${fmt2(r.realizedGas)}</div></div>
-            <div><div class="text-[10px] text-slate-500">有效所得稅率</div><div class="font-bold text-cyan-800">${(c.etr * 100).toFixed(1)}%</div></div>
+          <div class="grid grid-cols-5 gap-1.5 text-xs bg-slate-50 rounded-xl p-2.5 text-center">
+            <div><div class="text-[10px] text-slate-500">① 生產稅</div><div class="font-bold text-slate-800">$${fmt2(r.prodTaxB)}B</div></div>
+            <div><div class="text-[10px] text-slate-500">② 資源稅</div><div class="font-bold text-sky-800">$${fmt2(r.resourceTaxB)}B</div></div>
+            <div><div class="text-[10px] text-slate-500">③ 分成/暴利</div><div class="font-bold text-amber-800">$${fmt2(r.profitShareB)}B</div></div>
+            <div><div class="text-[10px] text-slate-500">④ 利得稅</div><div class="font-bold text-cyan-800">$${fmt2(r.incomeTaxB)}B</div></div>
+            <div><div class="text-[10px] text-slate-500">實效 ETR</div><div class="font-bold text-rose-800">${fmt1(r.effectiveEtrPct)}%</div></div>
+          </div>
+          <div class="grid grid-cols-3 gap-2 text-xs bg-slate-50/60 rounded-xl px-2.5 py-1.5">
+            <div><span class="text-[10px] text-slate-500">實現油價：</span><strong class="text-slate-900">$${fmt2(r.realizedOil)}</strong></div>
+            <div><span class="text-[10px] text-slate-500">實現氣價：</span><strong class="text-emerald-700">$${fmt2(r.realizedGas)}</strong></div>
+            <div><span class="text-[10px] text-slate-500">PSC 實物分成：</span><strong class="text-purple-800">$${fmt2(r.pscImplicitB)}B</strong></div>
           </div>
           <div class="text-xs text-slate-600 leading-5"><strong class="text-slate-800">液體/原油實現：</strong>${c.liquidsMixNote}</div>
           <div class="text-xs text-slate-600 leading-5"><strong class="text-slate-800">天然氣定價：</strong>${c.gasMechanism}</div>
-          <div class="text-xs text-slate-600 leading-5"><strong class="text-slate-800">稅制詳情：</strong>${c.taxSummary}</div>
+          <div class="text-xs text-slate-600 leading-5"><strong class="text-slate-800">分國稅制與利潤分成：</strong>${c.taxSummary}</div>
           <div class="text-[11px] text-slate-500 pt-1 border-t border-slate-100 flex justify-between">
-            <span>香港離岸股息 WHT：${c.whtPct}%</span>
+            <span>香港離岸股息 WHT：${c.whtPct}%（稅後 FCF 率 ${fmt1(r.afterWhtFcfYieldPct)}%）</span>
             <span>${state.year}E 商業液體佔比：${(r.liquidsRatioYear * 100).toFixed(1)}%</span>
           </div>
         </article>`;
@@ -1252,11 +1657,12 @@
     }
 
     function renderAll() {
-      renderControls();
-      renderForecastTab();
+      const results = COMPANIES.map(c => forecastCompany(c, state.year, state.brent, state.henryHub, state.intlGas));
+      renderControls(results);
+      renderForecastTab(results);
       renderCompanyTab();
       renderPlansTab();
-      renderTaxGasTab();
+      renderTaxGasTab(results);
     }
 
     // =========================================================================
@@ -1385,6 +1791,15 @@
         btn.addEventListener("click", () => switchTab(btn.dataset.tab));
       });
 
+      const pscBtn = document.getElementById("pscToggleBtn");
+      if (pscBtn) {
+        pscBtn.addEventListener("click", () => {
+          state.enablePscEntitlement = !state.enablePscEntitlement;
+          renderAll();
+          showToast(state.enablePscEntitlement ? "已開啟高油價 PSC 實物分成桶數敏感度" : "已鎖定至 Business Plan 固定計劃產量口徑");
+        });
+      }
+
       document.getElementById("yearSelector").addEventListener("click", (e) => {
         const btn = e.target.closest("[data-year]");
         if (!btn) return;
@@ -1451,6 +1866,7 @@
         state.brent = 91;
         state.henryHub = 3.55;
         state.intlGas = 10.5;
+        state.enablePscEntitlement = true;
         updatePresetHighlight("spot");
         renderAll();
         showToast("已重設至 2026-12-05 基準情境");
