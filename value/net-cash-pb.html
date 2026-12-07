@@ -16,6 +16,8 @@
         <span class="badge-tag">即時股價・即時市值重算</span>
       </div>
       <div class="nav-actions">
+        <a href="moat-dividend.html" class="nav-link">護城河收息模型 ↗</a>
+        <a href="net-cash-dividend.html" class="nav-link">破淨現金收息模型 ↗</a>
         <a href="hsi-core-three.html" class="nav-link">0941·0883·0288 ↗</a>
         <a href="../models/value/港股主板淨現金核心追蹤表_20261128.xlsx" class="nav-link" download>下載淨現金 Excel</a>
         <button type="button" class="nav-btn" id="btn-refresh">刷新全部即時市值</button>
@@ -117,7 +119,7 @@
         { tier: "B級(優質)", code: "01205", name: "中信資源", sector: "能源資源", sharesYi: 77.74, snapPrice: 0.46, netCashYi: 32.46 },
         { tier: "B級(優質)", code: "01114", name: "華晨中國", sector: "汽車製造", sharesYi: 50.45, snapPrice: 1.60, netCashYi: 71.09 },
         { tier: "B級(優質)", code: "06980", name: "八馬茶業", sector: "食品飲品", sharesYi: 0.8286, snapPrice: 21.22, netCashYi: 13.46 },
-        { tier: "B級(優質)", code: "00811", name: "新華文軒", sector: "出版傳媒", sharesYi: 12.34, snapPrice: 8.40, netCashYi: 97.82 }
+        { tier: "B級(優質)", code: "00811", aShare: "sh601811", name: "新華文軒", sector: "出版傳媒", sharesYi: 12.34, snapPrice: 8.40, netCashYi: 97.82 }
       ];
 
       const PB_POOL = [
@@ -165,10 +167,10 @@
 
         // Tab 1: Net Cash
         const ncRows = NET_CASH_POOL.map((item) => {
-          const q = LiveMarket.getStock({ qt: `hk${item.code}` });
+          const q = LiveMarket.getStock({ qt: `hk${item.code}`, aShare: item.aShare });
           const price = q ? q.price : item.snapPrice;
           const chg = q ? q.changePct : 0;
-          const mcapYi = q && q.totalHkdYi ? q.totalHkdYi : price * item.sharesYi;
+          const mcapYi = q && (q.ahActualHkdYi || q.totalHkdYi) ? (q.ahActualHkdYi || q.totalHkdYi) : price * item.sharesYi;
           const ratio = mcapYi / item.netCashYi;
           const cashPct = (item.netCashYi / mcapYi) * 100;
           return { ...item, price, chg, mcapYi, ratio, cashPct };
@@ -355,7 +357,10 @@
 
       async function doRefresh() {
         const syms = ["hk00655", "hk03818"];
-        NET_CASH_POOL.forEach((x) => syms.push(`hk${x.code}`));
+        NET_CASH_POOL.forEach((x) => {
+          syms.push(`hk${x.code}`);
+          if (x.aShare) syms.push(x.aShare);
+        });
         PB_POOL.forEach((x) => syms.push(`hk${x.code}`));
         await LiveMarket.refresh(syms, "../data/market-snapshot.json");
         renderAll();

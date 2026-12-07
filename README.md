@@ -19,7 +19,18 @@
 
 ---
 
-## 二、研究模型目錄（相對路徑）
+## 二、港股收息雙模型獨立分拆專區（護城河收息模型 vs 破淨現金收息模型）
+
+原本整合之「雙引擎收息組合」已正式**徹底分拆為兩個獨立收息模型**（互不混倉），各附專屬互動網頁（支援即時股價、A+H 實算市值與每手整股試算）、GitHub 原生直讀報告及獨立 Excel 底稿：
+
+| 獨立模型 | 選股哲學與硬門檻 | 核心代表持股 | 正常化稅後淨息率 | GitHub 原生直讀報告 | 互動模型網頁 | 獨立 Excel 底稿 |
+| :--- | :--- | :--- | :---: | :--- | :--- | :--- |
+| **模型一：全港股護城河收息組合模型** *(v0.3 R2)* | 掃描全市場 2,767 隻普通股+REIT；美債 **5.06%** 門檻、嚴格高淨現金、10年低谷正 FCF 與 6 欄極端壓測；`PENDING=0%` | `00811` 新華文軒、`02669` 中海物業、`01126` 德林國際、`02232` 晶苑國際、`01127` 獅子山 *(及模式C `00941`/`00883`)* | **5.92%** *(模式A 46%+54%現金)* / **6.29%** *(模式C)* | [`value/MOAT_DIVIDEND_MODEL.md`](./value/MOAT_DIVIDEND_MODEL.md) | [`value/moat-dividend.html`](./value/moat-dividend.html) | [`全港股護城河收息組合模型_v03_r2_20261207.xlsx`](./models/value/%E5%85%A8%E6%B8%AF%E8%82%A1%E8%AD%B7%E5%9F%8E%E6%B2%B3%E6%94%B6%E6%81%AF%E7%B5%84%E5%90%88%E6%A8%A1%E5%9E%8B_v03_r2_20261207.xlsx) |
+| **模型二：港股破淨現金收息組合模型** *(Negative EV)* | 主板 2,453 股精篩 **即時總市值 ≤ 1.0× 嚴格淨現金**（A 級 `0.45×–0.86×`）；剔除零普通息陷阱與假併表 | `03983` 中海化、`06626` 越秀服務、`00710` 京東方精電、`02877` 神威、`00032` 港通、`02348` 東瑞、`00113` 迪生、`00420` 福田、`01896` 貓眼 *(備含 `00909`)* | **6.64%** *(模式A 常規息；TTM 8.08%；穿透淨現金 1.52×)* | [`value/NET_CASH_DIVIDEND_MODEL.md`](./value/NET_CASH_DIVIDEND_MODEL.md) | [`value/net-cash-dividend.html`](./value/net-cash-dividend.html) | [`港股破淨現金收息組合模型_20261207.xlsx`](./models/value/%E6%B8%AF%E8%82%A1%E7%A0%B4%E6%B7%A8%E7%8F%BE%E9%87%91%E6%94%B6%E6%81%AF%E7%B5%84%E5%90%88%E6%A8%A1%E5%9E%8B_20261207.xlsx) |
+
+---
+
+## 三、研究模型目錄（相對路徑）
 
 ### 1. 石油與天然氣
 - **中海油 CNOOC Research v34 (`00883.HK`)**：[`oil/index.html`](./oil/index.html)
@@ -42,7 +53,9 @@
 ### 5. 半導體與記憶體
 - **三星電子 (`005930.KS`) & SK 海力士 (`000660.KS`) 五年 K-IFRS 與 2027 HBM 情景估值**：[`value/semiconductor.html`](./value/semiconductor.html)
 
-### 6. 港股高息、嚴格淨現金與事件驅動
+### 6. 港股高息、護城河、破淨現金與事件驅動
+- **模型一（獨立版）：全港股護城河收息組合模型 (`v0.3 R2 · 2,767 股全掃描`)**：[`value/moat-dividend.html`](./value/moat-dividend.html) · [GitHub 報告](./value/MOAT_DIVIDEND_MODEL.md)
+- **模型二（獨立版）：港股破淨現金收息組合模型 (`市值 ≤ 1.0× 嚴格淨現金`)**：[`value/net-cash-dividend.html`](./value/net-cash-dividend.html) · [GitHub 報告](./value/NET_CASH_DIVIDEND_MODEL.md)
 - **港股主板嚴格淨現金核心實時監察 (16隻) · PB<1 價值池 (17隻) · `00655` 穿透 NAV · `03818` Level 3 核對**：[`value/net-cash-pb.html`](./value/net-cash-pb.html)
 - **高息低估值核心三股 (`00941` · `00883` · `00288`)**：[`value/hsi-core-three.html`](./value/hsi-core-three.html)
 - **恆指低估值高派息及環球估值折讓**：[`value/hsi-high-dividend.html`](./value/hsi-high-dividend.html)
@@ -50,9 +63,9 @@
 
 ---
 
-## 三、即時股價與市值更新架構
+## 四、即時股價與市值更新架構
 
 1. **瀏覽器直連即時行情 (`assets/live-quotes.js`)**：透過支援跨網域 (`Access-Control-Allow-Origin: *`) 之騰訊財經批次行情接口 (`qt.gtimg.cn`) 及即時匯率接口 (`open.er-api.com`)，於頁面開啟時即時拉取港股、滬深 A 股、美股及六大商品期貨（Brent、WTI、Henry Hub、COMEX 黃金、白銀、美銅），並每 60–90 秒自動刷新。
-2. **雙重上市市值精算**：針對 A+H 雙重上市標的（如 `00883`、`00857`、`01088`、`01171`、`01898`、`01919`、`01138`、`02899`、`01787`、`00941`），同時計算並展示 **A+H 實算總市值**（港股流通市值 ＋ A股流通市值折合港元）與 **H股口徑總市值**（總股本 × H股現價）。
+2. **雙重上市市值精算**：針對 A+H 雙重上市標的（如 `00883`、`00857`、`01088`、`01171`、`01898`、`01919`、`01138`、`02899`、`01787`、`00941`、`00811`），同時計算並展示 **A+H 實算總市值**（港股流通市值 ＋ A股流通市值折合港元）與 **H股口徑總市值**（總股本 × H股現價）。
 3. **跨市場排程快照 (`data/market-snapshot.json` & `.github/workflows/update-market-snapshot.yml`)**：針對韓國 KRX（`005930.KS`、`005935.KS`、`000660.KS`）、澳洲 ASX 及台灣 TWSE 同業，由 GitHub Actions 排程自動更新快照，並作為離線安全備援，確保零 `NaN` 錯誤。
 4. **完整 Excel 底稿 (`models/`)**：完整同步並保留各板塊最新核實 `.xlsx` 工作簿。

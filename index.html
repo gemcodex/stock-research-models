@@ -86,7 +86,7 @@
     <div class="topbar-inner">
       <div class="brand-group">
         <h1>跨板塊股票模型與即時估值總控台</h1>
-        <span class="badge-tag">27 標的 · 即時股價與市值</span>
+        <span class="badge-tag">35 標的 · 即時股價與市值</span>
       </div>
       <div class="nav-actions">
         <a href="./go/buyback" class="nav-link">港股回購監察 App ↗</a>
@@ -131,14 +131,14 @@
       <div class="hub-grid" id="models-grid"></div>
     </section>
 
-    <!-- Master 27-Stock Live Price & Market Cap Matrix -->
+    <!-- Master 35-Stock Live Price & Market Cap Matrix -->
     <section class="card">
       <div class="search-row">
         <div>
-          <h2 style="margin-bottom:2px;">全板塊 27 隻核心覆蓋股票 · 即時股價、即時市值與 2026Q3 業績總表</h2>
+          <h2 style="margin-bottom:2px;">全板塊 35 隻核心覆蓋股票 · 即時股價、即時市值與 2026 最新業績／收息總表</h2>
           <p class="card-sub" style="margin:0;">支援搜尋代號、中文名稱或板塊；點擊右側按鈕直接進入該股專屬互動估值模型。</p>
         </div>
-        <input type="search" id="stock-search" class="search-box-input" placeholder="搜尋股票代號或名稱（如 00883、2259、紫金、神華、海控、XOM）" />
+        <input type="search" id="stock-search" class="search-box-input" placeholder="搜尋股票代號或名稱（如 00883、00811、03983、2259、紫金、神華、海控、XOM）" />
       </div>
 
       <div class="table-wrap hide-mobile-table">
@@ -240,6 +240,24 @@
           xlsx: "./models/semiconductor/Samsung_SKHynix_5Y_Model_20261108.xlsx"
         },
         {
+          sec: "VALUE", badge: "收息模型一 · 護城河核心", badgeCls: "",
+          title: "全港股護城河收息組合模型 (v0.3 R2 · 2,767股全掃描)",
+          desc: "全市場 2,767 隻普通股+REIT 嚴格篩選：美債 5.06% 門檻、高淨現金、10 年低谷正 FCF 與 6 欄極端壓測，支援 1030 標準 A 池、1031 嚴格壓測及大盤增強三模式切換。",
+          leadSpec: { qt: "hk00811", aShare: "sh601811" }, leadLabel: "00811 新華文軒",
+          href: "./value/moat-dividend.html",
+          altHref: "./value/MOAT_DIVIDEND_MODEL.md", altLabel: "GitHub 報告",
+          xlsx: "./models/value/全港股護城河收息組合模型_v03_r2_20261207.xlsx"
+        },
+        {
+          sec: "VALUE", badge: "收息模型二 · 負企業價值", badgeCls: "teal",
+          title: "港股破淨現金收息組合模型（市值 ≤ 1.0× 嚴格淨現金）",
+          desc: "獨立破淨現金（市值/嚴格淨現金 0.45×–0.86×）穿透精算器：即時重算每百萬本金穿透享有淨現金倍數、常規普通息 vs 特別息拆解及 ≥1.25× 估值修復止盈訊號。",
+          leadSpec: { qt: "hk03983" }, leadLabel: "03983 中海石油化學",
+          href: "./value/net-cash-dividend.html",
+          altHref: "./value/NET_CASH_DIVIDEND_MODEL.md", altLabel: "GitHub 報告",
+          xlsx: "./models/value/港股破淨現金收息組合模型_20261207.xlsx"
+        },
+        {
           sec: "VALUE", badge: "35 隻即時重算", badgeCls: "teal",
           title: "港股嚴格淨現金實時監察・PB<1 池・00655 & 03818",
           desc: "16 隻 A/B 級淨現金股即時「市值/淨現金」排序、17 隻藍籌動態 P/B、00655 穿透 NAV 回收滑桿與 03818 Level 3 資金核對。",
@@ -284,7 +302,15 @@
         { sec: "高息與淨現金", code: "00941.HK", name: "中國移動", spec: { qt: "hk00941", aShare: "sh600941" }, period: "2026 9M", metric: "9M 歸母 RMB 1,062.0億 (-7.9%) · EBITDA 2,475億", link: "./value/hsi-core-three.html" },
         { sec: "高息與淨現金", code: "00288.HK", name: "萬洲國際", spec: { qt: "hk00288" }, period: "2026 9M", metric: "9M 調整前歸母 US$1,017m · 包裝肉銷量 +3.9%", link: "./value/wh-group-0288.html" },
         { sec: "高息與淨現金", code: "03818.HK", name: "中國動向", spec: { qt: "hk03818" }, period: "FY27 H1", metric: "Level 3 金融資產 RMB 54.7億 · H1 歸母 -0.13億", link: "./value/net-cash-pb.html" },
-        { sec: "高息與淨現金", code: "00655.HK", name: "香港華人", spec: { qt: "hk00655" }, period: "2026 H1", metric: "每股帳面 NAV HK$4.087 · 穿透基本情景 HK$0.862", link: "./value/net-cash-pb.html" }
+        { sec: "高息與淨現金", code: "00655.HK", name: "香港華人", spec: { qt: "hk00655" }, period: "2026 H1", metric: "每股帳面 NAV HK$4.087 · 穿透基本情景 HK$0.862", link: "./value/net-cash-pb.html" },
+        { sec: "護城河收息", code: "00811.HK", name: "新華文軒", spec: { qt: "hk00811", aShare: "sh601811" }, period: "1H26 R2", metric: "淨現金 RMB 87.4億(59.5% A+H市值) · 淨息 7.27% (四川教材壟斷)", link: "./value/moat-dividend.html" },
+        { sec: "護城河收息", code: "02669.HK", name: "中海物業", spec: { qt: "hk02669" }, period: "1H26 R2", metric: "扣暫收款淨現金 RMB 45.2億(50.2%市值) · 淨息 6.22% (0%稅)", link: "./value/moat-dividend.html" },
+        { sec: "護城河收息", code: "01126.HK", name: "德林國際", spec: { qt: "hk01126" }, period: "1H26 R2", metric: "扣質押淨現金 HK$12.9億(34.3%市值) · 淨息 10.79% (越南玩具ODM)", link: "./value/moat-dividend.html" },
+        { sec: "護城河收息", code: "02232.HK", name: "晶苑國際", spec: { qt: "hk02232" }, period: "1H26 R2", metric: "嚴格淨現金 US$409m(13.9%市值) · 淨息 5.25% (全球服裝ODM)", link: "./value/moat-dividend.html" },
+        { sec: "護城河收息", code: "01127.HK", name: "獅子山集團", spec: { qt: "hk01127" }, period: "1H26 R2", metric: "淨現金 HK$3.19億(34.6%) · 淨息 10.0% · 唯一嚴格壓測 1.55x PASS", link: "./value/moat-dividend.html" },
+        { sec: "破淨現金收息", code: "03983.HK", name: "中海石油化學", spec: { qt: "hk03983" }, period: "1H26", metric: "嚴格淨現金 133.8億 (市值/淨現金 0.58x) · 淨息 6.82% (10%稅)", link: "./value/net-cash-dividend.html" },
+        { sec: "破淨現金收息", code: "06626.HK", name: "越秀服務", spec: { qt: "hk06626" }, period: "1H26", metric: "嚴格淨現金 57.2億 (市值/淨現金 0.48x) · 淨息 7.65% (0負債物管)", link: "./value/net-cash-dividend.html" },
+        { sec: "破淨現金收息", code: "00710.HK", name: "京東方精電", spec: { qt: "hk00710" }, period: "1H26", metric: "嚴格淨現金 45.0億 (市值/淨現金 0.52x) · 淨息 5.13% (車載顯示龍頭)", link: "./value/net-cash-dividend.html" }
       ];
 
       let activeSec = "ALL";

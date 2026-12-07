@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>模型二｜港股破淨現金收息組合模型（市值 ≤ 1.0× 嚴格淨現金）</title>
+  <meta name="description" content="獨立港股破淨現金收息組合模型：聚焦即時總市值低於帳上嚴格淨現金（負企業價值 Negative EV）之收息籃子，實時精算穿透嚴格淨現金、IFRS 扣租賃淨現金、常規普通息 vs 特別息拆解及 >=1.25x 止盈訊號。" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="破淨現金息" />
+  <meta name="theme-color" content="#0f2942" />
+  <link rel="manifest" href="../manifest.json" />
+  <link rel="apple-touch-icon" href="../icon.svg" />
+  <link rel="icon" type="image/svg+xml" href="../icon.svg" />
+  <link rel="stylesheet" href="../assets/research-ui.css" />
+  <style>
+    .mode-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .mode-btn {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-sec);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 13px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .mode-btn.active {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: #ffffff;
+    }
+    .cap-row {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+      background: var(--surface-alt);
+      padding: 12px 14px;
+      border-radius: var(--radius-md);
+      margin-bottom: 12px;
+    }
+    .cap-input {
+      width: 170px;
+      padding: 7px 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      background: var(--surface);
+      color: var(--text);
+    }
+    .callout-box {
+      padding: 12px 14px;
+      border-left: 4px solid var(--teal);
+      background: var(--teal-soft);
+      border-radius: 8px;
+      font-size: 13px;
+      color: var(--text);
+      margin-bottom: 14px;
+      line-height: 1.55;
+    }
+    .callout-box.warn {
+      border-left-color: var(--amber);
+      background: var(--amber-soft);
+    }
+    .pill.danger {
+      background: var(--down-soft);
+      color: var(--down);
+    }
+    .text-left { text-align: left !important; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <a href="../index.html" class="nav-link">← 模型總庫</a>
+        <h1>模型二｜港股破淨現金收息組合模型</h1>
+        <span class="badge-tag">市值 ≤ 1.0× 嚴格淨現金 · 負 EV</span>
+      </div>
+      <div class="nav-actions">
+        <a href="./moat-dividend.html" class="nav-link">← 切換至模型一：護城河收息</a>
+        <a href="./net-cash-pb.html" class="nav-link">16股淨現金/PB監察台</a>
+        <a href="./NET_CASH_DIVIDEND_MODEL.md" class="nav-link">GitHub 報告版</a>
+        <a href="../models/value/港股破淨現金收息組合模型_20261207.xlsx" class="nav-link" download>下載破淨模型 Excel</a>
+        <button type="button" class="nav-btn" id="btn-refresh">刷新即時股價・市值</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="status-banner">
+      <div>
+        <span class="dot" id="status-dot"></span>
+        <span id="status-text">正在連線港股即時行情，重算破淨現金籃子穿透淨現金倍數、常規息率與止盈訊號…</span>
+      </div>
+      <div style="font-size:12px;">
+        底層定義：<strong>嚴格淨現金</strong> = 現金+定存−受限現金−全部有息負債（不含非破淨護城河大盤股，與模型一徹底分拆）
+      </div>
+    </div>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="portfolio" type="button">1. 破淨現金組合與穿透精算</button>
+      <button class="tab-btn" data-tab="funnel" type="button">2. 主板 2,453 股破淨篩選漏斗</button>
+      <button class="tab-btn" data-tab="divaudit" type="button">3. 派息質量審計（普通息 vs 特別息）</button>
+      <button class="tab-btn" data-tab="traps" type="button">4. B 級備選池與破淨陷阱排雷</button>
+    </nav>
+
+    <!-- TAB 1: Portfolio & Look-Through Engine -->
+    <section id="panel-portfolio" class="card">
+      <h2>港股破淨現金收息組合｜負企業價值籃子與實時穿透淨現金引擎</h2>
+      <p class="card-sub">針對《港股主板淨現金核心追蹤表》深度破淨標的，整合特別息與 FCF 質量審計結果；支援「常規普通息 vs TTM 總派息（含特別息）」雙口徑切換。</p>
+
+      <div class="cap-row">
+        <label for="cap-input" style="font-weight:700;font-size:13.5px;">投資本金 (HKD)：</label>
+        <input type="number" id="cap-input" class="cap-input" value="1000000" min="50000" step="50000" />
+        <div class="preset-row" style="margin-top:0;">
+          <button type="button" class="preset-btn" data-cap="500000">HK$50萬</button>
+          <button type="button" class="preset-btn" data-cap="1000000">HK$100萬</button>
+          <button type="button" class="preset-btn" data-cap="2000000">HK$200萬</button>
+          <button type="button" class="preset-btn" data-cap="5000000">HK$500萬</button>
+        </div>
+        <span style="font-size:12px;color:var(--text-muted);" id="yield-mode-note">美債 10Y 基準：5.06% · 短債現金收益：4.30%</span>
+      </div>
+
+      <div class="mode-bar" id="mode-bar">
+        <button type="button" class="mode-btn active" data-mode="clean">模式 A（預設推薦）：純常規普通息破淨組合（01896 遞補 00909 · 90%+10%現金）</button>
+        <button type="button" class="mode-btn" data-mode="orig9">模式 B：A 級 9 股深度破淨籃子（含 00909 · 90%+10%現金）</button>
+        <button type="button" class="mode-btn" data-mode="eq9">模式 C：A 級 9 股等權滿倉套利（各 11.11% · 0%現金）</button>
+      </div>
+
+      <div class="mode-bar" id="div-bar" style="margin-bottom:12px;">
+        <button type="button" class="mode-btn active" data-div="reg">派息口徑：正常化常規普通息（剔除 00909 零普通息、02877 過渡特別息、00113 週年息）</button>
+        <button type="button" class="mode-btn" data-div="ttm">派息口徑：TTM 追蹤表總派息口徑（含特別息與高息階段）</button>
+      </div>
+
+      <div class="callout-box" id="mode-callout"></div>
+
+      <div class="kpi-grid" id="port-kpis" style="margin-bottom:14px;"></div>
+
+      <div class="table-wrap hide-mobile-table" style="margin-bottom:16px;">
+        <table class="data-table" id="port-table"></table>
+      </div>
+      <div class="mobile-cards" id="port-cards" style="margin-bottom:16px;"></div>
+
+      <h3 style="margin:0 0 8px;font-size:15px;">破淨現金再平衡與估值修復止盈紀律</h3>
+      <div class="table-wrap">
+        <table class="data-table" id="rules-table"></table>
+      </div>
+    </section>
+
+    <!-- TAB 2: Funnel -->
+    <section id="panel-funnel" class="card" hidden>
+      <h2>港股主板 2,453 隻普通股破淨現金篩選漏斗</h2>
+      <p class="card-sub">與《港股主板淨現金核心追蹤表_20261128.xlsx》完全一致：逐家解析最新中報/年報現金、定存、結構性存款、受限現金及有息借貸。</p>
+      <div class="kpi-grid" style="margin-bottom:14px;">
+        <div class="kpi-box"><div class="kpi-title">港交所主板普通股掃描</div><div class="kpi-num">2,453</div><div class="kpi-foot">行情配對率 99.96% (2,452 隻)</div></div>
+        <div class="kpi-box"><div class="kpi-title">排除金融/REIT後實讀財報</div><div class="kpi-num">2,282</div><div class="kpi-foot">解析覆蓋率 99.96%</div></div>
+        <div class="kpi-box"><div class="kpi-title">市值 ≤ 1.00× 嚴格淨現金</div><div class="kpi-num up">209 隻</div><div class="kpi-foot">佔非金融主板 9.16%</div></div>
+        <div class="kpi-box"><div class="kpi-title">A 級 / B 級無紅線核心池</div><div class="kpi-num up">9 + 7 隻</div><div class="kpi-foot">A 級要求動態市值 ≤ 0.85× 嚴格淨現金</div></div>
+      </div>
+      <div class="table-wrap" style="margin-bottom:14px;">
+        <table class="data-table" id="funnel-table"></table>
+      </div>
+      <div class="callout-box">
+        <strong>嚴格淨現金 vs IFRS 保守淨現金口徑：</strong><br>
+        • <strong>嚴格淨現金</strong> ＝ 現金及等價物 ＋ 非受限短期/定期存款 ＋ 保本銀行理財／結構性存款 − 受限制／抵押存款 − 全部短期及長期有息借貸。<br>
+        • <strong>IFRS 保守淨現金</strong> ＝ 嚴格淨現金 − <strong>全部租賃負債（IFRS 16）</strong>。若單靠高租賃負債差別才達標（如 00321 德永佳嚴格 1.00× 但 IFRS 跳升至 1.44×），一律降列 B 級而不入 A 級籃子。
+      </div>
+    </section>
+
+    <!-- TAB 3: Dividend Quality Audit -->
+    <section id="panel-divaudit" class="card" hidden>
+      <h2>破淨現金籃子 10 隻候選股｜常規普通息 vs 特別息／異常高派逐家審計</h2>
+      <p class="card-sub">基於 Yahoo Finance 2023–2026 實付除淨紀錄、etnet 二級記錄及最新 1H26／FY25 財報現金流核查，防範「特別息幻覺」誤導收息預期。</p>
+      <div class="table-wrap">
+        <table class="data-table" id="audit-table"></table>
+      </div>
+    </section>
+
+    <!-- TAB 4: B-Tier & Value Traps -->
+    <section id="panel-traps" class="card" hidden>
+      <h2>B 級優質備選池（即時重算）與「假破淨／不達標」排除實錄</h2>
+      <p class="card-sub">即時追蹤 B 級候補名單，並列出被驗收核查淘汰或排除於破淨模型之外的三個典型陷阱（01666、01114、01919）。</p>
+      <h3 style="margin:0 0 8px;font-size:15px;">一、B 級備選與交叉監察標的（即時報價與 A+H 實算市值）</h3>
+      <div class="table-wrap" style="margin-bottom:16px;">
+        <table class="data-table" id="btier-table"></table>
+      </div>
+      <h3 style="margin:0 0 8px;font-size:15px;">二、典型價值陷阱／不符破淨門檻排雷實錄（權重 = 0.0%）</h3>
+      <div class="table-wrap">
+        <table class="data-table" id="traps-table"></table>
+      </div>
+    </section>
+  </main>
+
+  <script src="../assets/live-quotes.js"></script>
+  <script>
+    (function () {
+      const US10Y = 0.0506;
+      const CASH_YIELD = 0.0430;
+
+      const NET_CASH_UNIVERSE = [
+        {
+          code: "03983", name: "中海石油化學", sector: "化肥化工", tier: "A級",
+          spec: { qt: "hk03983" }, snapPrice: 1.67, sharesYi: 46.10, boardLot: 2000,
+          strictNcYi: 133.84, ifrsNcYi: 133.20, ttmDps: 0.1284, regDps: 0.1284, wht: 0.10,
+          cfoYi: 3.54, fcfYi: 1.36, divMonths: "Jun",
+          weights: { clean: 0.12, orig9: 0.12, eq9: 1 / 9 },
+          qualityNote: "常規末期息 HK$0.1284（2025曾因盈餘回落跌42%）；含內資股總市值算約0.58×深度破淨；10% H股預提稅"
+        },
+        {
+          code: "06626", name: "越秀服務", sector: "物業管理", tier: "A級",
+          spec: { qt: "hk06626" }, snapPrice: 1.79, sharesYi: 15.0225, boardLot: 500,
+          strictNcYi: 57.16, ifrsNcYi: 56.22, ttmDps: 0.1400, regDps: 0.1400, wht: 0.00,
+          cfoYi: 1.18, fcfYi: 1.09, divMonths: "Jun, Sep",
+          weights: { clean: 0.11, orig9: 0.11, eq9: 1 / 9 },
+          qualityNote: "廣州國資物管；零銀行借貸、現金持續增至RMB 49.7億；末期息由0.083降至0.037，中期息0.103"
+        },
+        {
+          code: "00710", name: "京東方精電", sector: "車載顯示", tier: "A級",
+          spec: { qt: "hk00710" }, snapPrice: 2.98, sharesYi: 7.9158, boardLot: 1000,
+          strictNcYi: 45.04, ifrsNcYi: 44.76, ttmDps: 0.1530, regDps: 0.1530, wht: 0.00,
+          cfoYi: 6.32, fcfYi: 4.35, divMonths: "Jun",
+          weights: { clean: 0.11, orig9: 0.11, eq9: 1 / 9 },
+          qualityNote: "全球車載顯示龍頭；正FCF 4.35億港元強勁；DPS連降4年 (0.23→0.153) 且5.13%貼近美債5.06%邊界"
+        },
+        {
+          code: "02877", name: "神威藥業", sector: "中藥醫藥", tier: "A級",
+          spec: { qt: "hk02877" }, snapPrice: 8.47, sharesYi: 8.2704, boardLot: 1000,
+          strictNcYi: 83.23, ifrsNcYi: 83.17, ttmDps: 1.5085, regDps: 0.5050, wht: 0.00,
+          cfoYi: 3.15, fcfYi: 2.26, divMonths: "May, Oct",
+          weights: { clean: 0.10, orig9: 0.10, eq9: 1 / 9 },
+          qualityNote: "⚠追蹤表17.81%與2026第二次中期息HK$0.933+特別息HK$0.995屬異常高派；常規普通息口徑按2025年HK$0.505計 (~5.9%)"
+        },
+        {
+          code: "00032", name: "港通控股", sector: "支援服務", tier: "A級",
+          spec: { qt: "hk00032" }, snapPrice: 6.30, sharesYi: 3.7301, boardLot: 1000,
+          strictNcYi: 29.43, ifrsNcYi: 26.31, ttmDps: 0.4300, regDps: 0.4300, wht: 0.00,
+          cfoYi: 0.70, fcfYi: 0.47, divMonths: "Apr, Jun, Sep, Dec",
+          weights: { clean: 0.10, orig9: 0.10, eq9: 1 / 9 },
+          qualityNote: "香港駕駛學院(70%)+快易通+庫務投資；西隧專營權已於2023-08-02屆滿；經營CFO低於派息，依賴庫務投資收益"
+        },
+        {
+          code: "02348", name: "東瑞製藥", sector: "醫藥製造", tier: "A級",
+          spec: { qt: "hk02348" }, snapPrice: 0.82, sharesYi: 15.00, boardLot: 4000,
+          strictNcYi: 14.83, ifrsNcYi: 14.83, ttmDps: 0.0630, regDps: 0.0630, wht: 0.00,
+          cfoYi: 2.19, fcfYi: 1.61, divMonths: "Jun, Sep",
+          weights: { clean: 0.10, orig9: 0.10, eq9: 1 / 9 },
+          qualityNote: "無租賃負債差額(0.84×)；正CFO與正FCF兼派中期息；末期息由0.08降至0.048且FY25純利跌62%"
+        },
+        {
+          code: "00113", name: "迪生創建", sector: "零售消費", tier: "A級",
+          spec: { qt: "hk00113" }, snapPrice: 5.82, sharesYi: 3.8607, boardLot: 500,
+          strictNcYi: 26.16, ifrsNcYi: 23.94, ttmDps: 0.5500, regDps: 0.3500, wht: 0.00,
+          cfoYi: 3.86, fcfYi: 3.60, divMonths: "Jan, Sep",
+          weights: { clean: 0.09, orig9: 0.09, eq9: 1 / 9 },
+          qualityNote: "全年度HK$0.55含HK$0.20 (45週年特別息)，剔除特別息後常規息HK$0.35；FY3/25曾負FCF但FY3/26已轉正HK$3.55億"
+        },
+        {
+          code: "00420", name: "福田實業", sector: "消費製造", tier: "A級",
+          spec: { qt: "hk00420" }, snapPrice: 0.62, sharesYi: 12.3548, boardLot: 2000,
+          strictNcYi: 14.79, ifrsNcYi: 12.99, ttmDps: 0.0570, regDps: 0.0570, wht: 0.00,
+          cfoYi: 0.34, fcfYi: 0.08, divMonths: "Jun",
+          weights: { clean: 0.09, orig9: 0.09, eq9: 1 / 9 },
+          qualityNote: "央企中糧集團經中國中紡持股41%；針織面料龍頭；慣例僅派末期息；美國關稅與貿易順逆周期影響大"
+        },
+        {
+          code: "01896", name: "貓眼娛樂", sector: "傳媒票務", tier: "B級遞補(≤1.0×)",
+          spec: { qt: "hk01896" }, snapPrice: 3.01, sharesYi: 11.7226, boardLot: 200,
+          strictNcYi: 35.43, ifrsNcYi: 33.85, ttmDps: 0.2200, regDps: 0.2200, wht: 0.00,
+          cfoYi: 12.72, fcfYi: 12.61, divMonths: "Jun",
+          weights: { clean: 0.08, orig9: 0.00, eq9: 0.00 },
+          qualityNote: "模式A遞補00909：市值/嚴格淨現金 ~0.99× (<1.0×)、正FCF HK$12.61億且派純常規末期息HK$0.22"
+        },
+        {
+          code: "00909", name: "明源雲", sector: "軟件服務", tier: "A級(特別息)",
+          spec: { qt: "hk00909" }, snapPrice: 0.73, sharesYi: 18.9459, boardLot: 1000,
+          strictNcYi: 30.45, ifrsNcYi: 29.54, ttmDps: 0.1000, regDps: 0.0000, wht: 0.00,
+          cfoYi: -1.10, fcfYi: -1.14, divMonths: "Jun (僅特別息)",
+          weights: { clean: 0.00, orig9: 0.08, eq9: 1 / 9 },
+          qualityNote: "⚠最深折讓0.45×，惟2022年後從未派普通息(常規息率=0%)，13.42%全屬特別息；2022–24連續虧損與負FCF，模式A剔除"
+        }
+      ];
+
+      const B_WATCH = [
+        { code: "01896", name: "貓眼娛樂", spec: { qt: "hk01896" }, strictNcYi: 35.43, ifrsNcYi: 33.85, snapPrice: 3.01, dps: 0.2200, wht: 0.00, note: "唯一≤1.0×之B級正FCF媒體平台；純常規末期息；模式A納為8%遞補" },
+        { code: "00321", name: "德永佳集團", spec: { qt: "hk00321" }, strictNcYi: 9.84, ifrsNcYi: 6.86, snapPrice: 0.72, dps: 0.0986, wht: 0.00, note: "嚴格淨現金1.00×，惟IFRS計入租賃負債後跳升至1.43×，暫列B級觀察" },
+        { code: "01205", name: "中信資源", spec: { qt: "hk01205" }, strictNcYi: 32.46, ifrsNcYi: 32.08, snapPrice: 0.46, dps: 0.0801, wht: 0.00, note: "石油資源高折讓(~1.08×)，受大宗商品周期與特別息節奏影響大" },
+        { code: "06980", name: "八馬茶業", spec: { qt: "hk06980" }, strictNcYi: 13.46, ifrsNcYi: 11.46, snapPrice: 21.22, dps: 1.5200, wht: 0.10, note: "約1.33×高於破淨線，留意茶飲門店租賃負債與上市後解禁期" },
+        { code: "00811", name: "新華文軒", spec: { qt: "hk00811", aShare: "sh601811" }, strictNcYi: 97.82, ifrsNcYi: 95.29, snapPrice: 8.40, dps: 0.6794, wht: 0.10, note: "A+H實算市值/淨現金約1.76×(未破淨)，為模型一「護城河收息」核心第一重倉，嚴格分拆" }
+      ];
+
+      const TRAPS = [
+        { code: "01666", name: "同仁堂科技", spec: { qt: "hk01666" }, trapType: "母子併表現金幻象", detail: "表面市值/淨現金看似約0.98×–1.03×，實為100%全額併表持有38.05%之子公司03613所致；剔除少數股東權益後母體獨立淨現金僅約24%市值卻背負RMB 18.4億銀行債。", verdict: "永久排除於破淨衛星" },
+        { code: "01114", name: "華晨中國", spec: { qt: "hk01114" }, trapType: "一次性特別息與超線", detail: "追蹤表31.85%殖利率屬出售華晨寶馬股權之一次性特別派息；扣除除淨後現價市值/嚴格淨現金約1.10×已高於1.0×破淨紅線。", verdict: "排除 (不符可持續收息)" },
+        { code: "01919", name: "中遠海控", spec: { qt: "hk01919", aShare: "sh601919" }, trapType: "破淨錯覺 (3.04×)", detail: "雖有HK$876億淨現金，但僅佔A+H總市值32.9%(含租賃市值/淨現金3.04×；不含租賃1.92×)，遠超≤1.0×門檻；尚須扣除00316等RMB 511億少數股東權益及龐大新船CapEx承諾。", verdict: "雙模型均不入選" }
+      ];
+
+      const MODE_META = {
+        clean: {
+          title: "模式 A（預設推薦）：純常規普通息破淨組合（01896 遞補 00909）",
+          cashWeight: 0.10,
+          cls: "",
+          note: "根據驗收審計修正：剔除 2022 年後零普通息、僅靠特別息支撐且 2022–24 負 FCF 之 00909 明源雲（8%），由唯一市值低於嚴格淨現金 (≤1.0×) 且具 HK$12.61 億正 FCF 之 B 級 01896 貓眼娛樂遞補，搭配 10% 現金短債儲備。"
+        },
+        orig9: {
+          title: "模式 B：A 級 9 股深度破淨標準籃子（90% 股票 + 10% 現金）",
+          cashWeight: 0.10,
+          cls: "warn",
+          note: "100% 採用《港股主板淨現金核心追蹤表》A 級 ≤0.85× 深度破淨 9 股，單股上限 12%（投資實務微倉原則）；註：含 00909 明源雲（常規普通息率 0%）與 02877 神威藥業，切換「派息口徑」即可即時對比常規息與特別息落差。"
+        },
+        eq9: {
+          title: "模式 C：A 級 9 股等權滿倉破淨套利籃子（各 11.11%，0% 現金）",
+          cashWeight: 0.00,
+          cls: "",
+          note: "純淨現金價值修復與資產折讓視角：每隻 A 級深度破淨股平均配置 11.11%，最大化投資組合「穿透淨現金 / 投入本金」安全墊倍數。"
+        }
+      };
+
+      let activeMode = "clean";
+      let divMode = "reg"; // 'reg' or 'ttm'
+      let capital = 1000000;
+
+      function signalBadge(ratio) {
+        if (ratio <= 0.85) return { txt: "≤0.85× 深度破淨", cls: "teal" };
+        if (ratio <= 1.00) return { txt: "≤1.00× 破淨持有", cls: "" };
+        if (ratio < 1.25) return { txt: ">1.00× 升破線觀察", cls: "amber" };
+        return { txt: "≥1.25× 估值修復止盈", cls: "danger" };
+      }
+
+      function computePortfolio() {
+        const meta = MODE_META[activeMode];
+        const rows = NET_CASH_UNIVERSE.map((s) => {
+          const w = s.weights[activeMode] || 0;
+          const q = LiveMarket.getStock(s.spec);
+          const price = q ? q.price : s.snapPrice;
+          const chg = q ? q.changePct : 0;
+          const mcapYi = q && q.totalHkdYi ? q.totalHkdYi : price * s.sharesYi;
+          const ratio = mcapYi / s.strictNcYi;
+          const ifrsRatio = mcapYi / s.ifrsNcYi;
+          const dpsUsed = divMode === "reg" ? s.regDps : s.ttmDps;
+          const grossY = dpsUsed / price;
+          const netY = grossY * (1 - s.wht);
+          const targetAmt = capital * w;
+          const lots = Math.floor(targetAmt / price / s.boardLot);
+          const shares = lots * s.boardLot;
+          const actualCost = shares * price;
+          const targetNetDiv = targetAmt * netY;
+          const lookStrictNc = targetAmt * (s.strictNcYi / mcapYi);
+          const lookIfrsNc = targetAmt * (s.ifrsNcYi / mcapYi);
+          return {
+            ...s, w, price, chg, mcapYi, ratio, ifrsRatio, dpsUsed, grossY, netY,
+            targetAmt, lots, shares, actualCost, targetNetDiv, lookStrictNc, lookIfrsNc,
+            sig: signalBadge(ratio)
+          };
+        });
+
+        const activeRows = rows.filter((r) => r.w > 0).sort((a, b) => a.ratio - b.ratio);
+        const eqWeight = activeRows.reduce((s, r) => s + r.w, 0);
+        const cashWeight = meta.cashWeight;
+        const eqTargetAmt = activeRows.reduce((s, r) => s + r.targetAmt, 0);
+        const eqActualCost = activeRows.reduce((s, r) => s + r.actualCost, 0);
+        const cashAmt = capital * cashWeight;
+        const cashNetDiv = cashAmt * CASH_YIELD;
+        const eqNetDiv = activeRows.reduce((s, r) => s + r.targetNetDiv, 0);
+        const totalNetDiv = eqNetDiv + cashNetDiv;
+        const eqNetYield = eqTargetAmt > 0 ? eqNetDiv / eqTargetAmt : 0;
+        const portNetYield = totalNetDiv / capital;
+        const totalLookStrictNc = activeRows.reduce((s, r) => s + r.lookStrictNc, 0);
+        const totalLookIfrsNc = activeRows.reduce((s, r) => s + r.lookIfrsNc, 0);
+        const wtdMcapNc = totalLookStrictNc > 0 ? eqTargetAmt / totalLookStrictNc : 0;
+        const costCovMult = eqTargetAmt > 0 ? totalLookStrictNc / eqTargetAmt : 0;
+        const spreadBps = (portNetYield - US10Y) * 10000;
+        return {
+          meta, activeRows, eqWeight, cashWeight, eqTargetAmt, eqActualCost, cashAmt,
+          cashNetDiv, eqNetDiv, totalNetDiv, eqNetYield, portNetYield,
+          totalLookStrictNc, totalLookIfrsNc, wtdMcapNc, costCovMult, spreadBps
+        };
+      }
+
+      function renderPortfolio() {
+        const dot = document.getElementById("status-dot");
+        const st = document.getElementById("status-text");
+        dot.className = `dot ${LiveMarket.state.liveOk ? "ok" : ""}`;
+        st.textContent = LiveMarket.state.liveOk
+          ? `港股破淨現金籃子即時股價・穿透市值已更新 (${LiveMarket.state.updatedAtHkt})`
+          : `基準快照模式 (${LiveMarket.state.updatedAtHkt || "離線備援"})`;
+
+        const p = computePortfolio();
+        const callout = document.getElementById("mode-callout");
+        callout.className = `callout-box ${p.meta.cls}`;
+        callout.innerHTML = `<strong>${p.meta.title}：</strong>${p.meta.note}`;
+
+        document.getElementById("port-kpis").innerHTML = `
+          <div class="kpi-box">
+            <div class="kpi-title">股票資金 → 穿透享有嚴格淨現金</div>
+            <div class="kpi-num up">HK$${Math.round(p.totalLookStrictNc).toLocaleString()}</div>
+            <div class="kpi-foot">僅投入股票 HK$${Math.round(p.eqTargetAmt).toLocaleString()}（相當於成本之 <strong>${p.costCovMult.toFixed(2)}×</strong>）</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-title">加權即時「市值 / 嚴格淨現金」</div>
+            <div class="kpi-num up">${p.wtdMcapNc.toFixed(2)}×</div>
+            <div class="kpi-foot">扣全部租賃 IFRS 穿透淨現金 HK$${Math.round(p.totalLookIfrsNc).toLocaleString()}</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-title">股票稅後淨息率 (${divMode === "reg" ? "常規普通息" : "TTM含特別息"})</div>
+            <div class="kpi-num up">${(p.eqNetYield * 100).toFixed(2)}%</div>
+            <div class="kpi-foot">股票 ${(p.eqWeight * 100).toFixed(0)}% ＋ 現金短債 ${(p.cashWeight * 100).toFixed(0)}%</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-title">全組合淨息率 / 年收總淨息</div>
+            <div class="kpi-num ${p.portNetYield > US10Y ? 'up' : ''}">${(p.portNetYield * 100).toFixed(2)}%</div>
+            <div class="kpi-foot">HK$${Math.round(p.totalNetDiv).toLocaleString()}/年 (較美債 ${p.spreadBps >= 0 ? '+' : ''}${Math.round(p.spreadBps)}bps)</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-title">淨現金＋現金儲備總安全墊</div>
+            <div class="kpi-num up">HK$${Math.round(p.totalLookStrictNc + p.cashAmt).toLocaleString()}</div>
+            <div class="kpi-foot">佔投入本金 <strong>${(((p.totalLookStrictNc + p.cashAmt) / capital) * 100).toFixed(1)}%</strong>（核心業務免費贈送）</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-title">按每手實買股票 / 止盈警戒股</div>
+            <div class="kpi-num">HK$${Math.round(p.eqActualCost).toLocaleString()}</div>
+            <div class="kpi-foot">升破 ≥1.25× 標的：<strong>${p.activeRows.filter((r) => r.ratio >= 1.25).length} / ${p.activeRows.length} 隻</strong></div>
+          </div>
+        `;
+
+        document.getElementById("port-table").innerHTML = `
+          <thead>
+            <tr>
+              <th>代碼 / 簡稱</th>
+              <th>分級 / 派息月</th>
+              <th>每手</th>
+              <th>權重</th>
+              <th>目標金額(HKD)</th>
+              <th>即時股價</th>
+              <th>即時市值(億)</th>
+              <th>嚴格淨現金(億)</th>
+              <th>市值/嚴格淨現金</th>
+              <th>市值/IFRS淨現金</th>
+              <th>穿透嚴格淨現金(HKD)</th>
+              <th>整手實買</th>
+              <th>${divMode === "reg" ? "常規淨息" : "TTM淨息"}</th>
+              <th>年收淨息(HKD)</th>
+              <th>實時操作訊號</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${p.activeRows.map((r) => {
+              const cls = r.chg > 0 ? "up" : r.chg < 0 ? "down" : "flat";
+              return `<tr>
+                <td><strong>${r.code}</strong> ${r.name}<br><span style="font-size:11px;color:var(--text-muted);">${r.sector}</span></td>
+                <td class="text-left"><span class="pill ${r.tier.startsWith('A') ? 'teal' : ''}">${r.tier}</span><br><span style="font-size:11px;color:var(--text-muted);">${r.divMonths}</span></td>
+                <td>${r.boardLot.toLocaleString()}</td>
+                <td><strong>${(r.w * 100).toFixed(1)}%</strong></td>
+                <td>HK$${Math.round(r.targetAmt).toLocaleString()}</td>
+                <td><strong>HK$${r.price.toFixed(r.price < 1 ? 3 : 2)}</strong><br><span class="${cls}" style="font-size:11px;">${r.chg >= 0 ? "+" : ""}${r.chg.toFixed(2)}%</span></td>
+                <td>${r.mcapYi.toFixed(2)}</td>
+                <td>${r.strictNcYi.toFixed(2)}</td>
+                <td class="${r.ratio <= 1 ? 'up' : 'down'}"><strong>${r.ratio.toFixed(3)}×</strong></td>
+                <td>${r.ifrsRatio.toFixed(3)}×</td>
+                <td class="up"><strong>HK$${Math.round(r.lookStrictNc).toLocaleString()}</strong></td>
+                <td>${r.shares.toLocaleString()}股<br><span style="font-size:11px;color:var(--text-muted);">${r.lots}手</span></td>
+                <td class="${r.netY > 0 ? 'up' : 'down'}"><strong>${(r.netY * 100).toFixed(2)}%</strong></td>
+                <td><strong>HK$${Math.round(r.targetNetDiv).toLocaleString()}</strong></td>
+                <td><span class="pill ${r.sig.cls}">${r.sig.txt}</span></td>
+              </tr>`;
+            }).join("")}
+            ${p.cashWeight > 0 ? `
+            <tr style="background:var(--surface-alt);">
+              <td><strong>CASH</strong> 美元短債／港元定存</td>
+              <td class="text-left"><span class="pill">紀律流動儲備</span></td>
+              <td>—</td>
+              <td><strong>${(p.cashWeight * 100).toFixed(1)}%</strong></td>
+              <td>HK$${Math.round(p.cashAmt).toLocaleString()}</td>
+              <td>HK$1.00</td>
+              <td>—</td>
+              <td>—</td>
+              <td>1.000×</td>
+              <td>1.000×</td>
+              <td><strong>HK$${Math.round(p.cashAmt).toLocaleString()}</strong></td>
+              <td>—</td>
+              <td><strong>4.30%</strong></td>
+              <td><strong>HK$${Math.round(p.cashNetDiv).toLocaleString()}</strong></td>
+              <td><span class="pill">現金彈藥</span></td>
+            </tr>` : ""}
+            <tr style="background:#e6f4f1;font-weight:700;">
+              <td>合計 (${p.activeRows.length} 股${p.cashWeight > 0 ? "+現金" : ""})</td>
+              <td class="text-left">與模型一徹底分拆 · 零非破淨股</td>
+              <td>—</td>
+              <td>100.0%</td>
+              <td>HK$${Math.round(capital).toLocaleString()}</td>
+              <td>—</td>
+              <td>—</td>
+              <td>—</td>
+              <td class="up">${p.wtdMcapNc.toFixed(2)}× (股票)</td>
+              <td>—</td>
+              <td class="up">HK$${Math.round(p.totalLookStrictNc + p.cashAmt).toLocaleString()}</td>
+              <td>HK$${Math.round(p.eqActualCost).toLocaleString()}</td>
+              <td class="up">${(p.portNetYield * 100).toFixed(2)}%</td>
+              <td class="up">HK$${Math.round(p.totalNetDiv).toLocaleString()}</td>
+              <td>+${Math.round(p.spreadBps)}bps vs 美債</td>
+            </tr>
+          </tbody>
+        `;
+
+        document.getElementById("port-cards").innerHTML = p.activeRows.map((r) => `
+          <div class="m-card">
+            <div class="m-card-top">
+              <div><strong>${r.code} ${r.name}</strong> <span class="pill ${r.sig.cls}">${r.sig.txt}</span></div>
+              <div><strong>HK$${r.price.toFixed(r.price < 1 ? 3 : 2)}</strong></div>
+            </div>
+            <div class="m-card-grid">
+              <div>配置/金額：<strong>${(r.w * 100).toFixed(1)}% / $${Math.round(r.targetAmt).toLocaleString()}</strong></div>
+              <div>穿透淨現金：<strong class="up">$${Math.round(r.lookStrictNc).toLocaleString()} (${r.ratio.toFixed(2)}×)</strong></div>
+              <div>實買手數：<strong>${r.shares.toLocaleString()}股 (${r.lots}手)</strong></div>
+              <div>${divMode === "reg" ? "常規淨息" : "TTM淨息"}：<strong class="${r.netY > 0 ? 'up' : 'down'}">${(r.netY * 100).toFixed(2)}%</strong></div>
+            </div>
+            <div style="font-size:11.5px;color:var(--text-sec);margin-top:6px;">${r.qualityNote}</div>
+          </div>
+        `).join("");
+      }
+
+      function renderStaticAndAudit() {
+        const rules = [
+          ["深度破淨買入線", "即時市值 / 嚴格淨現金 ≤ 0.85×（遞補池 ≤ 1.00×）", "僅於企業具備實打實帳上淨現金且核心業務未失血失速時納入"],
+          ["估值修復止盈線", "實時市值 / 嚴格淨現金升破 ≥ 1.25×", "分批獲利了結，將資金轉入現金短債或遞補至下一隻 ≤ 0.85× 破淨股"],
+          ["特別息幻覺過濾", "區分「常規普通息」與「一次性/異常特別息」", "嚴格識別如 00909 (0% 常規息) 與 02877 (特別息/超派)，不把特別息當永續息率"],
+          ["IFRS 租賃交叉檢驗", "同時要求 市值 / IFRS 保守淨現金 ≤ 1.05×", "防範僅靠高額租賃負債差額達標之企業（如 00321 IFRS 跳升至 1.44×）"],
+          ["母子併表防呆機制", "穿透剔除少數股東持股淨現金貢獻", "永久排除如 01666 (靠併表 38.05% 持股之 03613 製造破淨現金幻象)"]
+        ];
+        document.getElementById("rules-table").innerHTML = `
+          <thead><tr><th class="text-left">紀律項目</th><th class="text-left">觸發條件</th><th class="text-left">執行動作</th></tr></thead>
+          <tbody>${rules.map((r) => `<tr><td class="text-left"><strong>${r[0]}</strong></td><td class="text-left">${r[1]}</td><td class="text-left">${r[2]}</td></tr>`).join("")}</tbody>
+        `;
+
+        const funnel = [
+          ["港交所主板普通股基準", "2,453", "100.0%", "全主板普通股（排除 GEM 及 8xxxx 人民幣重複櫃台）"],
+          ["成功配對行情並排除金融/REIT", "2,283", "93.1%", "剔除銀行、保險、券商與房地產信託基金（資產負債表不可比）"],
+          ["成功解析最新 IFRS 資產負債表", "2,282", "99.96%", "逐份中報/年報抽取現金、定存、結構性存款及有息債項"],
+          ["候選池（市值 / 嚴格淨現金 ≤ 1.50×）", "344", "15.1%", "具明確淨現金安全邊際初篩池"],
+          ["破淨現金池（市值 / 嚴格淨現金 ≤ 1.00×）", "209", "9.16%", "股票市值跌破帳面嚴格淨現金（負 EV）"],
+          ["A 級深度折讓核心池（≤0.85× 無紅線）", "9", "0.39%", "本模型核心籃子來源：03983/06626/00710/02877/00032/02348/00113/00420/(00909)"],
+          ["B 級貼近淨現金優質池（≤1.25× 等）", "7", "0.31%", "含 01896 貓眼娛樂 (≤1.0× 第一遞補)、00321 德永佳等"]
+        ];
+        document.getElementById("funnel-table").innerHTML = `
+          <thead><tr><th class="text-left">篩選層級</th><th>家數</th><th>佔比</th><th class="text-left">篩選口徑與說明</th></tr></thead>
+          <tbody>${funnel.map((r) => `<tr><td class="text-left"><strong>${r[0]}</strong></td><td><strong>${r[1]}</strong></td><td>${r[2]}</td><td class="text-left">${r[3]}</td></tr>`).join("")}</tbody>
+        `;
+
+        document.getElementById("audit-table").innerHTML = `
+          <thead>
+            <tr>
+              <th>代碼 / 名稱</th>
+              <th>追蹤表口徑DPS</th>
+              <th>常規普通DPS</th>
+              <th>1H26 CFO (億HKD)</th>
+              <th>1H26 FCF (億HKD)</th>
+              <th>派息質量等級</th>
+              <th class="text-left">驗收審計詳情與操作建議</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${NET_CASH_UNIVERSE.map((s) => {
+              const q = LiveMarket.getStock(s.spec);
+              const px = q ? q.price : s.snapPrice;
+              const ttmY = ((s.ttmDps / px) * (1 - s.wht) * 100).toFixed(2);
+              const regY = ((s.regDps / px) * (1 - s.wht) * 100).toFixed(2);
+              const gradeCls = s.regDps === 0 ? "danger" : s.ttmDps > s.regDps * 1.2 ? "amber" : "teal";
+              const gradeTxt = s.regDps === 0 ? "零普通息 (僅特別息)" : s.ttmDps > s.regDps * 1.2 ? "含高派/特別息" : "常規派息為主";
+              return `<tr>
+                <td><strong>${s.code}</strong> ${s.name}</td>
+                <td>HK$${s.ttmDps.toFixed(4)} (${ttmY}%)</td>
+                <td class="${s.regDps > 0 ? 'up' : 'down'}"><strong>HK$${s.regDps.toFixed(4)} (${regY}%)</strong></td>
+                <td class="${s.cfoYi > 0 ? 'up' : 'down'}">${s.cfoYi.toFixed(2)}</td>
+                <td class="${s.fcfYi > 0 ? 'up' : 'down'}">${s.fcfYi.toFixed(2)}</td>
+                <td><span class="pill ${gradeCls}">${gradeTxt}</span></td>
+                <td class="text-left" style="font-size:12px;">${s.qualityNote}</td>
+              </tr>`;
+            }).join("")}
+          </tbody>
+        `;
+
+        document.getElementById("btier-table").innerHTML = `
+          <thead>
+            <tr>
+              <th>代碼 / 名稱</th>
+              <th>即時股價</th>
+              <th>即日升跌</th>
+              <th>即時市值(億HKD)</th>
+              <th>嚴格淨現金(億)</th>
+              <th>市值/嚴格淨現金</th>
+              <th>市值/IFRS淨現金</th>
+              <th>實時淨息率</th>
+              <th class="text-left">備選與分拆定位說明</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${B_WATCH.map((b) => {
+              const q = LiveMarket.getStock(b.spec);
+              const px = q ? q.price : b.snapPrice;
+              const chg = q ? q.changePct : 0;
+              const cls = chg > 0 ? "up" : chg < 0 ? "down" : "flat";
+              const mcapYi = q ? (q.ahActualHkdYi || q.totalHkdYi || px * 10) : null;
+              const rStrict = mcapYi ? (mcapYi / b.strictNcYi).toFixed(3) + "×" : "—";
+              const rIfrs = mcapYi ? (mcapYi / b.ifrsNcYi).toFixed(3) + "×" : "—";
+              const ny = ((b.dps / px) * (1 - b.wht) * 100).toFixed(2) + "%";
+              return `<tr>
+                <td><strong>${b.code}</strong> ${b.name}</td>
+                <td>HK$${px.toFixed(px < 1 ? 3 : 2)}</td>
+                <td class="${cls}">${chg >= 0 ? "+" : ""}${chg.toFixed(2)}%</td>
+                <td>${mcapYi ? mcapYi.toFixed(2) : "—"}</td>
+                <td>${b.strictNcYi.toFixed(2)}</td>
+                <td class="${mcapYi && mcapYi / b.strictNcYi <= 1 ? 'up' : ''}"><strong>${rStrict}</strong></td>
+                <td>${rIfrs}</td>
+                <td>${ny}</td>
+                <td class="text-left" style="font-size:12px;">${b.note}</td>
+              </tr>`;
+            }).join("")}
+          </tbody>
+        `;
+
+        document.getElementById("traps-table").innerHTML = `
+          <thead><tr><th>代碼 / 公司</th><th>即時股價 / 市值</th><th>陷阱類別</th><th class="text-left">法證拆解實情</th><th>處置</th></tr></thead>
+          <tbody>
+            ${TRAPS.map((t) => {
+              const q = LiveMarket.getStock(t.spec);
+              const pxStr = q ? `HK$${q.price.toFixed(2)} (${q.mktCapDisplay})` : "—";
+              return `<tr>
+                <td><strong>${t.code}</strong> ${t.name}</td>
+                <td style="font-size:12px;">${pxStr}</td>
+                <td><span class="pill danger">${t.trapType}</span></td>
+                <td class="text-left" style="font-size:12px;">${t.detail}</td>
+                <td><strong>${t.verdict}</strong></td>
+              </tr>`;
+            }).join("")}
+          </tbody>
+        `;
+      }
+
+      document.getElementById("mode-bar").addEventListener("click", (e) => {
+        const btn = e.target.closest(".mode-btn");
+        if (!btn) return;
+        document.querySelectorAll("#mode-bar .mode-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeMode = btn.dataset.mode;
+        renderPortfolio();
+      });
+
+      document.getElementById("div-bar").addEventListener("click", (e) => {
+        const btn = e.target.closest(".mode-btn");
+        if (!btn) return;
+        document.querySelectorAll("#div-bar .mode-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        divMode = btn.dataset.div;
+        renderPortfolio();
+      });
+
+      document.getElementById("cap-input").addEventListener("input", (e) => {
+        const v = Number(e.target.value);
+        if (Number.isFinite(v) && v > 0) {
+          capital = v;
+          renderPortfolio();
+        }
+      });
+
+      document.querySelectorAll("[data-cap]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          capital = Number(btn.dataset.cap);
+          document.getElementById("cap-input").value = capital;
+          renderPortfolio();
+        });
+      });
+
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach((x) => x.classList.remove("active"));
+          btn.classList.add("active");
+          ["portfolio", "funnel", "divaudit", "traps"].forEach((t) => {
+            document.getElementById(`panel-${t}`).hidden = t !== btn.dataset.tab;
+          });
+        });
+      });
+
+      async function refreshAll() {
+        const syms = [];
+        NET_CASH_UNIVERSE.forEach((x) => { if (x.spec.qt) syms.push(x.spec.qt); });
+        B_WATCH.forEach((x) => {
+          if (x.spec.qt) syms.push(x.spec.qt);
+          if (x.spec.aShare) syms.push(x.spec.aShare);
+        });
+        TRAPS.forEach((x) => {
+          if (x.spec.qt) syms.push(x.spec.qt);
+          if (x.spec.aShare) syms.push(x.spec.aShare);
+        });
+        await LiveMarket.refresh(syms, "../data/market-snapshot.json");
+        renderPortfolio();
+        renderStaticAndAudit();
+      }
+
+      document.getElementById("btn-refresh").addEventListener("click", refreshAll);
+      refreshAll();
+      setInterval(() => {
+        if (document.visibilityState === "visible") refreshAll();
+      }, 90000);
+    })();
+  </script>
+</body>
+</html>
