@@ -1,5 +1,5 @@
 {
-  "updatedAtHkt": "2026-12-10 12:34:53 HKT",
+  "updatedAtHkt": "2026-12-10 14:37:50 HKT",
   "fx": {
     "USD_HKD": 7.8284,
     "USD_CNY": 6.6856,
@@ -10,45 +10,45 @@
   },
   "commodities": {
     "hf_OIL": {
-      "price": 89.91,
+      "price": 90.0,
       "prevClose": 89.7,
-      "changePct": 0.23,
-      "time": "2026-12-10 12:33:54",
+      "changePct": 0.33,
+      "time": "2026-12-10 14:37:02",
       "name": "布伦特原油"
     },
     "hf_CL": {
-      "price": 82.04,
+      "price": 82.12,
       "prevClose": 82.01,
-      "changePct": 0.04,
-      "time": "2026-12-10 12:34:01",
+      "changePct": 0.13,
+      "time": "2026-12-10 14:36:56",
       "name": "纽约原油"
     },
     "hf_NG": {
-      "price": 3.68,
+      "price": 3.64,
       "prevClose": 3.65,
-      "changePct": 0.82,
-      "time": "2026-12-10 12:33:26",
+      "changePct": -0.27,
+      "time": "2026-12-10 14:37:09",
       "name": "美国天然气"
     },
     "hf_GC": {
-      "price": 3806.78,
+      "price": 3795.39,
       "prevClose": 3801.8,
-      "changePct": 0.13,
-      "time": "2026-12-10 12:34:08",
+      "changePct": -0.17,
+      "time": "2026-12-10 14:37:02",
       "name": "纽约黄金"
     },
     "hf_SI": {
-      "price": 45.68,
+      "price": 45.43,
       "prevClose": 45.89,
-      "changePct": -0.46,
-      "time": "2026-12-10 12:34:08",
+      "changePct": -1.0,
+      "time": "2026-12-10 14:37:00",
       "name": "纽约白银"
     },
     "hf_HG": {
-      "price": 562.68,
+      "price": 562.55,
       "prevClose": 565.75,
-      "changePct": -0.54,
-      "time": "2026-12-10 12:33:18",
+      "changePct": -0.57,
+      "time": "2026-12-10 14:37:09",
       "name": "美铜"
     }
   },
@@ -56,68 +56,68 @@
     "hk00883": {
       "name": "中国海洋石油",
       "code": "00883",
-      "price": 21.4,
+      "price": 21.52,
       "prevClose": 21.52,
-      "changePct": -0.56,
-      "floatMktCapYi": 9531.5502,
-      "totalMktCapYi": 10171.4102,
+      "changePct": 0.0,
+      "floatMktCapYi": 9584.9981,
+      "totalMktCapYi": 10228.4461,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:44"
     },
     "sh600938": {
       "name": "中国海油",
       "code": "600938",
-      "price": 29.9,
+      "price": 29.94,
       "prevClose": 30.4,
-      "changePct": -1.64,
-      "floatMktCapYi": 894.01,
-      "totalMktCapYi": 14211.46,
+      "changePct": -1.51,
+      "floatMktCapYi": 895.21,
+      "totalMktCapYi": 14230.47,
       "currency": "CNY",
-      "time": "20261210120546"
+      "time": "20261210143743"
     },
     "hk00857": {
       "name": "中国石油股份",
       "code": "00857",
-      "price": 9.315,
+      "price": 9.355,
       "prevClose": 9.615,
-      "changePct": -3.12,
-      "floatMktCapYi": 1965.3625,
-      "totalMktCapYi": 17048.4041,
+      "changePct": -2.7,
+      "floatMktCapYi": 1973.8021,
+      "totalMktCapYi": 17121.6125,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:24"
     },
     "sh601857": {
       "name": "中国石油",
       "code": "601857",
-      "price": 12.24,
+      "price": 12.21,
       "prevClose": 12.82,
-      "changePct": -4.52,
-      "floatMktCapYi": 19819.26,
-      "totalMktCapYi": 22401.77,
+      "changePct": -4.76,
+      "floatMktCapYi": 19770.69,
+      "totalMktCapYi": 22346.86,
       "currency": "CNY",
-      "time": "20261210120542"
+      "time": "20261210143745"
     },
     "hk00386": {
       "name": "中国石油化工股份",
       "code": "00386",
-      "price": 4.405,
+      "price": 4.41,
       "prevClose": 4.51,
-      "changePct": -2.33,
-      "floatMktCapYi": 1042.92,
-      "totalMktCapYi": 5317.4728,
+      "changePct": -2.22,
+      "floatMktCapYi": 1044.1038,
+      "totalMktCapYi": 5323.5085,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:36"
     },
     "sh600028": {
       "name": "中国石化",
       "code": "600028",
-      "price": 5.59,
+      "price": 5.6,
       "prevClose": 5.86,
-      "changePct": -4.61,
-      "floatMktCapYi": 5290.84,
-      "totalMktCapYi": 6747.94,
+      "changePct": -4.44,
+      "floatMktCapYi": 5300.3,
+      "totalMktCapYi": 6760.01,
       "currency": "CNY",
-      "time": "20261210120533"
+      "time": "20261210143745"
     },
     "usXOM": {
       "name": "埃克森美孚",
@@ -177,112 +177,112 @@
     "hk01088": {
       "name": "中国神华",
       "code": "01088",
-      "price": 38.44,
+      "price": 38.72,
       "prevClose": 39.12,
-      "changePct": -1.74,
-      "floatMktCapYi": 1366.3429,
-      "totalMktCapYi": 8405.4573,
+      "changePct": -1.02,
+      "floatMktCapYi": 1376.2954,
+      "totalMktCapYi": 8466.6834,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:19"
     },
     "sh601088": {
       "name": "中国神华",
       "code": "601088",
-      "price": 48.91,
+      "price": 49.4,
       "prevClose": 49.89,
-      "changePct": -1.96,
-      "floatMktCapYi": 8289.61,
-      "totalMktCapYi": 10694.87,
+      "changePct": -0.98,
+      "floatMktCapYi": 8372.66,
+      "totalMktCapYi": 10802.02,
       "currency": "CNY",
-      "time": "20261210120547"
+      "time": "20261210143744"
     },
     "hk01171": {
       "name": "兖矿能源",
       "code": "01171",
-      "price": 11.33,
+      "price": 11.4,
       "prevClose": 11.31,
-      "changePct": 0.18,
-      "floatMktCapYi": 461.7542,
-      "totalMktCapYi": 1137.1753,
+      "changePct": 0.8,
+      "floatMktCapYi": 464.607,
+      "totalMktCapYi": 1144.2011,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:35"
     },
     "sh600188": {
       "name": "兖矿能源",
       "code": "600188",
-      "price": 16.92,
+      "price": 17.01,
       "prevClose": 16.8,
-      "changePct": 0.71,
-      "floatMktCapYi": 1008.66,
-      "totalMktCapYi": 1698.24,
+      "changePct": 1.25,
+      "floatMktCapYi": 1014.03,
+      "totalMktCapYi": 1707.27,
       "currency": "CNY",
-      "time": "20261210120549"
+      "time": "20261210143746"
     },
     "hk01898": {
       "name": "中煤能源",
       "code": "01898",
-      "price": 9.815,
+      "price": 10.0,
       "prevClose": 9.765,
-      "changePct": 0.51,
-      "floatMktCapYi": 403.069,
-      "totalMktCapYi": 1301.3378,
+      "changePct": 2.41,
+      "floatMktCapYi": 410.6663,
+      "totalMktCapYi": 1325.8663,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:39"
     },
     "sh601898": {
       "name": "中煤能源",
       "code": "601898",
-      "price": 13.43,
+      "price": 13.55,
       "prevClose": 13.35,
-      "changePct": 0.6,
-      "floatMktCapYi": 1229.11,
-      "totalMktCapYi": 1780.64,
+      "changePct": 1.5,
+      "floatMktCapYi": 1240.1,
+      "totalMktCapYi": 1796.55,
       "currency": "CNY",
-      "time": "20261210120548"
+      "time": "20261210143745"
     },
     "hk01919": {
       "name": "中远海控",
       "code": "01919",
-      "price": 17.17,
+      "price": 17.32,
       "prevClose": 17.69,
-      "changePct": -2.94,
-      "floatMktCapYi": 465.5793,
-      "totalMktCapYi": 2612.9863,
+      "changePct": -2.09,
+      "floatMktCapYi": 469.6467,
+      "totalMktCapYi": 2635.8138,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:10"
     },
     "sh601919": {
       "name": "中远海控",
       "code": "601919",
-      "price": 17.48,
+      "price": 17.55,
       "prevClose": 17.82,
-      "changePct": -1.91,
-      "floatMktCapYi": 2186.18,
-      "totalMktCapYi": 2660.16,
+      "changePct": -1.52,
+      "floatMktCapYi": 2194.93,
+      "totalMktCapYi": 2670.82,
       "currency": "CNY",
-      "time": "20261210120551"
+      "time": "20261210143745"
     },
     "hk00316": {
       "name": "东方海外国际",
       "code": "00316",
-      "price": 151.5,
+      "price": 151.0,
       "prevClose": 155.8,
-      "changePct": -2.76,
-      "floatMktCapYi": 1000.4655,
-      "totalMktCapYi": 1000.4655,
+      "changePct": -3.08,
+      "floatMktCapYi": 997.1637,
+      "totalMktCapYi": 997.1637,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:21:31"
     },
     "hk01308": {
       "name": "海丰国际",
       "code": "01308",
-      "price": 41.66,
+      "price": 41.7,
       "prevClose": 43.88,
-      "changePct": -5.06,
-      "floatMktCapYi": 1129.6227,
-      "totalMktCapYi": 1129.6227,
+      "changePct": -4.97,
+      "floatMktCapYi": 1130.7073,
+      "totalMktCapYi": 1130.7073,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:40"
     },
     "usZIM": {
       "name": "以星航运",
@@ -298,189 +298,189 @@
     "hk01138": {
       "name": "中远海能",
       "code": "01138",
-      "price": 14.96,
+      "price": 14.92,
       "prevClose": 15.63,
-      "changePct": -4.29,
-      "floatMktCapYi": 193.8816,
-      "totalMktCapYi": 818.4992,
+      "changePct": -4.54,
+      "floatMktCapYi": 193.3632,
+      "totalMktCapYi": 816.3107,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:19"
     },
     "sh600026": {
       "name": "中远海能",
       "code": "600026",
-      "price": 16.96,
+      "price": 16.97,
       "prevClose": 17.35,
-      "changePct": -2.25,
-      "floatMktCapYi": 649.23,
-      "totalMktCapYi": 927.92,
+      "changePct": -2.19,
+      "floatMktCapYi": 649.62,
+      "totalMktCapYi": 928.47,
       "currency": "CNY",
-      "time": "20261210120533"
+      "time": "20261210143745"
     },
     "hk02899": {
       "name": "紫金矿业",
       "code": "02899",
-      "price": 25.66,
+      "price": 25.64,
       "prevClose": 25.36,
-      "changePct": 1.18,
-      "floatMktCapYi": 1536.7787,
-      "totalMktCapYi": 6823.1988,
+      "changePct": 1.1,
+      "floatMktCapYi": 1535.5809,
+      "totalMktCapYi": 6817.8807,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:44"
     },
     "sh601899": {
       "name": "紫金矿业",
       "code": "601899",
-      "price": 25.42,
+      "price": 25.16,
       "prevClose": 24.8,
-      "changePct": 2.5,
-      "floatMktCapYi": 5236.98,
-      "totalMktCapYi": 6759.38,
+      "changePct": 1.45,
+      "floatMktCapYi": 5183.41,
+      "totalMktCapYi": 6690.24,
       "currency": "CNY",
-      "time": "20261210120547"
+      "time": "20261210143744"
     },
     "hk02259": {
       "name": "紫金黄金国际",
       "code": "02259",
-      "price": 119.9,
+      "price": 120.2,
       "prevClose": 118.1,
-      "changePct": 1.52,
-      "floatMktCapYi": 3213.2676,
-      "totalMktCapYi": 3213.2676,
+      "changePct": 1.78,
+      "floatMktCapYi": 3221.3075,
+      "totalMktCapYi": 3221.3075,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:39"
     },
     "hk01787": {
       "name": "山东黄金",
       "code": "01787",
-      "price": 17.35,
+      "price": 17.28,
       "prevClose": 17.22,
-      "changePct": 0.75,
-      "floatMktCapYi": 172.7169,
-      "totalMktCapYi": 799.8228,
+      "changePct": 0.35,
+      "floatMktCapYi": 172.02,
+      "totalMktCapYi": 796.5958,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:39"
     },
     "sh600547": {
       "name": "山东黄金",
       "code": "600547",
-      "price": 25.58,
+      "price": 25.3,
       "prevClose": 25.0,
-      "changePct": 2.32,
-      "floatMktCapYi": 924.57,
-      "totalMktCapYi": 1179.22,
+      "changePct": 1.2,
+      "floatMktCapYi": 914.45,
+      "totalMktCapYi": 1166.31,
       "currency": "CNY",
-      "time": "20261210120553"
+      "time": "20261210143744"
     },
     "hk01818": {
       "name": "招金矿业",
       "code": "01818",
-      "price": 16.59,
+      "price": 16.36,
       "prevClose": 16.7,
-      "changePct": -0.66,
-      "floatMktCapYi": 478.0501,
-      "totalMktCapYi": 587.683,
+      "changePct": -2.04,
+      "floatMktCapYi": 471.4225,
+      "totalMktCapYi": 579.5355,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:12"
     },
     "hk02099": {
       "name": "中国黄金国际",
       "code": "02099",
-      "price": 150.3,
+      "price": 151.2,
       "prevClose": 150.6,
-      "changePct": -0.2,
-      "floatMktCapYi": 595.8099,
-      "totalMktCapYi": 595.8099,
+      "changePct": 0.4,
+      "floatMktCapYi": 599.3776,
+      "totalMktCapYi": 599.3776,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:43"
     },
     "hk06693": {
       "name": "赤峰黄金",
       "code": "06693",
-      "price": 35.18,
+      "price": 35.26,
       "prevClose": 34.44,
-      "changePct": 2.15,
-      "floatMktCapYi": 192.5762,
-      "totalMktCapYi": 777.9402,
+      "changePct": 2.38,
+      "floatMktCapYi": 193.0141,
+      "totalMktCapYi": 779.7093,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:44"
     },
     "sh600988": {
       "name": "赤峰黄金",
       "code": "600988",
-      "price": 41.63,
+      "price": 41.24,
       "prevClose": 40.2,
-      "changePct": 3.56,
-      "floatMktCapYi": 692.69,
-      "totalMktCapYi": 920.57,
+      "changePct": 2.59,
+      "floatMktCapYi": 686.2,
+      "totalMktCapYi": 911.95,
       "currency": "CNY",
-      "time": "20261210120557"
+      "time": "20261210143745"
     },
     "hk03939": {
       "name": "万国黄金集团",
       "code": "03939",
-      "price": 12.87,
+      "price": 12.98,
       "prevClose": 12.67,
-      "changePct": 1.58,
-      "floatMktCapYi": 570.5542,
-      "totalMktCapYi": 570.5542,
+      "changePct": 2.45,
+      "floatMktCapYi": 575.4307,
+      "totalMktCapYi": 575.4307,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:44"
     },
     "hk03330": {
       "name": "灵宝黄金",
       "code": "03330",
-      "price": 15.59,
+      "price": 15.64,
       "prevClose": 15.44,
-      "changePct": 0.97,
-      "floatMktCapYi": 186.3791,
-      "totalMktCapYi": 214.6589,
+      "changePct": 1.3,
+      "floatMktCapYi": 186.9768,
+      "totalMktCapYi": 215.3473,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:40"
     },
     "hk00340": {
       "name": "潼关黄金",
       "code": "00340",
-      "price": 2.505,
+      "price": 2.57,
       "prevClose": 2.5,
-      "changePct": 0.2,
-      "floatMktCapYi": 132.8299,
-      "totalMktCapYi": 132.8299,
+      "changePct": 2.8,
+      "floatMktCapYi": 136.2766,
+      "totalMktCapYi": 136.2766,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:39"
     },
     "hk03788": {
       "name": "罕王黄金",
       "code": "03788",
-      "price": 2.515,
+      "price": 2.52,
       "prevClose": 2.54,
-      "changePct": -0.98,
-      "floatMktCapYi": 61.4829,
-      "totalMktCapYi": 61.4829,
+      "changePct": -0.79,
+      "floatMktCapYi": 61.6051,
+      "totalMktCapYi": 61.6051,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:16:01"
     },
     "hk02489": {
       "name": "集海黄金",
       "code": "02489",
-      "price": 0.71,
+      "price": 0.685,
       "prevClose": 0.715,
-      "changePct": -0.7,
-      "floatMktCapYi": 17.0322,
-      "totalMktCapYi": 17.0322,
+      "changePct": -4.2,
+      "floatMktCapYi": 16.4324,
+      "totalMktCapYi": 16.4324,
       "currency": "HKD",
-      "time": "2026/12/10 11:48:40"
+      "time": "2026/12/10 14:02:36"
     },
     "hk01712": {
       "name": "龙资源",
       "code": "01712",
-      "price": 7.4,
+      "price": 7.375,
       "prevClose": 7.375,
-      "changePct": 0.34,
-      "floatMktCapYi": 14.039,
-      "totalMktCapYi": 14.039,
+      "changePct": 0.0,
+      "floatMktCapYi": 13.9916,
+      "totalMktCapYi": 13.9916,
       "currency": "HKD",
-      "time": "2026/12/10 11:51:10"
+      "time": "2026/12/10 14:17:23"
     },
     "usNEM": {
       "name": "纽曼矿业",
@@ -562,68 +562,68 @@
     "hk00941": {
       "name": "中国移动",
       "code": "00941",
-      "price": 77.4,
+      "price": 77.55,
       "prevClose": 77.65,
-      "changePct": -0.32,
-      "floatMktCapYi": 16103.0318,
-      "totalMktCapYi": 16801.7741,
+      "changePct": -0.13,
+      "floatMktCapYi": 16134.2392,
+      "totalMktCapYi": 16834.3357,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:31"
     },
     "sh600941": {
       "name": "中国移动",
       "code": "600941",
-      "price": 104.34,
+      "price": 104.67,
       "prevClose": 105.7,
-      "changePct": -1.29,
-      "floatMktCapYi": 941.95,
-      "totalMktCapYi": 22649.83,
+      "changePct": -0.97,
+      "floatMktCapYi": 944.93,
+      "totalMktCapYi": 22721.47,
       "currency": "CNY",
-      "time": "20261210120553"
+      "time": "20261210143744"
     },
     "hk00288": {
       "name": "万洲国际",
       "code": "00288",
-      "price": 6.675,
+      "price": 6.685,
       "prevClose": 6.75,
-      "changePct": -1.11,
-      "floatMktCapYi": 856.4172,
-      "totalMktCapYi": 856.4172,
+      "changePct": -0.96,
+      "floatMktCapYi": 857.7002,
+      "totalMktCapYi": 857.7002,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:44"
     },
     "hk03818": {
       "name": "中国动向",
       "code": "03818",
-      "price": 0.247,
+      "price": 0.249,
       "prevClose": 0.25,
-      "changePct": -1.2,
-      "floatMktCapYi": 13.9283,
-      "totalMktCapYi": 13.9283,
+      "changePct": -0.4,
+      "floatMktCapYi": 14.0411,
+      "totalMktCapYi": 14.0411,
       "currency": "HKD",
-      "time": "2026/12/10 11:58:24"
+      "time": "2026/12/10 13:50:52"
     },
     "hk00655": {
       "name": "香港华人有限公司",
       "code": "00655",
-      "price": 0.305,
+      "price": 0.295,
       "prevClose": 0.305,
-      "changePct": 0.0,
-      "floatMktCapYi": 6.0948,
-      "totalMktCapYi": 6.0948,
+      "changePct": -3.28,
+      "floatMktCapYi": 5.8949,
+      "totalMktCapYi": 5.8949,
       "currency": "HKD",
-      "time": "2026/12/10 09:20:38"
+      "time": "2026/12/10 13:22:27"
     },
     "hk00909": {
       "name": "明源云",
       "code": "00909",
-      "price": 0.725,
+      "price": 0.74,
       "prevClose": 0.755,
-      "changePct": -3.97,
-      "floatMktCapYi": 13.6476,
-      "totalMktCapYi": 13.6476,
+      "changePct": -1.99,
+      "floatMktCapYi": 13.93,
+      "totalMktCapYi": 13.93,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:25"
+      "time": "2026/12/10 14:22:08"
     },
     "hk06626": {
       "name": "越秀服务",
@@ -634,18 +634,18 @@
       "floatMktCapYi": 27.4905,
       "totalMktCapYi": 27.4905,
       "currency": "HKD",
-      "time": "2026/12/10 11:53:54"
+      "time": "2026/12/10 14:17:49"
     },
     "hk00710": {
       "name": "京东方精电",
       "code": "00710",
-      "price": 3.025,
+      "price": 3.005,
       "prevClose": 3.0,
-      "changePct": 0.83,
-      "floatMktCapYi": 23.9451,
-      "totalMktCapYi": 23.9451,
+      "changePct": 0.17,
+      "floatMktCapYi": 23.7868,
+      "totalMktCapYi": 23.7868,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:10"
     },
     "hk00420": {
       "name": "福田实业",
@@ -667,7 +667,7 @@
       "floatMktCapYi": 31.5198,
       "totalMktCapYi": 80.9055,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:18:59"
     },
     "hk00032": {
       "name": "港通控股",
@@ -678,29 +678,29 @@
       "floatMktCapYi": 23.3676,
       "totalMktCapYi": 23.3676,
       "currency": "HKD",
-      "time": "2026/12/10 11:33:50"
+      "time": "2026/12/10 13:02:36"
     },
     "hk02877": {
       "name": "神威药业",
       "code": "02877",
-      "price": 8.66,
+      "price": 8.73,
       "prevClose": 8.635,
-      "changePct": 0.29,
-      "floatMktCapYi": 71.6182,
-      "totalMktCapYi": 71.6182,
+      "changePct": 1.1,
+      "floatMktCapYi": 72.1971,
+      "totalMktCapYi": 72.1971,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:16:05"
     },
     "hk00113": {
       "name": "迪生创建",
       "code": "00113",
-      "price": 5.35,
+      "price": 5.37,
       "prevClose": 5.325,
-      "changePct": 0.47,
-      "floatMktCapYi": 20.6542,
-      "totalMktCapYi": 20.6542,
+      "changePct": 0.85,
+      "floatMktCapYi": 20.7314,
+      "totalMktCapYi": 20.7314,
       "currency": "HKD",
-      "time": "2026/12/10 11:50:19"
+      "time": "2026/12/10 14:05:09"
     },
     "hk02348": {
       "name": "东瑞制药",
@@ -711,51 +711,51 @@
       "floatMktCapYi": 12.1277,
       "totalMktCapYi": 12.1277,
       "currency": "HKD",
-      "time": "2026/12/10 11:43:33"
+      "time": "2026/12/10 14:11:15"
     },
     "hk01666": {
       "name": "同仁堂科技",
       "code": "01666",
-      "price": 2.845,
+      "price": 2.84,
       "prevClose": 2.82,
-      "changePct": 0.89,
-      "floatMktCapYi": 17.8866,
-      "totalMktCapYi": 36.4383,
+      "changePct": 0.71,
+      "floatMktCapYi": 17.8552,
+      "totalMktCapYi": 36.3743,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:19:15"
     },
     "hk01896": {
       "name": "猫眼娱乐",
       "code": "01896",
-      "price": 3.14,
+      "price": 3.175,
       "prevClose": 3.065,
-      "changePct": 2.45,
-      "floatMktCapYi": 36.8681,
-      "totalMktCapYi": 36.8681,
+      "changePct": 3.59,
+      "floatMktCapYi": 37.279,
+      "totalMktCapYi": 37.279,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:22"
     },
     "hk00321": {
       "name": "德永佳集团",
       "code": "00321",
-      "price": 0.685,
+      "price": 0.68,
       "prevClose": 0.685,
-      "changePct": 0.0,
-      "floatMktCapYi": 9.4646,
-      "totalMktCapYi": 9.4646,
+      "changePct": -0.73,
+      "floatMktCapYi": 9.3955,
+      "totalMktCapYi": 9.3955,
       "currency": "HKD",
-      "time": "2026/12/10 10:35:05"
+      "time": "2026/12/10 14:11:25"
     },
     "hk00811": {
       "name": "新华文轩",
       "code": "00811",
-      "price": 8.53,
+      "price": 8.54,
       "prevClose": 8.51,
-      "changePct": 0.24,
-      "floatMktCapYi": 37.6972,
-      "totalMktCapYi": 105.2466,
+      "changePct": 0.35,
+      "floatMktCapYi": 37.7414,
+      "totalMktCapYi": 105.37,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:08"
     },
     "sh601811": {
       "name": "新华文轩",
@@ -766,73 +766,73 @@
       "floatMktCapYi": 117.84,
       "totalMktCapYi": 183.6,
       "currency": "CNY",
-      "time": "20261210120538"
+      "time": "20261210143741"
     },
     "hk01114": {
       "name": "华晨中国",
       "code": "01114",
-      "price": 1.545,
+      "price": 1.55,
       "prevClose": 1.535,
-      "changePct": 0.65,
-      "floatMktCapYi": 77.9494,
-      "totalMktCapYi": 77.9494,
+      "changePct": 0.98,
+      "floatMktCapYi": 78.2017,
+      "totalMktCapYi": 78.2017,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:43"
     },
     "hk01205": {
       "name": "中信资源",
       "code": "01205",
-      "price": 0.465,
+      "price": 0.45,
       "prevClose": 0.455,
-      "changePct": 2.2,
-      "floatMktCapYi": 36.5384,
-      "totalMktCapYi": 36.5384,
+      "changePct": -1.1,
+      "floatMktCapYi": 35.3598,
+      "totalMktCapYi": 35.3598,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:11:26"
     },
     "hk06980": {
       "name": "八马茶业",
       "code": "06980",
-      "price": 21.42,
+      "price": 21.26,
       "prevClose": 20.72,
-      "changePct": 3.38,
-      "floatMktCapYi": 17.7143,
-      "totalMktCapYi": 17.7314,
+      "changePct": 2.61,
+      "floatMktCapYi": 17.582,
+      "totalMktCapYi": 17.599,
       "currency": "HKD",
-      "time": "2026/12/10 11:56:36"
+      "time": "2026/12/10 14:22:09"
     },
     "hk02669": {
       "name": "中海物业",
       "code": "02669",
-      "price": 3.325,
+      "price": 3.345,
       "prevClose": 3.28,
-      "changePct": 1.37,
-      "floatMktCapYi": 109.1917,
-      "totalMktCapYi": 109.1917,
+      "changePct": 1.98,
+      "floatMktCapYi": 109.8485,
+      "totalMktCapYi": 109.8485,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:03"
     },
     "hk01126": {
       "name": "德林国际",
       "code": "01126",
-      "price": 5.64,
+      "price": 5.625,
       "prevClose": 5.65,
-      "changePct": -0.18,
-      "floatMktCapYi": 38.1752,
-      "totalMktCapYi": 38.1752,
+      "changePct": -0.44,
+      "floatMktCapYi": 38.0737,
+      "totalMktCapYi": 38.0737,
       "currency": "HKD",
-      "time": "2026/12/10 11:45:35"
+      "time": "2026/12/10 14:15:28"
     },
     "hk02232": {
       "name": "晶苑国际",
       "code": "02232",
-      "price": 8.2,
+      "price": 8.16,
       "prevClose": 8.135,
-      "changePct": 0.8,
-      "floatMktCapYi": 233.9314,
-      "totalMktCapYi": 233.9314,
+      "changePct": 0.31,
+      "floatMktCapYi": 232.7903,
+      "totalMktCapYi": 232.7903,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:21:59"
     },
     "hk01127": {
       "name": "狮子山集团",
@@ -843,282 +843,282 @@
       "floatMktCapYi": 9.3555,
       "totalMktCapYi": 9.3555,
       "currency": "HKD",
-      "time": "2026/12/10 11:43:14"
+      "time": "2026/12/10 13:38:33"
     },
     "hk00728": {
       "name": "中国电信",
       "code": "00728",
-      "price": 4.315,
+      "price": 4.325,
       "prevClose": 4.33,
-      "changePct": -0.35,
-      "floatMktCapYi": 598.8102,
-      "totalMktCapYi": 3948.533,
+      "changePct": -0.12,
+      "floatMktCapYi": 600.198,
+      "totalMktCapYi": 3957.6837,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:35"
     },
     "sh601728": {
       "name": "中国电信",
       "code": "601728",
-      "price": 6.82,
+      "price": 6.87,
       "prevClose": 6.89,
-      "changePct": -1.02,
-      "floatMktCapYi": 5294.35,
-      "totalMktCapYi": 6240.79,
+      "changePct": -0.29,
+      "floatMktCapYi": 5333.16,
+      "totalMktCapYi": 6286.54,
       "currency": "CNY",
-      "time": "20261210120533"
+      "time": "20261210143748"
     },
     "hk00220": {
       "name": "统一企业中国",
       "code": "00220",
-      "price": 8.395,
+      "price": 8.45,
       "prevClose": 8.285,
-      "changePct": 1.33,
-      "floatMktCapYi": 362.6081,
-      "totalMktCapYi": 362.6081,
+      "changePct": 1.99,
+      "floatMktCapYi": 364.9837,
+      "totalMktCapYi": 364.9837,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:24"
     },
     "hk01876": {
       "name": "百威亚太",
       "code": "01876",
-      "price": 6.4,
+      "price": 6.425,
       "prevClose": 6.31,
-      "changePct": 1.43,
-      "floatMktCapYi": 847.5774,
-      "totalMktCapYi": 847.5774,
+      "changePct": 1.82,
+      "floatMktCapYi": 850.8883,
+      "totalMktCapYi": 850.8883,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:31"
     },
     "hk00291": {
       "name": "华润啤酒",
       "code": "00291",
-      "price": 23.12,
+      "price": 23.2,
       "prevClose": 22.22,
-      "changePct": 4.05,
-      "floatMktCapYi": 750.0537,
-      "totalMktCapYi": 750.0537,
+      "changePct": 4.41,
+      "floatMktCapYi": 752.649,
+      "totalMktCapYi": 752.649,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:28"
     },
     "hk03306": {
       "name": "江南布衣",
       "code": "03306",
-      "price": 20.58,
+      "price": 20.6,
       "prevClose": 20.6,
-      "changePct": -0.1,
-      "floatMktCapYi": 109.7501,
-      "totalMktCapYi": 109.7501,
+      "changePct": 0.0,
+      "floatMktCapYi": 109.8567,
+      "totalMktCapYi": 109.8567,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:15:01"
     },
     "hk01066": {
       "name": "威高股份",
       "code": "01066",
-      "price": 3.26,
+      "price": 3.24,
       "prevClose": 3.19,
-      "changePct": 2.19,
-      "floatMktCapYi": 145.0487,
-      "totalMktCapYi": 146.6233,
+      "changePct": 1.57,
+      "floatMktCapYi": 144.1589,
+      "totalMktCapYi": 145.7238,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:26"
     },
     "hk00598": {
       "name": "中国外运",
       "code": "00598",
-      "price": 4.89,
+      "price": 4.895,
       "prevClose": 4.89,
-      "changePct": 0.0,
-      "floatMktCapYi": 98.5961,
-      "totalMktCapYi": 350.7964,
+      "changePct": 0.1,
+      "floatMktCapYi": 98.697,
+      "totalMktCapYi": 351.1551,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:27"
     },
     "sh601598": {
       "name": "中国外运",
       "code": "601598",
-      "price": 7.2,
+      "price": 7.23,
       "prevClose": 7.25,
-      "changePct": -0.69,
-      "floatMktCapYi": 371.34,
-      "totalMktCapYi": 516.51,
+      "changePct": -0.28,
+      "floatMktCapYi": 372.89,
+      "totalMktCapYi": 518.66,
       "currency": "CNY",
-      "time": "20261210120549"
+      "time": "20261210143746"
     },
     "hk01836": {
       "name": "九兴控股",
       "code": "01836",
-      "price": 11.83,
+      "price": 11.84,
       "prevClose": 11.8,
-      "changePct": 0.25,
-      "floatMktCapYi": 99.924,
-      "totalMktCapYi": 99.924,
+      "changePct": 0.34,
+      "floatMktCapYi": 100.0085,
+      "totalMktCapYi": 100.0085,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:20:36"
     },
     "hk00168": {
       "name": "青岛啤酒股份",
       "code": "00168",
-      "price": 43.4,
+      "price": 43.56,
       "prevClose": 42.9,
-      "changePct": 1.17,
-      "floatMktCapYi": 284.3,
-      "totalMktCapYi": 592.0607,
+      "changePct": 1.54,
+      "floatMktCapYi": 285.3481,
+      "totalMktCapYi": 594.2434,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:40"
     },
     "sh600600": {
       "name": "青岛啤酒",
       "code": "600600",
-      "price": 59.16,
+      "price": 59.09,
       "prevClose": 58.83,
-      "changePct": 0.56,
-      "floatMktCapYi": 419.52,
-      "totalMktCapYi": 807.06,
+      "changePct": 0.44,
+      "floatMktCapYi": 419.02,
+      "totalMktCapYi": 806.1,
       "currency": "CNY",
-      "time": "20261210120542"
+      "time": "20261210143748"
     },
     "hk03613": {
       "name": "同仁堂国药",
       "code": "03613",
-      "price": 5.53,
+      "price": 5.535,
       "prevClose": 5.43,
-      "changePct": 1.84,
-      "floatMktCapYi": 46.2916,
-      "totalMktCapYi": 46.2916,
+      "changePct": 1.93,
+      "floatMktCapYi": 46.3335,
+      "totalMktCapYi": 46.3335,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:19:42"
     },
     "hk03998": {
       "name": "波司登",
       "code": "03998",
-      "price": 4.675,
+      "price": 4.65,
       "prevClose": 4.635,
-      "changePct": 0.86,
-      "floatMktCapYi": 548.2007,
-      "totalMktCapYi": 548.2007,
+      "changePct": 0.32,
+      "floatMktCapYi": 545.2692,
+      "totalMktCapYi": 545.2692,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:33"
     },
     "hk00837": {
       "name": "谭木匠",
       "code": "00837",
-      "price": 4.86,
+      "price": 4.885,
       "prevClose": 4.99,
-      "changePct": -2.61,
-      "floatMktCapYi": 12.0875,
-      "totalMktCapYi": 12.0875,
+      "changePct": -2.1,
+      "floatMktCapYi": 12.1497,
+      "totalMktCapYi": 12.1497,
       "currency": "HKD",
-      "time": "2026/12/10 11:32:42"
+      "time": "2026/12/10 14:21:40"
     },
     "hk02318": {
       "name": "中国平安",
       "code": "02318",
-      "price": 51.75,
+      "price": 51.6,
       "prevClose": 51.55,
-      "changePct": 0.39,
-      "floatMktCapYi": 3854.1211,
-      "totalMktCapYi": 9370.7047,
+      "changePct": 0.1,
+      "floatMktCapYi": 3842.9497,
+      "totalMktCapYi": 9343.5433,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:40"
     },
     "sh601318": {
       "name": "中国平安",
       "code": "601318",
-      "price": 55.34,
+      "price": 55.17,
       "prevClose": 55.0,
-      "changePct": 0.62,
-      "floatMktCapYi": 5899.28,
-      "totalMktCapYi": 10020.77,
+      "changePct": 0.31,
+      "floatMktCapYi": 5881.16,
+      "totalMktCapYi": 9989.99,
       "currency": "CNY",
-      "time": "20261210120535"
+      "time": "20261210143744"
     },
     "hk02356": {
       "name": "大新银行集团",
       "code": "02356",
-      "price": 13.52,
+      "price": 13.56,
       "prevClose": 13.66,
-      "changePct": -1.02,
-      "floatMktCapYi": 190.0577,
-      "totalMktCapYi": 190.0577,
+      "changePct": -0.73,
+      "floatMktCapYi": 190.62,
+      "totalMktCapYi": 190.62,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:21:22"
     },
     "hk02601": {
       "name": "中国太保",
       "code": "02601",
-      "price": 26.9,
+      "price": 26.86,
       "prevClose": 26.76,
-      "changePct": 0.52,
-      "floatMktCapYi": 746.5557,
-      "totalMktCapYi": 2587.8719,
+      "changePct": 0.37,
+      "floatMktCapYi": 745.4456,
+      "totalMktCapYi": 2584.0237,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:40"
     },
     "sh601601": {
       "name": "中国太保",
       "code": "601601",
-      "price": 33.63,
+      "price": 33.37,
       "prevClose": 33.12,
-      "changePct": 1.54,
-      "floatMktCapYi": 2301.99,
-      "totalMktCapYi": 3235.32,
+      "changePct": 0.75,
+      "floatMktCapYi": 2284.19,
+      "totalMktCapYi": 3210.31,
       "currency": "CNY",
-      "time": "20261210120554"
+      "time": "20261210143748"
     },
     "hk01398": {
       "name": "工商银行",
       "code": "01398",
-      "price": 7.435,
+      "price": 7.5,
       "prevClose": 7.51,
-      "changePct": -1.0,
-      "floatMktCapYi": 6453.1372,
-      "totalMktCapYi": 26498.8052,
+      "changePct": -0.13,
+      "floatMktCapYi": 6509.5533,
+      "totalMktCapYi": 26730.4693,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:28"
     },
     "sh601398": {
       "name": "工商银行",
       "code": "601398",
-      "price": 8.81,
+      "price": 8.9,
       "prevClose": 8.81,
-      "changePct": 0.0,
-      "floatMktCapYi": 23752.84,
-      "totalMktCapYi": 31399.39,
+      "changePct": 1.02,
+      "floatMktCapYi": 23995.49,
+      "totalMktCapYi": 31720.16,
       "currency": "CNY",
-      "time": "20261210120541"
+      "time": "20261210143747"
     },
     "hk00639": {
       "name": "首钢资源",
       "code": "00639",
-      "price": 2.65,
+      "price": 2.675,
       "prevClose": 2.7,
-      "changePct": -1.85,
-      "floatMktCapYi": 134.9132,
-      "totalMktCapYi": 134.9132,
+      "changePct": -0.93,
+      "floatMktCapYi": 136.186,
+      "totalMktCapYi": 136.186,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:06"
     },
     "hk00934": {
       "name": "中石化冠德",
       "code": "00934",
-      "price": 4.04,
+      "price": 4.055,
       "prevClose": 4.055,
-      "changePct": -0.37,
-      "floatMktCapYi": 100.4409,
-      "totalMktCapYi": 100.4409,
+      "changePct": 0.0,
+      "floatMktCapYi": 100.8138,
+      "totalMktCapYi": 100.8138,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:20:16"
     },
     "hk01513": {
       "name": "丽珠医药",
       "code": "01513",
-      "price": 22.58,
+      "price": 22.74,
       "prevClose": 22.54,
-      "changePct": 0.18,
-      "floatMktCapYi": 67.6964,
-      "totalMktCapYi": 200.4894,
+      "changePct": 0.89,
+      "floatMktCapYi": 68.1761,
+      "totalMktCapYi": 201.9101,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:15"
     },
     "sz000513": {
       "name": "丽珠集团",
@@ -1129,29 +1129,29 @@
       "floatMktCapYi": 169.78,
       "totalMktCapYi": 265.57,
       "currency": "CNY",
-      "time": "20261210120509"
+      "time": "20261210143748"
     },
     "hk01571": {
       "name": "信邦控股",
       "code": "01571",
-      "price": 3.08,
+      "price": 3.085,
       "prevClose": 3.15,
-      "changePct": -2.22,
-      "floatMktCapYi": 31.0508,
-      "totalMktCapYi": 31.0508,
+      "changePct": -2.06,
+      "floatMktCapYi": 31.1012,
+      "totalMktCapYi": 31.1012,
       "currency": "HKD",
-      "time": "2026/12/10 11:47:26"
+      "time": "2026/12/10 14:10:14"
     },
     "hk01585": {
       "name": "雅迪控股",
       "code": "01585",
-      "price": 8.33,
+      "price": 8.425,
       "prevClose": 8.06,
-      "changePct": 3.35,
-      "floatMktCapYi": 259.2835,
-      "totalMktCapYi": 259.2835,
+      "changePct": 4.53,
+      "floatMktCapYi": 262.2405,
+      "totalMktCapYi": 262.2405,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:21:51"
     },
     "hk03339": {
       "name": "中国龙工",
@@ -1162,314 +1162,314 @@
       "floatMktCapYi": 109.5706,
       "totalMktCapYi": 109.5706,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:19:06"
     },
     "hk03808": {
       "name": "中国重汽",
       "code": "03808",
-      "price": 33.02,
+      "price": 33.54,
       "prevClose": 32.88,
-      "changePct": 0.43,
-      "floatMktCapYi": 911.68,
-      "totalMktCapYi": 911.68,
+      "changePct": 2.01,
+      "floatMktCapYi": 926.0372,
+      "totalMktCapYi": 926.0372,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:10"
     },
     "hk03969": {
       "name": "中国通号",
       "code": "03969",
-      "price": 2.955,
+      "price": 2.96,
       "prevClose": 2.95,
-      "changePct": 0.17,
-      "floatMktCapYi": 58.1781,
-      "totalMktCapYi": 312.9292,
+      "changePct": 0.34,
+      "floatMktCapYi": 58.2765,
+      "totalMktCapYi": 313.4586,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:21:31"
     },
     "sh688009": {
       "name": "中国通号",
       "code": "688009",
-      "price": 5.11,
+      "price": 5.07,
       "prevClose": 5.14,
-      "changePct": -0.58,
-      "floatMktCapYi": 440.53,
-      "totalMktCapYi": 541.14,
+      "changePct": -1.36,
+      "floatMktCapYi": 437.09,
+      "totalMktCapYi": 536.9,
       "currency": "CNY",
-      "time": "20261210120534"
+      "time": "20261210143746"
     },
     "hk00536": {
       "name": "贸易通",
       "code": "00536",
-      "price": 1.14,
+      "price": 1.145,
       "prevClose": 1.145,
-      "changePct": -0.44,
-      "floatMktCapYi": 9.0751,
-      "totalMktCapYi": 9.0751,
+      "changePct": 0.0,
+      "floatMktCapYi": 9.1149,
+      "totalMktCapYi": 9.1149,
       "currency": "HKD",
-      "time": "2026/12/10 11:53:16"
+      "time": "2026/12/10 13:46:08"
     },
     "hk00017": {
       "name": "新世界发展",
       "code": "00017",
-      "price": 2.59,
+      "price": 2.62,
       "prevClose": 2.38,
-      "changePct": 8.82,
-      "floatMktCapYi": 65.1808,
-      "totalMktCapYi": 65.1808,
+      "changePct": 10.08,
+      "floatMktCapYi": 65.9358,
+      "totalMktCapYi": 65.9358,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:40"
     },
     "hk00010": {
       "name": "恒隆集团",
       "code": "00010",
-      "price": 11.33,
+      "price": 11.32,
       "prevClose": 11.41,
-      "changePct": -0.7,
-      "floatMktCapYi": 154.2713,
-      "totalMktCapYi": 154.2713,
+      "changePct": -0.79,
+      "floatMktCapYi": 154.1352,
+      "totalMktCapYi": 154.1352,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:26"
     },
     "hk00014": {
       "name": "希慎兴业",
       "code": "00014",
-      "price": 15.48,
+      "price": 15.4,
       "prevClose": 15.33,
-      "changePct": 0.98,
-      "floatMktCapYi": 158.9809,
-      "totalMktCapYi": 158.9809,
+      "changePct": 0.46,
+      "floatMktCapYi": 158.1593,
+      "totalMktCapYi": 158.1593,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 13:58:00"
     },
     "hk00101": {
       "name": "恒隆地产",
       "code": "00101",
-      "price": 6.01,
+      "price": 5.975,
       "prevClose": 5.94,
-      "changePct": 1.18,
-      "floatMktCapYi": 312.7053,
-      "totalMktCapYi": 312.7053,
+      "changePct": 0.59,
+      "floatMktCapYi": 310.8842,
+      "totalMktCapYi": 310.8842,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:35"
     },
     "hk00001": {
       "name": "长和",
       "code": "00001",
-      "price": 66.1,
+      "price": 66.0,
       "prevClose": 66.35,
-      "changePct": -0.38,
-      "floatMktCapYi": 2531.6594,
-      "totalMktCapYi": 2531.6594,
+      "changePct": -0.53,
+      "floatMktCapYi": 2527.8294,
+      "totalMktCapYi": 2527.8294,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:21:26"
     },
     "hk00012": {
       "name": "恒基地产",
       "code": "00012",
-      "price": 29.82,
+      "price": 29.72,
       "prevClose": 29.26,
-      "changePct": 1.91,
-      "floatMktCapYi": 1443.7016,
-      "totalMktCapYi": 1443.7016,
+      "changePct": 1.57,
+      "floatMktCapYi": 1438.8602,
+      "totalMktCapYi": 1438.8602,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:30"
     },
     "hk01113": {
       "name": "长实集团",
       "code": "01113",
-      "price": 50.2,
+      "price": 49.84,
       "prevClose": 49.68,
-      "changePct": 1.05,
-      "floatMktCapYi": 1756.8887,
-      "totalMktCapYi": 1756.8887,
+      "changePct": 0.32,
+      "floatMktCapYi": 1744.2895,
+      "totalMktCapYi": 1744.2895,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:20:45"
     },
     "hk00019": {
       "name": "太古股份公司A",
       "code": "00019",
-      "price": 108.1,
+      "price": 107.6,
       "prevClose": 108.3,
-      "changePct": -0.18,
-      "floatMktCapYi": 842.086,
-      "totalMktCapYi": 842.086,
+      "changePct": -0.65,
+      "floatMktCapYi": 838.1911,
+      "totalMktCapYi": 838.1911,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:21:47"
     },
     "hk00016": {
       "name": "新鸿基地产",
       "code": "00016",
-      "price": 109.6,
+      "price": 109.0,
       "prevClose": 108.7,
-      "changePct": 0.83,
-      "floatMktCapYi": 3175.9672,
-      "totalMktCapYi": 3175.9672,
+      "changePct": 0.28,
+      "floatMktCapYi": 3158.5805,
+      "totalMktCapYi": 3158.5805,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:42"
     },
     "hk00083": {
       "name": "信和置业",
       "code": "00083",
-      "price": 10.52,
+      "price": 10.47,
       "prevClose": 10.45,
-      "changePct": 0.67,
-      "floatMktCapYi": 1019.4301,
-      "totalMktCapYi": 1019.4301,
+      "changePct": 0.19,
+      "floatMktCapYi": 1014.5849,
+      "totalMktCapYi": 1014.5849,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:41"
     },
     "hk00004": {
       "name": "九龙仓集团",
       "code": "00004",
-      "price": 24.78,
+      "price": 25.04,
       "prevClose": 23.04,
-      "changePct": 7.55,
-      "floatMktCapYi": 757.2836,
-      "totalMktCapYi": 757.2836,
+      "changePct": 8.68,
+      "floatMktCapYi": 765.2292,
+      "totalMktCapYi": 765.2292,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:13"
     },
     "hk00823": {
       "name": "领展房产基金",
       "code": "00823",
-      "price": 39.24,
+      "price": 38.96,
       "prevClose": 39.28,
-      "changePct": -0.1,
-      "floatMktCapYi": 1015.9229,
-      "totalMktCapYi": 1015.9229,
+      "changePct": -0.81,
+      "floatMktCapYi": 1008.6737,
+      "totalMktCapYi": 1008.6737,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:33"
     },
     "hk00148": {
       "name": "建滔集团",
       "code": "00148",
-      "price": 38.18,
+      "price": 37.6,
       "prevClose": 37.34,
-      "changePct": 2.25,
-      "floatMktCapYi": 428.2963,
-      "totalMktCapYi": 428.2963,
+      "changePct": 0.7,
+      "floatMktCapYi": 421.7899,
+      "totalMktCapYi": 421.7899,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:42"
     },
     "hk03888": {
       "name": "金山软件",
       "code": "03888",
-      "price": 20.56,
+      "price": 20.64,
       "prevClose": 20.38,
-      "changePct": 0.88,
-      "floatMktCapYi": 282.5849,
-      "totalMktCapYi": 282.5849,
+      "changePct": 1.28,
+      "floatMktCapYi": 283.6845,
+      "totalMktCapYi": 283.6845,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:37"
     },
     "hk00066": {
       "name": "港铁公司",
       "code": "00066",
-      "price": 31.02,
+      "price": 30.98,
       "prevClose": 30.9,
-      "changePct": 0.39,
-      "floatMktCapYi": 1930.9401,
-      "totalMktCapYi": 1930.9401,
+      "changePct": 0.26,
+      "floatMktCapYi": 1928.4502,
+      "totalMktCapYi": 1928.4502,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:22:14"
     },
     "hk01044": {
       "name": "恒安国际",
       "code": "01044",
-      "price": 21.52,
+      "price": 21.56,
       "prevClose": 21.2,
-      "changePct": 1.51,
-      "floatMktCapYi": 246.4957,
-      "totalMktCapYi": 246.4957,
+      "changePct": 1.7,
+      "floatMktCapYi": 246.9538,
+      "totalMktCapYi": 246.9538,
       "currency": "HKD",
-      "time": "2026/12/10 11:59:59"
+      "time": "2026/12/10 14:21:13"
     }
   },
   "intl": {
     "005930.KS": {
       "name": "三星電子",
-      "price": 187600.0,
+      "price": 188100.0,
       "prevClose": 201000.0,
       "currency": "KRW",
       "shares": 5846278608,
       "extraMcapKrwTril": 120.6,
       "source": "yahoo_live",
-      "changePct": -6.67,
-      "mktCapLocal": 1096761866860800.0,
-      "ordinaryMktCapTrilKrw": 1096.76,
-      "preferredMktCapTrilKrw": 126.21,
-      "combinedMktCapTrilKrw": 1222.97
+      "changePct": -6.42,
+      "mktCapLocal": 1099685006164800.0,
+      "ordinaryMktCapTrilKrw": 1099.69,
+      "preferredMktCapTrilKrw": 126.85,
+      "combinedMktCapTrilKrw": 1226.54
     },
     "005935.KS": {
       "name": "三星電子優先股",
-      "price": 157300.0,
+      "price": 158100.0,
       "prevClose": 164900.0,
       "currency": "KRW",
       "shares": 802371203,
       "source": "yahoo_live",
-      "changePct": -4.61,
-      "mktCapLocal": 126212990231900.0
+      "changePct": -4.12,
+      "mktCapLocal": 126854887194300.0
     },
     "000660.KS": {
       "name": "SK海力士",
-      "price": 1278500.0,
+      "price": 1269000.0,
       "prevClose": 1337000.0,
       "currency": "KRW",
       "shares": 730492365,
       "source": "yahoo_live",
-      "changePct": -4.38,
-      "mktCapLocal": 933934488652500.0,
-      "combinedMktCapTrilKrw": 933.93
+      "changePct": -5.09,
+      "mktCapLocal": 926994811185000.0,
+      "combinedMktCapTrilKrw": 926.99
     },
     "NST.AX": {
       "name": "Northern Star",
-      "price": 24.365,
+      "price": 24.5,
       "prevClose": 25.41,
       "currency": "AUD",
       "shares": 1425000000,
       "source": "yahoo_live",
-      "changePct": -4.11,
-      "mktCapLocal": 34720125000.0
+      "changePct": -3.58,
+      "mktCapLocal": 34912500000.0
     },
     "EVN.AX": {
       "name": "Evolution Mining",
-      "price": 13.37,
+      "price": 13.39,
       "prevClose": 12.49,
       "currency": "AUD",
       "shares": 2065000000,
       "source": "yahoo_live",
-      "changePct": 7.05,
-      "mktCapLocal": 27609050000.0
+      "changePct": 7.21,
+      "mktCapLocal": 27650350000.0
     },
     "PRU.AX": {
       "name": "Perseus Mining",
-      "price": 6.975,
+      "price": 6.98,
       "prevClose": 6.61,
       "currency": "AUD",
       "shares": 1323000000,
       "source": "yahoo_live",
-      "changePct": 5.52,
-      "mktCapLocal": 9227925000.0
+      "changePct": 5.6,
+      "mktCapLocal": 9234540000.0
     },
     "2603.TW": {
       "name": "長榮海運",
-      "price": 260.5,
+      "price": 259.5,
       "prevClose": 266.5,
       "currency": "TWD",
       "shares": 2165000000,
       "source": "yahoo_live",
-      "changePct": -2.25,
-      "mktCapLocal": 563982500000.0
+      "changePct": -2.63,
+      "mktCapLocal": 561817500000.0
     },
     "2609.TW": {
       "name": "陽明海運",
-      "price": 57.2,
+      "price": 57.3,
       "prevClose": 57.7,
       "currency": "TWD",
       "shares": 3492000000,
       "source": "yahoo_live",
-      "changePct": -0.87,
-      "mktCapLocal": 199742400000.0
+      "changePct": -0.69,
+      "mktCapLocal": 200091600000.0
     }
   }
 }
