@@ -1,36 +1,34 @@
-# 股票研究模型與即時估值總庫 (Stock Research Models · 私人密碼鎖版)
+# 股票研究模型與即時估值總庫 (Stock Research Models · Live Quotes & Market Cap)
 
-> **私隱模式啟用中**：本儲存庫已設為 **Private**，並已下架公開的 GitHub Pages 網址。所有模型與 Excel 底稿僅供個人私人部署與瀏覽。
-
----
-
-## 一、iPhone 私人密碼鎖部署（Vercel 免費 3 分鐘設定）
-
-本專案已內建伺服器端密碼閘門（`middleware.js` + `vercel.json`）與 iPhone PWA 圖示設定（`manifest.json` / `icon.svg`）：
-
-1. 登入免費的 [Vercel](https://vercel.com)（以 GitHub 帳號授權登入），點選 **Add New Project** 並匯入此 Private 儲存庫 `gemcodex/stock-research-models`（Root Directory 保持根目錄 `/` 即可）。
-2. 在 **Environment Variables** 新增：
-   - `ACCESS_PASSWORD`：`你自己設定的私人解鎖密碼`（必填；未設定前網頁會自動鎖定並回傳 503，不會外洩任何內容）。
-   - `BUYBACK_APP_URL`：*(選填)* 你同時部署好的私人 `hkex-buyback-monitor` Vercel 網址，用於總控台一鍵跳轉。
-3. 點選 **Deploy** 後，用 **iPhone Safari** 開啟產生的專屬 `https://你的專案.vercel.app` 網址：
-   - 輸入 `ACCESS_PASSWORD` 解鎖（會以 `HttpOnly` Cookie 記住此裝置 1 年，可用 iPhone 密碼／Face ID 儲存）。
-   - 點擊 Safari 底部 **「分享」→「加入主畫面」**，即可於 iPhone 桌面建立獨立全螢幕 **「股票模型」** App 圖示。
-   - 如需登出重新上鎖，點擊頁面右上角 **「鎖定」** 即可。
+- **線上總控台（GitHub Pages 即開即用）**：<https://gemcodex.github.io/stock-research-models/>
+- **模型一（線上互動版）｜全港股護城河收息組合模型 (`v0.3 R2`)**：<https://gemcodex.github.io/stock-research-models/value/moat-dividend.html>
+- **模型二（線上互動版）｜港股破淨現金收息組合模型 (`市值 ≤ 1.0× 嚴格淨現金`)**：<https://gemcodex.github.io/stock-research-models/value/net-cash-dividend.html>
+- **港股回購監察 App & PWA**：<https://gemcodex.github.io/hkex-buyback-monitor/>
 
 ---
 
-## 二、港股收息雙模型獨立分拆專區（護城河收息模型 vs 破淨現金收息模型）
+## 一、港股收息雙模型獨立分拆專區（護城河收息模型 vs 破淨現金收息模型）
 
-原本整合之「雙引擎收息組合」已正式**徹底分拆為兩個獨立收息模型**（互不混倉），各附專屬互動網頁（支援即時股價、A+H 實算市值與每手整股試算）、GitHub 原生直讀報告及獨立 Excel 底稿：
+原本整合之「雙引擎收息組合」已正式**徹底分拆為兩個獨立收息模型**（互不混倉），並已於 **GitHub Pages 線上發佈**，各附專屬互動網頁（支援即時股價、A+H 實算市值與每手整股試算）、GitHub 原生直讀報告及獨立 Excel 底稿：
 
-| 獨立模型 | 選股哲學與硬門檻 | 核心代表持股 | 正常化稅後淨息率 | GitHub 原生直讀報告 | 互動模型網頁 | 獨立 Excel 底稿 |
+| 獨立模型 | 選股哲學與硬門檻 | 核心代表持股 | 正常化稅後淨息率 | 線上互動網頁 (GitHub Pages) | GitHub 原生直讀報告 | 獨立 Excel 底稿 |
 | :--- | :--- | :--- | :---: | :--- | :--- | :--- |
-| **模型一：全港股護城河收息組合模型** *(v0.3 R2)* | 掃描全市場 2,767 隻普通股+REIT；美債 **5.06%** 門檻、嚴格高淨現金、10年低谷正 FCF 與 6 欄極端壓測；`PENDING=0%` | `00811` 新華文軒、`02669` 中海物業、`01126` 德林國際、`02232` 晶苑國際、`01127` 獅子山 *(及模式C `00941`/`00883`)* | **5.92%** *(模式A 46%+54%現金)* / **6.29%** *(模式C)* | [`value/MOAT_DIVIDEND_MODEL.md`](./value/MOAT_DIVIDEND_MODEL.md) | [`value/moat-dividend.html`](./value/moat-dividend.html) | [`全港股護城河收息組合模型_v03_r2_20261207.xlsx`](./models/value/%E5%85%A8%E6%B8%AF%E8%82%A1%E8%AD%B7%E5%9F%8E%E6%B2%B3%E6%94%B6%E6%81%AF%E7%B5%84%E5%90%88%E6%A8%A1%E5%9E%8B_v03_r2_20261207.xlsx) |
-| **模型二：港股破淨現金收息組合模型** *(Negative EV)* | 主板 2,453 股精篩 **即時總市值 ≤ 1.0× 嚴格淨現金**（A 級 `0.45×–0.86×`）；剔除零普通息陷阱與假併表 | `03983` 中海化、`06626` 越秀服務、`00710` 京東方精電、`02877` 神威、`00032` 港通、`02348` 東瑞、`00113` 迪生、`00420` 福田、`01896` 貓眼 *(備含 `00909`)* | **6.64%** *(模式A 常規息；TTM 8.08%；穿透淨現金 1.52×)* | [`value/NET_CASH_DIVIDEND_MODEL.md`](./value/NET_CASH_DIVIDEND_MODEL.md) | [`value/net-cash-dividend.html`](./value/net-cash-dividend.html) | [`港股破淨現金收息組合模型_20261207.xlsx`](./models/value/%E6%B8%AF%E8%82%A1%E7%A0%B4%E6%B7%A8%E7%8F%BE%E9%87%91%E6%94%B6%E6%81%AF%E7%B5%84%E5%90%88%E6%A8%A1%E5%9E%8B_20261207.xlsx) |
+| **模型一：全港股護城河收息組合模型** *(v0.3 R2)* | 掃描全市場 2,767 隻普通股+REIT；美債 **5.06%** 門檻、嚴格高淨現金、10年低谷正 FCF 與 6 欄極端壓測；`PENDING=0%` | `00811` 新華文軒、`02669` 中海物業、`01126` 德林國際、`02232` 晶苑國際、`01127` 獅子山 *(及模式C `00941`/`00883`)* | **5.92%** *(模式A 46%+54%現金)* / **6.29%** *(模式C)* | [開啟模型一線上版 ↗](https://gemcodex.github.io/stock-research-models/value/moat-dividend.html) | [`value/MOAT_DIVIDEND_MODEL.md`](./value/MOAT_DIVIDEND_MODEL.md) | [`全港股護城河收息組合模型_v03_r2_20261207.xlsx`](./models/value/%E5%85%A8%E6%B8%AF%E8%82%A1%E8%AD%B7%E5%9F%8E%E6%B2%B3%E6%94%B6%E6%81%AF%E7%B5%84%E5%90%88%E6%A8%A1%E5%9E%8B_v03_r2_20261207.xlsx) |
+| **模型二：港股破淨現金收息組合模型** *(Negative EV)* | 主板 2,453 股精篩 **即時總市值 ≤ 1.0× 嚴格淨現金**（A 級 `0.45×–0.86×`）；剔除零普通息陷阱與假併表 | `03983` 中海化、`06626` 越秀服務、`00710` 京東方精電、`02877` 神威、`00032` 港通、`02348` 東瑞、`00113` 迪生、`00420` 福田、`01896` 貓眼 *(備含 `00909`)* | **6.64%** *(模式A 常規息；TTM 8.08%；穿透淨現金 1.52×)* | [開啟模型二線上版 ↗](https://gemcodex.github.io/stock-research-models/value/net-cash-dividend.html) | [`value/NET_CASH_DIVIDEND_MODEL.md`](./value/NET_CASH_DIVIDEND_MODEL.md) | [`港股破淨現金收息組合模型_20261207.xlsx`](./models/value/%E6%B8%AF%E8%82%A1%E7%A0%B4%E6%B7%A8%E7%8F%BE%E9%87%91%E6%94%B6%E6%81%AF%E7%B5%84%E5%90%88%E6%A8%A1%E5%9E%8B_20261207.xlsx) |
 
 ---
 
-## 三、研究模型目錄（相對路徑）
+## 二、選配：iPhone 私人密碼鎖部署（Vercel 3 分鐘設定）
+
+若需要個人密碼保護之獨立部署，本專案亦內建伺服器端密碼閘門（`middleware.js` + `vercel.json`）與 iPhone PWA 圖示設定（`manifest.json` / `icon.svg`）：
+
+1. 登入免費的 [Vercel](https://vercel.com)（以 GitHub 帳號授權登入），點選 **Add New Project** 並匯入儲存庫 `gemcodex/stock-research-models`（Root Directory 保持根目錄 `/` 即可）。
+2. 在 **Environment Variables** 新增 `ACCESS_PASSWORD`（必填）及選填 `BUYBACK_APP_URL`。
+3. 點選 **Deploy** 後，用 **iPhone Safari** 開啟產生的專屬 `https://你的專案.vercel.app` 網址並「加入主畫面」即可。
+
+---
+
+## 三、研究模型目錄（GitHub Pages 線上直達與相對路徑）
 
 ### 1. 石油與天然氣
 - **中海油 CNOOC Research v34 (`00883.HK`)**：[`oil/index.html`](./oil/index.html)
@@ -54,9 +52,9 @@
 - **三星電子 (`005930.KS`) & SK 海力士 (`000660.KS`) 五年 K-IFRS 與 2027 HBM 情景估值**：[`value/semiconductor.html`](./value/semiconductor.html)
 
 ### 6. 港股高息、護城河、破淨現金與事件驅動
-- **模型一（獨立版）：全港股護城河收息組合模型 (`v0.3 R2 · 2,767 股全掃描`)**：[`value/moat-dividend.html`](./value/moat-dividend.html) · [GitHub 報告](./value/MOAT_DIVIDEND_MODEL.md)
-- **模型二（獨立版）：港股破淨現金收息組合模型 (`市值 ≤ 1.0× 嚴格淨現金`)**：[`value/net-cash-dividend.html`](./value/net-cash-dividend.html) · [GitHub 報告](./value/NET_CASH_DIVIDEND_MODEL.md)
-- **港股主板嚴格淨現金核心實時監察 (16隻) · PB<1 價值池 (17隻) · `00655` 穿透 NAV · `03818` Level 3 核對**：[`value/net-cash-pb.html`](./value/net-cash-pb.html)
+- **模型一（獨立版）：全港股護城河收息組合模型 (`v0.3 R2 · 2,767 股全掃描`)**：[線上互動版 ↗](https://gemcodex.github.io/stock-research-models/value/moat-dividend.html) · [GitHub 報告](./value/MOAT_DIVIDEND_MODEL.md)
+- **模型二（獨立版）：港股破淨現金收息組合模型 (`市值 ≤ 1.0× 嚴格淨現金`)**：[線上互動版 ↗](https://gemcodex.github.io/stock-research-models/value/net-cash-dividend.html) · [GitHub 報告](./value/NET_CASH_DIVIDEND_MODEL.md)
+- **港股主板嚴格淨現金核心實時監察 (16隻) · PB<1 價值池 (17隻) · `00655` 穿透 NAV · `03818` Level 3 核對**：[線上互動版 ↗](https://gemcodex.github.io/stock-research-models/value/net-cash-pb.html)
 - **高息低估值核心三股 (`00941` · `00883` · `00288`)**：[`value/hsi-core-three.html`](./value/hsi-core-three.html)
 - **恆指低估值高派息及環球估值折讓**：[`value/hsi-high-dividend.html`](./value/hsi-high-dividend.html)
 - **萬洲國際 (`00288.HK`) 完整投資分析**：[`value/wh-group-0288.html`](./value/wh-group-0288.html)

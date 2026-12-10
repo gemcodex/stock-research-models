@@ -2,8 +2,8 @@
 
 > **模型定位**：徹底與「護城河收息核心模型」分拆，專注於全港股主板 **即時總市值低於帳面嚴格淨現金（Negative Enterprise Value，負企業價值）** 之深度折讓收息企業，結合每百萬投入本金之「穿透淨現金安全墊」與常規普通息質量審計，打造獨立資產折讓價值修復籃子。
 
-- **互動穿透精算網頁**：[`value/net-cash-dividend.html`](./net-cash-dividend.html)（支援本金試算、3 種組合模式切換、常規息 vs TTM 總息切換、HKEX 整手實買及 `≥1.25×` 止盈訊號燈）
-- **實時核心追蹤與 PB 監察台**：[`value/net-cash-pb.html`](./net-cash-pb.html)
+- **互動穿透精算網頁（GitHub Pages 線上版）**：<https://gemcodex.github.io/stock-research-models/value/net-cash-dividend.html>（支援本金試算、3 種組合模式切換、常規息 vs TTM 總息切換、HKEX 整手實買及 `≥1.25×` 止盈訊號燈）
+- **實時核心追蹤與 PB 監察台（GitHub Pages 線上版）**：<https://gemcodex.github.io/stock-research-models/value/net-cash-pb.html>
 - **獨立 Excel 底稿**：[`models/value/港股破淨現金收息組合模型_20261207.xlsx`](../models/value/%E6%B8%AF%E8%82%A1%E7%A0%B4%E6%B7%A8%E7%8F%BE%E9%87%91%E6%94%B6%E6%81%AF%E7%B5%84%E5%90%88%E6%A8%A1%E5%9E%8B_20261207.xlsx)
 - **底層淨現金原始追蹤表**：[`models/value/港股主板淨現金核心追蹤表_20261128.xlsx`](../models/value/%E6%B8%AF%E8%82%A1%E4%B8%BB%E6%9D%BF%E6%B7%A8%E7%8F%BE%E9%87%91%E6%A0%B8%E5%BF%83%E8%BF%BD%E8%B9%A4%E8%A1%A8_20261128.xlsx)
 - **對照兄弟模型**：[模型一｜全港股護城河收息組合模型](./MOAT_DIVIDEND_MODEL.md)

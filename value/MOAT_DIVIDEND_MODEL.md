@@ -2,7 +2,7 @@
 
 > **模型定位**：徹底與「破淨現金微倉模型」分拆，專注於經 **HKEXnews 原始年報／中報逐行驗證** 之高護城河、高淨現金、十年行業低谷正自由現金流（FCF）及可持續純普通收息企業。**不混入任何破淨現金微倉衛星股，亦不因強行滿倉而降低硬門檻。**
 
-- **互動模型網頁**：[`value/moat-dividend.html`](./moat-dividend.html)（支援即時港股與 A+H 實算市值、按 HKEX 每手股數整手取整、3 種合規模式切換）
+- **互動模型網頁（GitHub Pages 線上版）**：<https://gemcodex.github.io/stock-research-models/value/moat-dividend.html>（支援即時港股與 A+H 實算市值、按 HKEX 每手股數整手取整、3 種合規模式切換）
 - **獨立 Excel 底稿**：[`models/value/全港股護城河收息組合模型_v03_r2_20261207.xlsx`](../models/value/%E5%85%A8%E6%B8%AF%E8%82%A1%E8%AD%B7%E5%9F%8E%E6%B2%B3%E6%94%B6%E6%81%AF%E7%B5%84%E5%90%88%E6%A8%A1%E5%9E%8B_v03_r2_20261207.xlsx)
 - **對照兄弟模型**：[模型二｜港股破淨現金收息組合模型](./NET_CASH_DIVIDEND_MODEL.md)
 - **宏觀無風險基準**：美國 10 年期國債殖利率 **5.06%**（FRED `DGS10`，2026-12-01 官方收市）｜美元短債／港元定存儲備 **4.30%**
