@@ -1,6 +1,7 @@
 # 股票研究模型與即時估值總庫 (Stock Research Models · Live Quotes & Market Cap)
 
 - **線上總控台（GitHub Pages 即開即用）**：<https://gemcodex.github.io/stock-research-models/>
+- **香港 12 家金礦股深度分析 v3（線上互動儀表板｜53 座單礦 × 7 檔金價壓測）**：<https://gemcodex.github.io/stock-research-models/gold/hk-12-gold-miners-v3.html>
 - **模型一（線上互動版）｜全港股護城河收息組合模型 (`v0.3 R2`)**：<https://gemcodex.github.io/stock-research-models/value/moat-dividend.html>
 - **模型二（線上互動版）｜港股破淨現金收息組合模型 (`市值 ≤ 1.0× 嚴格淨現金`)**：<https://gemcodex.github.io/stock-research-models/value/net-cash-dividend.html>
 - **港股回購監察 App & PWA**：<https://gemcodex.github.io/hkex-buyback-monitor/>
@@ -38,6 +39,7 @@
 - **Occidental (`OXY`) 頁岩油四季業績與經濟性**：[`oil/oxy-2025.html`](./oil/oxy-2025.html)
 
 ### 2. 黃金與礦業
+- **香港 12 家金礦股深度分析 v3（2023A–2026Q3 傳導 · 53 座單礦 LOM · 2,500–5,000 美元/盎司七檔壓測 · 統一億港元）**：[線上互動版 ↗](https://gemcodex.github.io/stock-research-models/gold/hk-12-gold-miners-v3.html) · [GitHub 報告](./gold/HK_12_GOLD_MINERS_V3_REPORT.md) · [Excel 模型](./models/gold/1031_%E9%A6%99%E6%B8%AF12%E9%87%91%E7%A4%A6%E8%82%A1%E6%B7%B1%E5%BA%A6%E5%88%86%E6%9E%90_%E6%A5%AD%E7%B8%BE%E5%A3%BD%E5%91%BD%E8%88%87%E9%87%91%E5%83%B9%E6%95%8F%E6%84%9F%E5%BA%A6_20261208.xlsx)
 - **金礦股研究室 v2（`02259.HK` 逐礦橋接 · US$2,000–5,000 壓力測試 · 18 家港股／國際金礦即時市值對比）**：[`gold/index.html`](./gold/index.html)
 - **紫金礦業 2026 業績預測與五年分析框架 (`02899.HK` A+H 實算即時市值)**：[`mining/zijin-2899.html`](./mining/zijin-2899.html)
 
