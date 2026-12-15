@@ -89,6 +89,7 @@
         <span class="badge-tag">35 標的 · 即時股價與市值</span>
       </div>
       <div class="nav-actions">
+        <a href="https://gemcodex.github.io/global-market-valuation/" target="_blank" rel="noopener" class="nav-link">全球股市估值 ↗</a>
         <a href="https://gemcodex.github.io/hkex-buyback-monitor/" target="_blank" rel="noopener" class="nav-link">港股回購監察 App ↗</a>
         <a href="./models/index/Codex_Backup_跨板塊研究總索引_2026Q3_20261129_現行版.xlsx" class="nav-link" download>下載總索引 Excel</a>
         <button type="button" class="nav-btn" id="btn-refresh">刷新即時股價・市值</button>
@@ -118,7 +119,7 @@
     <!-- Sector Filter Tabs -->
     <section>
       <nav class="tabs" id="sector-tabs" style="margin-bottom:12px;">
-        <button class="tab-btn active" data-sec="ALL" type="button">全部模型與 App (15)</button>
+        <button class="tab-btn active" data-sec="ALL" type="button">全部模型與 App (18)</button>
         <button class="tab-btn" data-sec="APP" type="button">App 工具</button>
         <button class="tab-btn" data-sec="OIL" type="button">石油與天然氣</button>
         <button class="tab-btn" data-sec="GOLD" type="button">黃金與礦業</button>
@@ -152,6 +153,14 @@
   <script>
     (function () {
       const MODEL_CARDS = [
+        {
+          sec: "APP", badge: "全球 27 指數估值總控台", badgeCls: "teal",
+          title: "全球股市 27 大核心指數即時估值網站 (Forward P/E · 10Y 分位 · ERP)",
+          desc: "涵蓋 MSCI 全球/新興、美股 (SPX/等權重/NDX/SOX)、中港 (恒指/恒科/滬深300)、日韓台印澳新及歐股巴西；整合 10 年通道溫度計、當地/美債 10Y 雙基準 ERP、散點象限與均值回歸雙滑桿試算。",
+          staticBadgeHtml: "<span><strong>全球 27 大股市指數</strong> · 即時 Forward P/E</span><span>10Y 通道 &amp; 雙基準 ERP</span>",
+          href: "https://gemcodex.github.io/global-market-valuation/", external: true,
+          repoHref: "https://github.com/gemcodex/global-market-valuation"
+        },
         {
           sec: "APP", badge: "iPhone PWA & SwiftUI App", badgeCls: "teal",
           title: "港股回購監察 App（HKEX 主板即時市值版）",
@@ -370,8 +379,8 @@
       function renderCards() {
         const list = activeSec === "ALL" ? MODEL_CARDS : MODEL_CARDS.filter((c) => c.sec === activeSec);
         document.getElementById("models-grid").innerHTML = list.map((c) => {
-          const st = LiveMarket.getStock(c.leadSpec);
-          let liveHtml = `<span class="flat">載入即時報價…</span>`;
+          const st = c.leadSpec ? LiveMarket.getStock(c.leadSpec) : null;
+          let liveHtml = c.staticBadgeHtml || `<span class="flat">載入即時報價…</span>`;
           if (st) {
             const cls = st.changePct > 0 ? "up" : st.changePct < 0 ? "down" : "flat";
             liveHtml = `<span><strong>${c.leadLabel}</strong> ${LiveMarket.formatPrice(st.price, st.currency)} <span class="${cls}">(${st.changePct >= 0 ? "+" : ""}${st.changePct.toFixed(2)}%)</span></span><span>${st.mktCapDisplay}</span>`;

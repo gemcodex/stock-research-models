@@ -1,6 +1,7 @@
 # 股票研究模型與即時估值總庫 (Stock Research Models · Live Quotes & Market Cap)
 
 - **線上總控台（GitHub Pages 即開即用）**：<https://gemcodex.github.io/stock-research-models/>
+- **全球股市 27 大指數即時估值總控台（Forward P/E · 10Y 分位 · 雙基準 ERP）**：<https://gemcodex.github.io/global-market-valuation/>
 - **全球 16 家高純度金礦股簡化 DCF 與 15 檔金價敏感度（港／美／澳 · 8%–12% 雙模式 WACC）**：<https://gemcodex.github.io/stock-research-models/gold/global-gold-simple-dcf.html>
 - **香港 12 家金礦股深度分析 v3（線上互動儀表板｜53 座單礦 × 7 檔金價壓測）**：<https://gemcodex.github.io/stock-research-models/gold/hk-12-gold-miners-v3.html>
 - **模型一（線上互動版）｜全港股護城河收息組合模型 (`v0.3 R2`)**：<https://gemcodex.github.io/stock-research-models/value/moat-dividend.html>
