@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>全球 16 家高純度金礦股｜簡化 10 年 LOM 截斷 DCF 與 15 檔金價敏感度儀表板</title>
+<title>全球 16 家高純度金礦股｜全 P&amp;P 儲量壽命 LOM 簡化 DCF 與 15 檔金價敏感度儀表板</title>
 <style>
 :root {
   --bg: #0b0f17;
@@ -361,8 +361,8 @@ tr.summary-row td {
   <div class="hero">
     <div class="hero-top">
       <div>
-        <h1>全球 16 家高純度金礦股｜簡化 10 年 LOM 截斷 DCF 與 15 檔金價敏感度儀表板</h1>
-        <div class="hero-sub">統一貨幣口徑：百萬美元（股價保留原上市地幣種；金價與 AISC 統一美元／盎司）｜礦山耗竭原則（0 永續終值）｜嚴禁維持性 Capex 與 AISC 重複扣減</div>
+        <h1>全球 16 家高純度金礦股｜全 P&amp;P 儲量壽命 LOM 簡化 DCF 與 15 檔金價敏感度儀表板</h1>
+        <div class="hero-sub">統一貨幣口徑：百萬美元（股價保留原上市地幣種；金價與 AISC 統一美元／盎司）｜全 P&amp;P 儲量耗竭原則（Y11–Y30 擴產 Capex 為 0，0 永續終值）｜嚴禁維持性 Capex 與 AISC 重複扣減</div>
       </div>
     </div>
     <div class="pill-row">
@@ -421,15 +421,22 @@ tr.summary-row td {
         <button class="btn" type="button" data-market="US">美股（5）</button>
         <button class="btn" type="button" data-market="AU">澳股（5）</button>
       </div>
+      <div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <span class="ctrl-label">預測年期範圍</span>
+        <div class="btn-group" style="margin-top:0;">
+          <button id="lomModeFull" class="btn btn-sm active" type="button">全 P&amp;P 儲量壽命（預設）</button>
+          <button id="lomModeCut10" class="btn btn-sm" type="button">10 年硬截斷對照</button>
+        </div>
+      </div>
       <div class="kpi-note" style="margin-top:8px;">註：A+H 雙重上市（06693.HK、01787.HK）以 A+H 實算總市值與合併歸母現金流配對；澳股均標註 6 月財年口徑。</div>
     </div>
   </div>
 
   <div class="kpi-grid">
     <div class="kpi-card">
-      <div class="kpi-title">等權 10 年 DCF 潛在空間</div>
+      <div id="kpiUpsideTitle" class="kpi-title">等權全儲量 LOM 潛在空間</div>
       <div id="kpiUpside" class="kpi-num">-</div>
-      <div class="kpi-note">零終值 LOM 截斷估值對比現價</div>
+      <div class="kpi-note">零終值按實有儲量耗竭估值對比現價</div>
     </div>
     <div class="kpi-card">
       <div class="kpi-title">等權 5 年均 FCF 收益率</div>
@@ -452,26 +459,26 @@ tr.summary-row td {
       <div class="kpi-note">超過實際 LOM 年份現金流歸零</div>
     </div>
     <div class="kpi-card">
-      <div class="kpi-title">10 年 DCF 正上行家數</div>
+      <div id="kpiPosTitle" class="kpi-title">全 LOM DCF 正上行家數</div>
       <div id="kpiPositiveCount" class="kpi-num gold-txt">-</div>
-      <div class="kpi-note">僅計算 10 年內現金流 + 淨現金</div>
+      <div class="kpi-note">全 P&amp;P 壽命現金流折現 + 淨現金</div>
     </div>
   </div>
 
   <div class="tabs">
-    <button class="tab-btn active" type="button" data-tab="tab-overview">1. 16 家 10 年簡化 DCF 總表</button>
+    <button class="tab-btn active" type="button" data-tab="tab-overview">1. 16 家全儲量 LOM 簡化 DCF 總表</button>
     <button class="tab-btn" type="button" data-tab="tab-sensitivity">2. 15 檔金價與 5 檔 WACC 敏感度矩陣</button>
     <button class="tab-btn" type="button" data-tab="tab-history">3. 2024 年至今業績對比金價</button>
     <button class="tab-btn" type="button" data-tab="tab-discoveries">4. 重大金礦發現與 2026E–2030E 產量</button>
-    <button class="tab-btn" type="button" data-tab="tab-dcf-detail">5. 單公司 10 年 LOM 現金流拆解</button>
+    <button class="tab-btn" type="button" data-tab="tab-dcf-detail">5. 單公司全儲量 LOM 現金流拆解</button>
   </div>
 
   <div id="tab-overview" class="tab-panel">
     <div class="section-card">
       <div class="section-head">
         <div>
-          <h2>16 家金礦股 10 年 LOM 截斷簡化 DCF 與估值總表</h2>
-          <div class="section-desc">所有現金流與估值數字隨金價滑桿及 WACC 雙模式即時重算（單位：百萬美元，股價與公允價為原上市地幣種）</div>
+          <h2 id="overviewTitle">16 家金礦股全 P&amp;P 儲量壽命 LOM 簡化 DCF 與估值總表</h2>
+          <div class="section-desc">所有現金流與估值數字隨金價滑桿、WACC 雙模式及預測年期切換即時重算（單位：百萬美元，股價與公允價為原上市地幣種）</div>
         </div>
       </div>
       <div class="tbl-wrap">
@@ -489,7 +496,7 @@ tr.summary-row td {
               <th>適用WACC</th>
               <th>5年均UFCF</th>
               <th>5年FCF收益率</th>
-              <th>10年DCF權益值</th>
+              <th>DCF權益值</th>
               <th>每股公允價</th>
               <th>潛在空間</th>
             </tr>
@@ -499,7 +506,7 @@ tr.summary-row td {
       </div>
       <div id="waccCompareStrip" class="wacc-strip"></div>
       <div class="chart-box">
-        <div class="ctrl-label" style="margin-bottom:6px;">10 年 LOM 截斷 DCF 潛在空間橫向對比（即時連動）</div>
+        <div class="ctrl-label" style="margin-bottom:6px;">全 P&amp;P 儲量壽命 LOM 簡化 DCF 潛在空間橫向對比（即時連動）</div>
         <div id="upsideChartSvg"></div>
       </div>
     </div>
@@ -510,10 +517,10 @@ tr.summary-row td {
       <div class="section-head">
         <div>
           <h2>2,500–6,000 美元／盎司（15 檔）金價敏感度矩陣</h2>
-          <div class="section-desc">每 250 美元／盎司一檔，高亮列為當前金價滑桿位置，隨 WACC 模式即時連動</div>
+          <div class="section-desc">每 250 美元／盎司一檔，高亮列為當前金價滑桿位置，隨 WACC 模式及預測年期即時連動</div>
         </div>
         <div class="btn-group" style="margin-top:0;">
-          <button class="btn btn-sm active" type="button" data-sens="upside">10 年 DCF 潛在空間 (%)</button>
+          <button class="btn btn-sm active" type="button" data-sens="upside">全 LOM DCF 潛在空間 (%)</button>
           <button class="btn btn-sm" type="button" data-sens="fcf_yield">5 年均 FCF 收益率 (%)</button>
           <button class="btn btn-sm" type="button" data-sens="ufcf">5 年均 UFCF (百萬美元)</button>
         </div>
@@ -631,8 +638,8 @@ tr.summary-row td {
     <div class="section-card">
       <div class="section-head">
         <div>
-          <h2>單公司 10 年 LOM 截斷現金流拆解（Year 1–Year 10）</h2>
-          <div class="section-desc">逐年列示 LOM 截斷系數、稅前邊際利潤、所得稅（下限為 0）、增長 Capex、無槓桿 FCF、折現因子與現值 PV</div>
+          <h2 id="dcfDetailTitle">單公司全 P&amp;P 儲量 LOM 現金流拆解（最長 30 年耗竭）</h2>
+          <div class="section-desc">逐年列示 LOM 系數、稅前邊際利潤、所得稅（下限為 0）、增長 Capex（Y11–Y30 為 0）、無槓桿 FCF、折現因子與現值 PV</div>
         </div>
         <select id="companySelect" class="select-box" aria-label="選擇金礦公司"></select>
       </div>
@@ -657,14 +664,14 @@ tr.summary-row td {
         </table>
       </div>
       <div class="chart-box">
-        <div class="ctrl-label" style="margin-bottom:6px;">單公司 10 年逐年 UFCF 與折現現值 PV（百萬美元）</div>
+        <div class="ctrl-label" style="margin-bottom:6px;">單公司逐年 UFCF 與折現現值 PV（百萬美元，至儲量耗竭歸零）</div>
         <div id="dcfDetailChart"></div>
       </div>
     </div>
   </div>
 
   <div class="footer-note">
-    <strong>模型方法與口徑聲明：</strong>本儀表板嚴格執行 10 年 LOM 截斷簡化 DCF（UFCF = 歸屬產量 × (金價 − AISC) × LOM 系數 − MAX(0, 稅前邊際) × ETR − 歸屬增長 Capex × LOM 系數），維持性資本開支已計入 WGC AISC 內，絕不重複扣減；礦山耗竭原則下第 10 年後終值為 0。淨現金口徑已扣除有息負債、租賃負債及永續債（01818.HK、01787.HK）；A+H 雙重上市（06693.HK、01787.HK）採用 A+H 實算總市值與合併歸母現金流配對；PRU.AX 按 86% 歸屬權益折算。本工具僅作研究分析用途，不構成任何投資建議。
+    <strong>模型方法與口徑聲明：</strong>本儀表板嚴格執行全 P&amp;P 儲量壽命 LOM 簡化 DCF（最長 30 年，覆蓋全數 16 家實有 P&amp;P 儲量；UFCF = 歸屬產量 × (金價 − AISC) × LOM 系數 − MAX(0, 稅前邊際) × ETR − 歸屬增長 Capex × LOM 系數），Y11–Y30 沿用第 10 年穩態產量且新增擴產 Capex 為 0（維持性資本開支已全額計入 WGC AISC 內，絕不重複扣減）；保留實質黃金價格零通脹假設、不計 M&amp;I／推斷資源轉換、礦山耗竭原則下 LOM 結束後終值為 0。淨現金口徑已扣除有息負債、租賃負債及永續債（01818.HK、01787.HK）；A+H 雙重上市（06693.HK、01787.HK）採用 A+H 實算總市值與合併歸母現金流配對；PRU.AX 按 86% 歸屬權益折算。本工具僅作研究分析用途，不構成任何投資建議。
   </div>
 </div>
 <script>window.GOLD_MODEL_DATA = {"metadata":{"project":"Global Simplified Gold Miners DCF & Sensitivity Model (16 Producers)","generated_utc":"2026-12-15T13:28:23Z","as_of_date_hk":"2026-12-15","currency_basis":"USD_millions_local_share_price","base_gold_price_usd_oz":4000.0,"wacc_tiers":{"tier1":0.08,"tier2":0.1,"tier3":0.12},"wacc_abs_grid":[0.08,0.09,0.1,0.11,0.12],"fx_rates":{"USD_HKD":7.8336,"USD_CNY":6.6882,"AUD_USD":0.6446,"spot_gold_usd_oz":3732.3,"as_of_date":"2026-12-15"},"company_order":["02259.HK","01818.HK","06693.HK","03939.HK","01787.HK","01712.HK","NEM","AEM","B","KGC","GFI","NST.AX","EVN.AX","PRU.AX","CMM.AX","RMS.AX"]},"companies":[{"ticker":"02259.HK","name_zh":"紫金黃金國際","name_en":"Zijin Gold International","market":"HK","exchange":"HKEX","local_ccy":"HKD","reporting_ccy":"USD","fiscal_year_end":"12月31日","bs_period":"2026-06-30","quote_date":"2026-12-15","quote_source":"live","share_price_local":122.2,"a_share_price_rmb":null,"ah_premium_pct":null,"fx_usd_to_local":7.8336,"h_shares_m":2676.339,"a_shares_m":0.0,"shares_m":2676.339,"h_mktcap_usd_m":41749.47,"total_mktcap_usd_m":41749.47,"cash_usd_m":3868.97,"total_debt_incl_leases_usd_m":510.63,"perpetuals_usd_m":0.0,"net_cash_usd_m":3358.34,"ev_usd_m":38391.13,"gold_purity_pct":98.5,"wacc_tier":2,"base_wacc":0.1,"eff_tax_rate":0.25,"nci_factor":1.0,"reserve_standard":"JORC (2012)","pp_reserves_moz":26.685,"lom_years":12.71,"base_aisc_usd_oz":1680.0,"historical_2024_2026":{"fy2024":{"period_label":"2024A","prod_koz":1126.8,"realized_gold_usd_oz":2395.0,"aisc_usd_oz":1458.0,"revenue_usd_m":2989.94,"ebitda_usd_m":1392.27,"attr_npat_usd_m":481.37,"cfo_usd_m":876.46,"capex_usd_m":487.05,"strict_fcf_usd_m":389.41},"fy2025":{"period_label":"2025A","prod_koz":1314.0,"realized_gold_usd_oz":3524.0,"aisc_usd_oz":1501.0,"revenue_usd_m":5383.48,"ebitda_usd_m":3391.89,"attr_npat_usd_m":1601.56,"cfo_usd_m":2402.47,"capex_usd_m":615.25,"strict_fcf_usd_m":1787.22},"ytd2026":{"period_label":"H1 2026","prod_koz":752.33,"realized_gold_usd_oz":4630.0,"aisc_usd_oz":1678.0,"revenue_usd_m":3987.1,"ebitda_usd_m":2726.67,"attr_npat_usd_m":1450.53,"cfo_usd_m":1798.35,"capex_usd_m":381.82,"strict_fcf_usd_m":1416.53}},"discoveries":"承接紫金全球海外純金資產：收購並擴建蘇里南 Rosebel、加納 Akyem（擬擴至 13Mtpa）、哥倫比亞高品位 Buriticá、澳洲 Norton Gold Fields、哈薩克 Raygorodok 及圭亞那 Aurora，另有巴新 Porgera 24.5% 合營權益。","prod_2026e_2035e_attr_koz":[1715.0,1890.0,2100.0,2200.0,2300.0,2300.0,2300.0,2300.0,2300.0,2300.0],"growth_capex_2026e_2035e_attr_usd_m":[390.0,390.0,335.0,250.0,200.0,150.0,150.0,150.0,150.0,150.0],"caveats":"Porgera 24.5% 屬權益法合營不併入合併 EBITDA/CFO；公司屬半年報披露口徑，2026 YTD 為 2026H1 實績。","prod_2026e_2030e_koz":{"2026E":1715.0,"2027E":1890.0,"2028E":2100.0,"2029E":2200.0,"2030E":2300.0}},{"ticker":"01818.HK","name_zh":"招金礦業","name_en":"Zhaojin Mining","market":"HK","exchange":"HKEX","local_ccy":"HKD","reporting_ccy":"RMB","fiscal_year_end":"12月31日","bs_period":"2026-09-30","quote_date":"2026-12-15","quote_source":"live","share_price_local":16.29,"a_share_price_rmb":null,"ah_premium_pct":null,"fx_usd_to_local":7.8336,"h_shares_m":3542.393,"a_shares_m":0.0,"shares_m":3542.393,"h_mktcap_usd_m":7366.42,"total_mktcap_usd_m":7366.42,"cash_usd_m":508.17,"total_debt_incl_leases_usd_m":2839.19,"perpetuals_usd_m":996.17,"net_cash_usd_m":-3327.19,"ev_usd_m":10693.61,"gold_purity_pct":92.0,"wacc_tier":2,"base_wacc":0.1,"eff_tax_rate":0.25,"nci_factor":1.0,"reserve_standard":"JORC (2012)","pp_reserves_moz":13.706,"lom_years":18.4,"base_aisc_usd_oz":1850.0,"historical_2024_2026":{"fy2024":{"period_label":"2024A","prod_koz":501.13,"realized_gold_usd_oz":2410.0,"aisc_usd_oz":1550.0,"revenue_usd_m":1730.99,"ebitda_usd_m":618.67,"attr_npat_usd_m":217.42,"cfo_usd_m":389.21,"capex_usd_m":310.18,"strict_fcf_usd_m":79.03},"fy2025":{"period_label":"2025A","prod_koz":540.87,"realized_gold_usd_oz":3550.0,"aisc_usd_oz":1750.0,"revenue_usd_m":2705.82,"ebitda_usd_m":1179.32,"attr_npat_usd_m":541.6,"cfo_usd_m":964.85,"capex_usd_m":443.53,"strict_fcf_usd_m":521.32},"ytd2026":{"period_label":"9M 2026(產量/AISC為H1)","prod_koz":218.54,"realized_gold_usd_oz":4480.0,"aisc_usd_oz":1950.0,"revenue_usd_m":2024.66,"ebitda_usd_m":737.13,"attr_npat_usd_m":295.15,"cfo_usd_m":496.34,"capex_usd_m":204.83,"strict_fcf_usd_m":291.51}},"discoveries":"主導開發中國首座海上巨型金礦山東萊州海域金礦（70% 權益，儲量約 4.78 百萬盎司權益，2026 試車、2027-2028 爬坡至 15-20 噸/年）；併購科特迪瓦 Abujar 金礦（Tietto）並深部增儲大尹格莊與夏甸。","prod_2026e_2035e_attr_koz":[475.0,610.0,745.0,820.0,850.0,850.0,850.0,850.0,850.0,850.0],"growth_capex_2026e_2035e_attr_usd_m":[200.0,250.0,180.0,120.0,80.0,60.0,60.0,60.0,60.0,60.0],"caveats":"淨現金嚴格扣減約 9.96 億美元永續債；2026_9M 季報未單獨披露季內 AISC，基準 AISC 採 2026H1 實績及海域投產攤薄口徑。","prod_2026e_2030e_koz":{"2026E":475.0,"2027E":610.0,"2028E":745.0,"2029E":820.0,"2030E":850.0}},{"ticker":"06693.HK","name_zh":"赤峰黃金","name_en":"Chifeng Gold","market":"HK","exchange":"HKEX/SSE","local_ccy":"HKD","reporting_ccy":"RMB","fiscal_year_end":"12月31日","bs_period":"2026-09-30(備考配售)","quote_date":"2026-12-15","quote_source":"live","share_price_local":33.92,"a_share_price_rmb":39.2,"ah_premium_pct":35.4,"fx_usd_to_local":7.8336,"h_shares_m":547.403,"a_shares_m":1663.911,"shares_m":2211.314,"h_mktcap_usd_m":2370.29,"total_mktcap_usd_m":12122.59,"cash_usd_m":1834.52,"total_debt_incl_leases_usd_m":111.96,"perpetuals_usd_m":0.0,"net_cash_usd_m":1722.56,"ev_usd_m":10400.03,"gold_purity_pct":88.5,"wacc_tier":2,"base_wacc":0.1,"eff_tax_rate":0.25,"nci_factor":1.0,"reserve_standard":"JORC (2012 / SRK)","pp_reserves_moz":2.652,"lom_years":5.47,"base_aisc_usd_oz":2150.0,"historical_2024_2026":{"fy2024":{"period_label":"2024A","prod_koz":409.37,"realized_gold_usd_oz":2445.1,"aisc_usd_oz":1311.4,"revenue_usd_m":1352.62,"ebitda_usd_m":637.19,"attr_npat_usd_m":264.41,"cfo_usd_m":489.82,"capex_usd_m":227.77,"strict_fcf_usd_m":262.05},"fy2025":{"period_label":"2025A","prod_koz":382.55,"realized_gold_usd_oz":3488.4,"aisc_usd_oz":1737.8,"revenue_usd_m":1894.02,"ebitda_usd_m":930.14,"attr_npat_usd_m":461.93,"cfo_usd_m":832.57,"capex_usd_m":348.73,"strict_fcf_usd_m":483.84},"ytd2026":{"period_label":"9M 2026","prod_koz":229.14,"realized_gold_usd_oz":4544.5,"aisc_usd_oz":2305.3,"revenue_usd_m":1511.62,"ebitda_usd_m":770.83,"attr_npat_usd_m":342.5,"cfo_usd_m":467.05,"capex_usd_m":356.3,"strict_fcf_usd_m":110.75}},"discoveries":"老撾萬象塞班礦區重大發現 SND 斑岩金銅礦（首次評估獲 170 噸黃金即 5.47 百萬盎司資源及 81 萬噸銅，尚待轉入 P&P 儲量）；併購加納 Wassa 金礦（55.8% 實際權益）並持有中國超高品位五龍（9.24g/t）及吉隆金礦。","prod_2026e_2035e_attr_koz":[345.0,420.0,485.0,500.0,500.0,500.0,500.0,500.0,500.0,500.0],"growth_capex_2026e_2035e_attr_usd_m":[165.0,191.0,155.0,100.0,60.0,40.0,40.0,40.0,40.0,40.0],"caveats":"A+H 雙重上市，估值嚴格對標 A+H 實算合併總市值；嚴格按現行已審 P&P 儲量壽命 5.47 年截斷 DCF（未將老撾 SND 5.47 百萬盎司資源轉儲計入基準情景，屬顯著潛在上行期權）。","prod_2026e_2030e_koz":{"2026E":345.0,"2027E":420.0,"2028E":485.0,"2029E":500.0,"2030E":500.0}},{"ticker":"03939.HK","name_zh":"萬國黃金集團","name_en":"Wanguo Gold Group","market":"HK","exchange":"HKEX","local_ccy":"HKD","reporting_ccy":"RMB","fiscal_year_end":"12月31日","bs_period":"2026-06-30(備考CB)","quote_date":"2026-12-15","quote_source":"live","share_price_local":12.85,"a_share_price_rmb":null,"ah_premium_pct":null,"fx_usd_to_local":7.8336,"h_shares_m":4403.346,"a_shares_m":0.0,"shares_m":4403.346,"h_mktcap_usd_m":7223.12,"total_mktcap_usd_m":7223.12,"cash_usd_m":802.2,"total_debt_incl_leases_usd_m":720.86,"perpetuals_usd_m":0.0,"net_cash_usd_m":81.34,"ev_usd_m":7141.78,"gold_purity_pct":86.0,"wacc_tier":3,"base_wacc":0.12,"eff_tax_rate":0.22,"nci_factor":1.0,"reserve_standard":"JORC (2012)","pp_reserves_moz":6.999,"lom_years":24.3,"base_aisc_usd_oz":1320.0,"historical_2024_2026":{"fy2024":{"period_label":"2024A","prod_koz":67.52,"realized_gold_usd_oz":2410.0,"aisc_usd_oz":1210.0,"revenue_usd_m":281.07,"ebitda_usd_m":137.2,"attr_npat_usd_m":86.23,"cfo_usd_m":126.38,"capex_usd_m":29.83,"strict_fcf_usd_m":96.55},"fy2025":{"period_label":"2025A","prod_koz":87.43,"realized_gold_usd_oz":3550.0,"aisc_usd_oz":1250.0,"revenue_usd_m":473.74,"ebitda_usd_m":331.51,"attr_npat_usd_m":203.06,"cfo_usd_m":243.39,"capex_usd_m":120.55,"strict_fcf_usd_m":122.84},"ytd2026":{"period_label":"H1 2026","prod_koz":45.14,"realized_gold_usd_oz":4460.0,"aisc_usd_oz":1320.0,"revenue_usd_m":279.24,"ebitda_usd_m":203.83,"attr_npat_usd_m":135.67,"cfo_usd_m":106.21,"capex_usd_m":124.55,"strict_fcf_usd_m":-18.34}},"discoveries":"收購並重啟所羅門群島世界級 Gold Ridge 金岭金礦（總資源 13.23 百萬盎司、P&P 儲量 7.78 百萬盎司，2026-12 權益增至 90.0%），正推進浮選廠由 3.5Mtpa 擴建至 13.5Mtpa；2026 年 8 月完成 55 億港元 CB 融資鎖定擴產資金。","prod_2026e_2035e_attr_koz":[102.0,198.0,288.0,320.0,340.0,340.0,340.0,340.0,340.0,340.0],"growth_capex_2026e_2035e_attr_usd_m":[184.0,218.0,138.0,60.0,40.0,30.0,30.0,30.0,30.0,30.0],"caveats":"資產高度集中於所羅門群島單一前沿法域，適用三級 WACC 12.0%；備考資產負債表已反映 55 億港元 CB 現金與負債。","prod_2026e_2030e_koz":{"2026E":102.0,"2027E":198.0,"2028E":288.0,"2029E":320.0,"2030E":340.0}},{"ticker":"01787.HK","name_zh":"山東黃金","name_en":"Shandong Gold","market":"HK","exchange":"HKEX/SSE","local_ccy":"HKD","reporting_ccy":"RMB","fiscal_year_end":"12月31日","bs_period":"2026-09-30","quote_date":"2026-12-15","quote_source":"live","share_price_local":16.97,"a_share_price_rmb":24.71,"ah_premium_pct":70.5,"fx_usd_to_local":7.8336,"h_shares_m":995.486,"a_shares_m":3614.443,"shares_m":4609.929,"h_mktcap_usd_m":2156.53,"total_mktcap_usd_m":15510.33,"cash_usd_m":1749.88,"total_debt_incl_leases_usd_m":10409.36,"perpetuals_usd_m":2103.71,"net_cash_usd_m":-10763.19,"ev_usd_m":26273.52,"gold_purity_pct":91.0,"wacc_tier":2,"base_wacc":0.1,"eff_tax_rate":0.25,"nci_factor":1.0,"reserve_standard":"中國/國際審計(JORC/NI43-101)","pp_reserves_moz":24.963,"lom_years":14.26,"base_aisc_usd_oz":2080.0,"historical_2024_2026":{"fy2024":{"period_label":"2024A","prod_koz":1291.43,"realized_gold_usd_oz":2555.7,"aisc_usd_oz":1650.0,"revenue_usd_m":12366.22,"ebitda_usd_m":1943.03,"attr_npat_usd_m":442.32,"cfo_usd_m":1999.11,"capex_usd_m":3012.65,"strict_fcf_usd_m":-1013.54},"fy2025":{"period_label":"2025A","prod_koz":1336.02,"realized_gold_usd_oz":3660.0,"aisc_usd_oz":1950.0,"revenue_usd_m":15628.6,"ebitda_usd_m":2740.23,"attr_npat_usd_m":710.25,"cfo_usd_m":3220.92,"capex_usd_m":1937.48,"strict_fcf_usd_m":1283.44},"ytd2026":{"period_label":"9M 2026","prod_koz":716.4,"realized_gold_usd_oz":4320.0,"aisc_usd_oz":2120.0,"revenue_usd_m":13562.51,"ebitda_usd_m":2514.26,"attr_npat_usd_m":476.65,"cfo_usd_m":1397.58,"capex_usd_m":1363.18,"strict_fcf_usd_m":34.4}},"discoveries":"探獲世界級膠東西嶺單體特大型金礦（超 590 噸）並整合三山島 15kt/d 與焦家成礦帶；海外收購加納 Cardinal Namdini（85%）、合營阿根廷 Veladero（50%），並通過持股 28.89% 之山金國際收購納米比亞 Osino Twin Hills 項目。","prod_2026e_2035e_attr_koz":[1190.0,1500.0,1750.0,1850.0,1900.0,1900.0,1900.0,1900.0,1900.0,1900.0],"growth_capex_2026e_2035e_attr_usd_m":[634.0,615.0,512.0,420.0,350.0,250.0,250.0,250.0,250.0,250.0],"caveats":"A+H 雙重上市，估值嚴格對標 A+H 實算合併總市值；淨負債嚴格計入約 21.04 億美元永續債，且產量與 Growth Capex 已按權益口徑剔除山金國際少數股東權益。","prod_2026e_2030e_koz":{"2026E":1190.0,"2027E":1500.0,"2028E":1750.0,"2029E":1850.0,"2030E":1900.0}},{"ticker":"01712.HK","name_zh":"龍資源","name_en":"Dragon Mining","market":"HK","exchange":"HKEX","local_ccy":"HKD","reporting_ccy":"AUD","fiscal_year_end":"12月31日","bs_period":"2026-06-30","quote_date":"2026-12-15","quote_source":"live","share_price_local":7.135,"a_share_price_rmb":null,"ah_premium_pct":null,"fx_usd_to_local":7.8336,"h_shares_m":189.716,"a_shares_m":0.0,"shares_m":189.716,"h_mktcap_usd_m":172.8,"total_mktcap_usd_m":172.8,"cash_usd_m":113.19,"total_debt_incl_leases_usd_m":0.24,"perpetuals_usd_m":0.0,"net_cash_usd_m":112.95,"ev_usd_m":59.85,"gold_purity_pct":99.5,"wacc_tier":1,"base_wacc":0.08,"eff_tax_rate":0.22,"nci_factor":1.0,"reserve_standard":"JORC (2012)","pp_reserves_moz":0.23,"lom_years":7.19,"base_aisc_usd_oz":1950.0,"historical_2024_2026":{"fy2024":{"period_label":"2024A","prod_koz":20.52,"realized_gold_usd_oz":2430.0,"aisc_usd_oz":null,"revenue_usd_m":47.91,"ebitda_usd_m":16.48,"attr_npat_usd_m":8.47,"cfo_usd_m":16.18,"capex_usd_m":2.75,"strict_fcf_usd_m":13.43},"fy2025":{"period_label":"2025A","prod_koz":26.27,"realized_gold_usd_oz":3543.0,"aisc_usd_oz":1950.0,"revenue_usd_m":94.6,"ebitda_usd_m":57.02,"attr_npat_usd_m":39.64,"cfo_usd_m":48.34,"capex_usd_m":7.49,"strict_fcf_usd_m":40.85},"ytd2026":{"period_label":"H1 2026","prod_koz":17.33,"realized_gold_usd_oz":4622.0,"aisc_usd_oz":null,"revenue_usd_m":70.64,"ebitda_usd_m":55.53,"attr_npat_usd_m":41.99,"cfo_usd_m":48.84,"capex_usd_m":3.46,"strict_fcf_usd_m":45.38}},"discoveries":"深耕北歐芬蘭 Jokisivu 地下金礦及 Vammala 選廠體系（已批 P&P 儲量 230 千盎司）；另持瑞典 Fäboliden 項目（310 千盎司 P&P，待環評復產許可，基準 DCF 嚴格置零）。","prod_2026e_2035e_attr_koz":[33.0,32.0,32.0,32.0,32.0,32.0,32.0,32.0,32.0,32.0],"growth_capex_2026e_2035e_attr_usd_m":[2.6,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0],"caveats":"深度淨現金微盤北歐純金礦商；基準情景嚴格僅計芬蘭已批 Jokisivu 7.19 年儲量壽命並將瑞典 Fäboliden 置零，若瑞典環評獲批將顯著延長壽命。","prod_2026e_2030e_koz":{"2026E":33.0,"2027E":32.0,"2028E":32.0,"2029E":32.0,"2030E":32.0}},{"ticker":"NEM","name_zh":"紐蒙特","name_en":"Newmont Corporation","market":"US","exchange":"NYSE","local_ccy":"USD","reporting_ccy":"USD","fiscal_year_end":"12月31日","bs_period":"2026-09-30","quote_date":"2026-12-14","quote_source":"NYSE_close_verified","share_price_local":103.45,"a_share_price_rmb":null,"ah_premium_pct":null,"fx_usd_to_local":1.0,"h_shares_m":null,"a_shares_m":0.0,"shares_m":1039.2,"h_mktcap_usd_m":null,"total_mktcap_usd_m":107505.24,"cash_usd_m":8827.0,"total_debt_incl_leases_usd_m":5584.0,"perpetuals_usd_m":0.0,"net_cash_usd_m":3243.0,"ev_usd_m":104262.24,"gold_purity_pct":85.2,"wacc_tier":2,"base_wacc":0.1,"eff_tax_rate":0.31,"nci_factor":1.0,"reserve_standard":"SEC S-K 1300","pp_reserves_moz":118.2,"lom_years":22.3,"base_aisc_usd_oz":1520.0,"historical_2024_2026":{"fy2024":{"period_label":"2024A","prod_koz":6850.0,"realized_gold_usd_oz":2408.0,"aisc_usd_oz":1408.0,"revenue_usd_m":18682.0,"ebitda_usd_m":8675.0,"attr_npat_usd_m":3348.0,"cfo_usd_m":6318.0,"capex_usd_m":3402.0,"strict_fcf_usd_m":2916.0},"fy2025":{"period_label":"2025A","prod_koz":5890.0,"realized_gold_usd_oz":3498.0,"aisc_usd_oz":1358.0,"revenue_usd_m":22669.0,"ebitda_usd_m":13480.0,"attr_npat_usd_m":7085.0,"cfo_usd_m":10334.0,"capex_usd_m":3035.0,"strict_fcf_usd_m":7299.0},"ytd2026":{"period_label":"9M 2026","prod_koz":3900.0,"realized_gold_usd_oz":4546.0,"aisc_usd_oz":1365.0,"revenue_usd_m":19788.0,"ebitda_usd_m":12862.0,"attr_npat_usd_m":7939.0,"cfo_usd_m":9477.0,"capex_usd_m":2216.0,"strict_fcf_usd_m":7261.0}},"discoveries":"1961 年發現內華達 Carlin 成礦帶並合資成立 NGM（38.5%）；2019 年收購 Goldcorp（100 億美元）及 2023 年收購 Newcrest（170 億美元，納入澳洲 Cadia、巴新 Lihir、加拿大 Red Chris）；2025 年 10 月加納綠地項目 Ahafo North 投產。","prod_2026e_2035e_attr_koz":[5280.0,5400.0,5500.0,5550.0,5600.0,5600.0,5600.0,5600.0,5600.0,5600.0],"growth_capex_2026e_2035e_attr_usd_m":[1400.0,1400.0,1400.0,1400.0,1400.0,1000.0,1000.0,1000.0,1000.0,1000.0],"caveats":"採用副產品口徑 AISC（2026E 指引 1,520 美元/盎司；聯產品口徑 9M26 為 1,869 美元/盎司），含約 14.8% 銅銀鉛鋅副產品抵減；加納擬議滑動權利金尚未計入指引。","prod_2026e_2030e_koz":{"2026E":5280.0,"2027E":5400.0,"2028E":5500.0,"2029E":5550.0,"2030E":5600.0}},{"ticker":"AEM","name_zh":"伊格爾礦業","name_en":"Agnico Eagle Mines","market":"US","exchange":"NYSE/TSX","local_ccy":"USD","reporting_ccy":"USD","fiscal_year_end":"12月31日","bs_period":"2026-09-30","quote_date":"2026-12-14","quote_source":"NYSE_close_verified","share_price_local":166.48,"a_share_price_rmb":null,"ah_premium_pct":null,"fx_usd_to_local":1.0,"h_shares_m":null,"a_shares_m":0.0,"shares_m":506.1,"h_mktcap_usd_m":null,"total_mktcap_usd_m":84255.53,"cash_usd_m":3613.1,"total_debt_incl_leases_usd_m":328.1,"perpetuals_usd_m":0.0,"net_cash_usd_m":3285.0,"ev_usd_m":80970.53,"gold_purity_pct":99.0,"wacc_tier":1,"base_wacc":0.08,"eff_tax_rate":0.33,"nci_factor":1.0,"reserve_standard":"NI 43-101","pp_reserves_moz":55.4,"lom_years":16.3,"base_aisc_usd_oz":1550.0,"historical_2024_2026":{"fy2024":{"period_label":"2024A","prod_koz":3485.3,"realized_gold_usd_oz":2384.0,"aisc_usd_oz":1239.0,"revenue_usd_m":8285.8,"ebitda_usd_m":4694.0,"attr_npat_usd_m":1895.6,"cfo_usd_m":3961.0,"capex_usd_m":1817.9,"strict_fcf_usd_m":2143.1},"fy2025":{"period_label":"2025A","prod_koz":3447.4,"realized_gold_usd_oz":3454.0,"aisc_usd_oz":1339.0,"revenue_usd_m":11907.9,"ebitda_usd_m":8090.0,"attr_npat_usd_m":4461.5,"cfo_usd_m":6817.0,"capex_usd_m":2418.2,"strict_fcf_usd_m":4398.8},"ytd2026":{"period_label":"9M 2026","prod_koz":2494.9,"realized_gold_usd_oz":4537.0,"aisc_usd_oz":1529.0,"revenue_usd_m":11486.0,"ebitda_usd_m":8214.2,"attr_npat_usd_m":4648.8,"cfo_usd_m":5245.0,"capex_usd_m":2325.8,"strict_fcf_usd_m":2919.2}},"discoveries":"魁北克 LaRonde 旗艦發現及芬蘭歐洲最大金礦 Kittilä；2022 年合併 Kirkland Lake（獲加拿大最大金礦 Detour Lake 及超高品位 Fosterville）；2023 年全資控制 Canadian Malartic/Odyssey 巨型地下礦；2026 年拍板 Hope Bay 建設並收購芬蘭 Ikkari。","prod_2026e_2035e_attr_koz":[3350.0,3350.0,3400.0,3550.0,3800.0,3800.0,3800.0,3800.0,3800.0,3800.0],"growth_capex_2026e_2035e_attr_usd_m":[1600.0,1600.0,1600.0,1600.0,1600.0,900.0,900.0,900.0,900.0,900.0],"caveats":"逾 95% 產量位於加拿大、澳洲及芬蘭一級法域（適用 8.0% WACC）；2026 年 7 月 Canadian Malartic Barnat 邊坡滑動短期影響 2026-2028 年約 60-150 千盎司/年產量。","prod_2026e_2030e_koz":{"2026E":3350.0,"2027E":3350.0,"2028E":3400.0,"2029E":3550.0,"2030E":3800.0}},{"ticker":"B","name_zh":"巴里克礦業","name_en":"Barrick Mining","market":"US","exchange":"NYSE/TSX","local_ccy":"USD","reporting_ccy":"USD","fiscal_year_end":"12月31日","bs_period":"2026-09-30","quote_date":"2026-12-14","quote_source":"NYSE_close_verified","share_price_local":33.69,"a_share_price_rmb":null,"ah_premium_pct":null,"fx_usd_to_local":1.0,"h_shares_m":null,"a_shares_m":0.0,"shares_m":1641.0,"h_mktcap_usd_m":null,"total_mktcap_usd_m":55285.29,"cash_usd_m":5589.0,"total_debt_incl_leases_usd_m":4680.0,"perpetuals_usd_m":0.0,"net_cash_usd_m":909.0,"ev_usd_m":54376.29,"gold_purity_pct":89.3,"wacc_tier":2,"base_wacc":0.1,"eff_tax_rate":0.3,"nci_factor":1.0,"reserve_standard":"NI 43-101","pp_reserves_moz":85.0,"lom_years":27.6,"base_aisc_usd_oz":1830.0,"historical_2024_2026":{"fy2024":{"period_label":"2024A","prod_koz":3911.0,"realized_gold_usd_oz":2397.0,"aisc_usd_oz":1484.0,"revenue_usd_m":12922.0,"ebitda_usd_m":7005.0,"attr_npat_usd_m":2144.0,"cfo_usd_m":4491.0,"capex_usd_m":3174.0,"strict_fcf_usd_m":1317.0},"fy2025":{"period_label":"2025A","prod_koz":3255.0,"realized_gold_usd_oz":3501.0,"aisc_usd_oz":1637.0,"revenue_usd_m":16956.0,"ebitda_usd_m":11312.0,"attr_npat_usd_m":4993.0,"cfo_usd_m":7689.0,"capex_usd_m":3821.0,"strict_fcf_usd_m":3868.0},"ytd2026":{"period_label":"9M 2026","prod_koz":2331.0,"realized_gold_usd_oz":4486.0,"aisc_usd_oz":1831.0,"revenue_usd_m":15583.0,"ebitda_usd_m":7781.0,"attr_npat_usd_m":4136.0,"cfo_usd_m":6747.0,"capex_usd_m":3490.0,"strict_fcf_usd_m":3257.0}},"discoveries":"主導運營全球最大金礦綜合體內華達 NGM（61.5%），2018 年於 Cortez 毗鄰探獲 21 世紀頂級高品位 Fourmile（100% 獨資，2025 資源翻倍）；2019 年合併 Randgold 獲剛果金 Kibali 及馬里 Loulo-Gounkoto；同步推進贊比亞 Lumwana 銅金擴建。","prod_2026e_2035e_attr_koz":[3075.0,3150.0,3250.0,3300.0,3350.0,3350.0,3350.0,3350.0,3350.0,3350.0],"growth_capex_2026e_2035e_attr_usd_m":[1900.0,1900.0,1900.0,1900.0,1900.0,1200.0,1200.0,1200.0,1200.0,1200.0],"caveats":"2025 年 5 月更名為 Barrick Mining 並改代碼為 B；正推進北美金礦資產分拆 IPO 評估，且巴基斯坦 Reko Diq 因 2026 年 12 月營地遇襲暫停，增長資本開支仍處高峰。","prod_2026e_2030e_koz":{"2026E":3075.0,"2027E":3150.0,"2028E":3250.0,"2029E":3300.0,"2030E":3350.0}},{"ticker":"KGC","name_zh":"金羅斯黃金","name_en":"Kinross Gold","market":"US","exchange":"NYSE/TSX","local_ccy":"USD","reporting_ccy":"USD","fiscal_year_end":"12月31日","bs_period":"2026-09-30","quote_date":"2026-12-14","quote_source":"NYSE_close_verified","share_price_local":18.32,"a_share_price_rmb":null,"ah_premium_pct":null,"fx_usd_to_local":1.0,"h_shares_m":null,"a_shares_m":0.0,"shares_m":1183.9,"h_mktcap_usd_m":null,"total_mktcap_usd_m":21689.05,"cash_usd_m":2638.4,"total_debt_incl_leases_usd_m":739.2,"perpetuals_usd_m":0.0,"net_cash_usd_m":1899.2,"ev_usd_m":19789.85,"gold_purity_pct":98.5,"wacc_tier":2,"base_wacc":0.1,"eff_tax_rate":0.305,"nci_factor":1.0,"reserve_standard":"NI 43-101","pp_reserves_moz":20.9,"lom_years":10.5,"base_aisc_usd_oz":1800.0,"historical_2024_2026":{"fy2024":{"period_label":"2024A","prod_koz":2128.1,"realized_gold_usd_oz":2393.0,"aisc_usd_oz":1388.0,"revenue_usd_m":5148.8,"ebitda_usd_m":2687.8,"attr_npat_usd_m":948.8,"cfo_usd_m":2446.4,"capex_usd_m":1075.5,"strict_fcf_usd_m":1370.9},"fy2025":{"period_label":"2025A","prod_koz":2012.1,"realized_gold_usd_oz":3423.0,"aisc_usd_oz":1571.0,"revenue_usd_m":7051.1,"ebitda_usd_m":4382.6,"attr_npat_usd_m":2390.1,"cfo_usd_m":3760.5,"capex_usd_m":1194.2,"strict_fcf_usd_m":2566.3},"ytd2026":{"period_label":"9M 2026","prod_koz":1409.6,"realized_gold_usd_oz":4549.0,"aisc_usd_oz":1827.0,"revenue_usd_m":6420.5,"ebitda_usd_m":4113.8,"attr_npat_usd_m":2270.4,"cfo_usd_m":2999.8,"capex_usd_m":1133.8,"strict_fcf_usd_m":1866.0}},"discoveries":"2022 年以 14 億美元收購加拿大安大略頂級發現 Great Bear（LP 斷層帶，目標 2029 年底投產，年產逾 500 千盎司且 AISC 低於 1,000 美元）；核心在產礦包括巴西 Paracatu、毛里塔尼亞 Tasiast 及美國阿拉斯加 Fort Knox/Manh Choh。","prod_2026e_2035e_attr_koz":[1950.0,2000.0,2000.0,2050.0,2300.0,2300.0,2300.0,2300.0,2300.0,2300.0],"growth_capex_2026e_2035e_attr_usd_m":[1050.0,1050.0,1050.0,1050.0,600.0,400.0,400.0,400.0,400.0,400.0],"caveats":"20.9 百萬盎司 P&P 儲量尚未計入 Great Bear（目前列為資源量待轉儲）；2026-2029E 增長資本開支受 Great Bear 建廠拉高，2030E 起回落。","prod_2026e_2030e_koz":{"2026E":1950.0,"2027E":2000.0,"2028E":2000.0,"2029E":2050.0,"2030E":2300.0}},{"ticker":"GFI","name_zh":"金田公司","name_en":"Gold Fields","market":"US","exchange":"NYSE/JSE","local_ccy":"USD","reporting_ccy":"USD","fiscal_year_end":"12月31日","bs_period":"2026-09-30","quote_date":"2026-12-14","quote_source":"NYSE_close_verified","share_price_local":36.25,"a_share_price_rmb":null,"ah_premium_pct":null,"fx_usd_to_local":1.0,"h_shares_m":null,"a_shares_m":0.0,"shares_m":895.0,"h_mktcap_usd_m":null,"total_mktcap_usd_m":32443.75,"cash_usd_m":2197.1,"total_debt_incl_leases_usd_m":3178.1,"perpetuals_usd_m":0.0,"net_cash_usd_m":-981.0,"ev_usd_m":33424.75,"gold_purity_pct":96.0,"wacc_tier":2,"base_wacc":0.1,"eff_tax_rate":0.34,"nci_factor":1.0,"reserve_standard":"SAMREC / SK-1300","pp_reserves_moz":48.3,"lom_years":19.3,"base_aisc_usd_oz":1920.0,"historical_2024_2026":{"fy2024":{"period_label":"2024A","prod_koz":2071.0,"realized_gold_usd_oz":2418.0,"aisc_usd_oz":1629.0,"revenue_usd_m":5201.6,"ebitda_usd_m":2860.0,"attr_npat_usd_m":1245.0,"cfo_usd_m":1986.2,"capex_usd_m":1183.4,"strict_fcf_usd_m":802.8},"fy2025":{"period_label":"2025A","prod_koz":2438.0,"realized_gold_usd_oz":3496.0,"aisc_usd_oz":1645.0,"revenue_usd_m":8751.3,"ebitda_usd_m":5546.0,"attr_npat_usd_m":3567.4,"cfo_usd_m":4534.1,"capex_usd_m":1398.5,"strict_fcf_usd_m":3135.6},"ytd2026":{"period_label":"H1 2026(產量9M)","prod_koz":1872.0,"realized_gold_usd_oz":4681.0,"aisc_usd_oz":1893.0,"revenue_usd_m":5936.9,"ebitda_usd_m":3850.0,"attr_npat_usd_m":1854.6,"cfo_usd_m":3107.8,"capex_usd_m":709.1,"strict_fcf_usd_m":2398.7}},"discoveries":"綠地發現智利超高品位 Salares Norte（2025 商產、2026-2028 年產約 600 千盎司）；2024 年收購 Osisko 獲魁北克 Windfall（2026 年 10 月獲環評）；2025 年收購 Gold Road 實現澳洲 Gruyere 100% 控股；南非 South Deep 逾 31 百萬盎司超長壽命。","prod_2026e_2035e_attr_koz":[2550.0,2650.0,2800.0,2950.0,3100.0,3100.0,3100.0,3100.0,3100.0,3100.0],"growth_capex_2026e_2035e_attr_usd_m":[450.0,700.0,700.0,700.0,400.0,300.0,300.0,300.0,300.0,300.0],"caveats":"IFRS 現金流已還原扣除於 CFO 內之股息支出（派息前 CFO 4,534.1 百萬美元）以對齊美加同業；加納 Tarkwa 五項採礦租約於 2027 年 4 月到期正商談續約；2026 年 12 月 8 日已正式撤回收購 Northern Star 提議。","prod_2026e_2030e_koz":{"2026E":2550.0,"2027E":2650.0,"2028E":2800.0,"2029E":2950.0,"2030E":3100.0}},{"ticker":"NST.AX","name_zh":"北星資源","name_en":"Northern Star Resources","market":"AU","exchange":"ASX","local_ccy":"AUD","reporting_ccy":"AUD","fiscal_year_end":"6月30日(FY27=Yr1)","bs_period":"2026-09-30(債2026-06-30)","quote_date":"2026-12-15","quote_source":"ASX_close_verified","share_price_local":24.28,"a_share_price_rmb":null,"ah_premium_pct":null,"fx_usd_to_local":1.55135,"h_shares_m":null,"a_shares_m":0.0,"shares_m":1425.44,"h_mktcap_usd_m":null,"total_mktcap_usd_m":22309.4,"cash_usd_m":773.52,"total_debt_incl_leases_usd_m":1111.74,"perpetuals_usd_m":0.0,"net_cash_usd_m":-338.22,"ev_usd_m":22647.62,"gold_purity_pct":99.6,"wacc_tier":1,"base_wacc":0.08,"eff_tax_rate":0.308,"nci_factor":1.0,"reserve_standard":"JORC (2012)","pp_reserves_moz":28.42,"lom_years":14.2,"base_aisc_usd_oz":2095.0,"historical_2024_2026":{"fy2024":{"period_label":"FY24(6月年結)","prod_koz":1621.0,"realized_gold_usd_oz":1988.0,"aisc_usd_oz":1215.0,"revenue_usd_m":3227.82,"ebitda_usd_m":1437.93,"attr_npat_usd_m":418.79,"cfo_usd_m":1357.98,"capex_usd_m":944.5,"strict_fcf_usd_m":413.48},"fy2025":{"period_label":"FY25(6月年結)","prod_koz":1634.0,"realized_gold_usd_oz":2542.0,"aisc_usd_oz":1402.0,"revenue_usd_m":4157.5,"ebitda_usd_m":2269.32,"attr_npat_usd_m":868.26,"cfo_usd_m":1914.16,"capex_usd_m":1481.1,"strict_fcf_usd_m":433.06},"ytd2026":{"period_label":"FY26(6月年結)","prod_koz":1543.0,"realized_gold_usd_oz":3343.0,"aisc_usd_oz":1831.0,"revenue_usd_m":5174.56,"ebitda_usd_m":2898.88,"attr_npat_usd_m":1129.73,"cfo_usd_m":2160.82,"capex_usd_m":1841.38,"strict_fcf_usd_m":319.44}},"discoveries":"100% 控股西澳 KCGM 超級礦坑（15.0 百萬盎司儲量，27Mtpa 選廠擴建剛於 Q1 FY27 投產）；FY25 收購 De Grey Mining 奪得西澳 Pilbara 一級發現 Hemi（5.51 百萬盎司儲量、13.2 百萬盎司資源，預計 FY27 底 FID）；另持西澳 Jundee 及阿拉斯加 Pogo。","prod_2026e_2035e_attr_koz":[1575.0,1750.0,1900.0,2050.0,2050.0,2050.0,2050.0,2050.0,2050.0,2050.0],"growth_capex_2026e_2035e_attr_usd_m":[1200.0,850.0,850.0,850.0,400.0,300.0,300.0,300.0,300.0,300.0],"caveats":"6 月 30 日財年（預測 Yr1–Yr5 對應 FY27E–FY31E）；處於 KCGM 與 Hemi 資本開支高峰期，且 647.5 千盎司低價套保將於 FY28 底清零。","prod_2026e_2030e_koz":{"FY27E":1575.0,"FY28E":1750.0,"FY29E":1900.0,"FY30E":2050.0,"FY31E":2050.0}},{"ticker":"EVN.AX","name_zh":"進化礦業","name_en":"Evolution Mining","market":"AU","exchange":"ASX","local_ccy":"AUD","reporting_ccy":"AUD","fiscal_year_end":"6月30日(FY27=Yr1)","bs_period":"2026-09-30(債2026-06-30)","quote_date":"2026-12-15","quote_source":"ASX_close_verified","share_price_local":12.49,"a_share_price_rmb":null,"ah_premium_pct":null,"fx_usd_to_local":1.55135,"h_shares_m":null,"a_shares_m":0.0,"shares_m":2031.09,"h_mktcap_usd_m":null,"total_mktcap_usd_m":16352.42,"cash_usd_m":947.56,"total_debt_incl_leases_usd_m":913.01,"perpetuals_usd_m":0.0,"net_cash_usd_m":34.55,"ev_usd_m":16317.86,"gold_purity_pct":77.0,"wacc_tier":1,"base_wacc":0.08,"eff_tax_rate":0.3,"nci_factor":1.0,"reserve_standard":"JORC (2012)","pp_reserves_moz":12.0,"lom_years":17.3,"base_aisc_usd_oz":1221.0,"historical_2024_2026":{"fy2024":{"period_label":"FY24(6月年結)","prod_koz":716.7,"realized_gold_usd_oz":2092.0,"aisc_usd_oz":969.0,"revenue_usd_m":2109.24,"ebitda_usd_m":992.64,"attr_npat_usd_m":276.99,"cfo_usd_m":840.47,"capex_usd_m":602.31,"strict_fcf_usd_m":238.22},"fy2025":{"period_label":"FY25(6月年結)","prod_koz":751.0,"realized_gold_usd_oz":2787.0,"aisc_usd_oz":1019.0,"revenue_usd_m":2820.21,"ebitda_usd_m":1430.23,"attr_npat_usd_m":600.27,"cfo_usd_m":1274.55,"capex_usd_m":762.42,"strict_fcf_usd_m":512.13},"ytd2026":{"period_label":"FY26(6月年結)","prod_koz":715.0,"realized_gold_usd_oz":4088.0,"aisc_usd_oz":1165.0,"revenue_usd_m":3773.31,"ebitda_usd_m":2152.68,"attr_npat_usd_m":1001.3,"cfo_usd_m":1789.72,"capex_usd_m":817.61,"strict_fcf_usd_m":972.11}},"discoveries":"澳洲 Cowal 地下礦投產並獲批延壽至 2042 年（5.1 百萬盎司儲量）；2022 年全購昆士蘭銅金名礦 Ernest Henry（Bert 礦體 FY26 獲批）及 2023 年收購 Northparkes 80%；另持加拿大安大略 Red Lake 及西澳 Mungari。","prod_2026e_2035e_attr_koz":[695.0,710.0,730.0,740.0,740.0,740.0,740.0,740.0,740.0,740.0],"growth_capex_2026e_2035e_attr_usd_m":[696.0,450.0,450.0,450.0,250.0,200.0,200.0,200.0,200.0,200.0],"caveats":"6 月 30 日財年；FY26 銅營收佔 21.6%，銅副產品抵減令其 AISC 居全球最低檔（1,221 美元/盎司）；FY26 底已實現 100% 無套保。","prod_2026e_2030e_koz":{"FY27E":695.0,"FY28E":710.0,"FY29E":730.0,"FY30E":740.0,"FY31E":740.0}},{"ticker":"PRU.AX","name_zh":"珀爾修斯礦業","name_en":"Perseus Mining","market":"AU","exchange":"ASX/TSX","local_ccy":"AUD","reporting_ccy":"USD","fiscal_year_end":"6月30日(FY27=Yr1)","bs_period":"2026-09-30(租2026-06-30)","quote_date":"2026-12-15","quote_source":"ASX_close_verified","share_price_local":6.52,"a_share_price_rmb":null,"ah_premium_pct":null,"fx_usd_to_local":1.55135,"h_shares_m":null,"a_shares_m":0.0,"shares_m":1327.1,"h_mktcap_usd_m":null,"total_mktcap_usd_m":5577.53,"cash_usd_m":900.0,"total_debt_incl_leases_usd_m":2.1,"perpetuals_usd_m":0.0,"net_cash_usd_m":897.9,"ev_usd_m":4679.63,"gold_purity_pct":100.0,"wacc_tier":3,"base_wacc":0.12,"eff_tax_rate":0.32,"nci_factor":0.86,"reserve_standard":"JORC (2012)","pp_reserves_moz":5.82,"lom_years":12.7,"base_aisc_usd_oz":1953.0,"historical_2024_2026":{"fy2024":{"period_label":"FY24(6月年結)","prod_koz":510.0,"realized_gold_usd_oz":2014.0,"aisc_usd_oz":1053.0,"revenue_usd_m":1025.8,"ebitda_usd_m":616.0,"attr_npat_usd_m":324.0,"cfo_usd_m":429.2,"capex_usd_m":121.3,"strict_fcf_usd_m":307.9},"fy2025":{"period_label":"FY25(6月年結)","prod_koz":496.6,"realized_gold_usd_oz":2513.0,"aisc_usd_oz":1235.0,"revenue_usd_m":1248.1,"ebitda_usd_m":726.9,"attr_npat_usd_m":370.9,"cfo_usd_m":536.7,"capex_usd_m":207.1,"strict_fcf_usd_m":329.5},"ytd2026":{"period_label":"FY26(6月年結)","prod_koz":405.0,"realized_gold_usd_oz":3693.0,"aisc_usd_oz":1750.0,"revenue_usd_m":1483.9,"ebitda_usd_m":844.7,"attr_npat_usd_m":428.2,"cfo_usd_m":666.4,"capex_usd_m":469.1,"strict_fcf_usd_m":197.3}},"discoveries":"FY24 收購 OreCorp 取得坦桑尼亞旗艦項目 Nyanzaga（4.11 百萬盎司儲量，截至 2026-09 已完工 88.4%，預計 2027 年 1 月出金並貢獻逾 200 千盎司/年）；科特迪瓦 Yaouré CMA 地下礦於 2026 年 7 月商產；FY26 出售蘇丹項目獲 2.6 億美元現金消除地緣隱患。","prod_2026e_2035e_attr_koz":[387.0,464.4,494.5,503.1,503.1,503.1,503.1,503.1,503.1,503.1],"growth_capex_2026e_2035e_attr_usd_m":[455.8,103.2,103.2,103.2,60.0,50.0,50.0,50.0,50.0,50.0],"caveats":"6 月 30 日財年，直接以美元報表；100% 非洲營運適用三級 WACC 12.0%；預測產量與資本開支已按 86% 權益口徑扣減約 14% 東道國政府少數股東權益（另持 3.38 億美元上市股權未計入嚴格淨現金）。","prod_2026e_2030e_koz":{"FY27E":387.0,"FY28E":464.4,"FY29E":494.5,"FY30E":503.1,"FY31E":503.1}},{"ticker":"CMM.AX","name_zh":"摩羯金屬","name_en":"Capricorn Metals","market":"AU","exchange":"ASX","local_ccy":"AUD","reporting_ccy":"AUD","fiscal_year_end":"6月30日(FY27=Yr1)","bs_period":"2026-09-30(租FY25)","quote_date":"2026-12-15","quote_source":"ASX_close_verified","share_price_local":15.22,"a_share_price_rmb":null,"ah_premium_pct":null,"fx_usd_to_local":1.55135,"h_shares_m":null,"a_shares_m":0.0,"shares_m":457.1,"h_mktcap_usd_m":null,"total_mktcap_usd_m":4484.52,"cash_usd_m":344.86,"total_debt_incl_leases_usd_m":20.5,"perpetuals_usd_m":0.0,"net_cash_usd_m":324.36,"ev_usd_m":4160.16,"gold_purity_pct":100.0,"wacc_tier":1,"base_wacc":0.08,"eff_tax_rate":0.3,"nci_factor":1.0,"reserve_standard":"JORC (2012)","pp_reserves_moz":5.24,"lom_years":13.1,"base_aisc_usd_oz":1289.0,"historical_2024_2026":{"fy2024":{"period_label":"FY24(6月年結)","prod_koz":113.0,"realized_gold_usd_oz":2088.0,"aisc_usd_oz":932.0,"revenue_usd_m":235.93,"ebitda_usd_m":118.52,"attr_npat_usd_m":57.13,"cfo_usd_m":103.76,"capex_usd_m":43.03,"strict_fcf_usd_m":60.67},"fy2025":{"period_label":"FY25(6月年結)","prod_koz":117.1,"realized_gold_usd_oz":2892.0,"aisc_usd_oz":951.0,"revenue_usd_m":327.87,"ebitda_usd_m":191.64,"attr_npat_usd_m":97.41,"cfo_usd_m":168.05,"capex_usd_m":63.12,"strict_fcf_usd_m":104.93},"ytd2026":{"period_label":"FY26(6月年結)","prod_koz":123.6,"realized_gold_usd_oz":4236.0,"aisc_usd_oz":1106.0,"revenue_usd_m":522.2,"ebitda_usd_m":328.27,"attr_npat_usd_m":191.56,"cfo_usd_m":319.17,"capex_usd_m":155.04,"strict_fcf_usd_m":164.13}},"discoveries":"2021 年僅以 3,960 萬澳元收購西澳 Mt Gibson 並鑽探逾 560 公里將儲量增至 3.68 百萬盎司（19.25 年壽命、穩態年產 260 千盎司，預計 Q3 FY28 投產）；旗艦 Karlawinda 6.5Mtpa 擴建已於 Q1 FY27 如期投產；全零負債零套保。","prod_2026e_2035e_attr_koz":[142.0,210.0,360.0,410.0,410.0,410.0,410.0,410.0,410.0,410.0],"growth_capex_2026e_2035e_attr_usd_m":[155.0,150.0,40.0,40.0,30.0,20.0,20.0,20.0,20.0,20.0],"caveats":"6 月 30 日財年；Mt Gibson 待西澳 Part IV 最終環評審批（聯邦 EPBC 已獲批）；租賃負債沿用 FY25 已審 3,180 萬澳元（佔 EV 不足 0.5%）。","prod_2026e_2030e_koz":{"FY27E":142.0,"FY28E":210.0,"FY29E":360.0,"FY30E":410.0,"FY31E":410.0}},{"ticker":"RMS.AX","name_zh":"拉米利斯資源","name_en":"Ramelius Resources","market":"AU","exchange":"ASX","local_ccy":"AUD","reporting_ccy":"AUD","fiscal_year_end":"6月30日(FY27=Yr1)","bs_period":"2026-09-30(租2026-06-30)","quote_date":"2026-12-15","quote_source":"ASX_close_verified","share_price_local":3.8,"a_share_price_rmb":null,"ah_premium_pct":null,"fx_usd_to_local":1.55135,"h_shares_m":null,"a_shares_m":0.0,"shares_m":1888.71,"h_mktcap_usd_m":null,"total_mktcap_usd_m":4626.36,"cash_usd_m":495.05,"total_debt_incl_leases_usd_m":51.23,"perpetuals_usd_m":0.0,"net_cash_usd_m":443.83,"ev_usd_m":4182.53,"gold_purity_pct":100.0,"wacc_tier":1,"base_wacc":0.08,"eff_tax_rate":0.3,"nci_factor":1.0,"reserve_standard":"JORC (2012)","pp_reserves_moz":4.3,"lom_years":7.4,"base_aisc_usd_oz":1450.0,"historical_2024_2026":{"fy2024":{"period_label":"FY24(6月年結)","prod_koz":293.0,"realized_gold_usd_oz":1964.0,"aisc_usd_oz":1038.0,"revenue_usd_m":578.9,"ebitda_usd_m":296.01,"attr_npat_usd_m":142.07,"cfo_usd_m":298.3,"capex_usd_m":80.74,"strict_fcf_usd_m":217.5},"fy2025":{"period_label":"FY25(6月年結)","prod_koz":301.7,"realized_gold_usd_oz":2568.0,"aisc_usd_oz":1005.0,"revenue_usd_m":779.92,"ebitda_usd_m":535.27,"attr_npat_usd_m":307.33,"cfo_usd_m":499.56,"capex_usd_m":104.02,"strict_fcf_usd_m":395.54},"ytd2026":{"period_label":"FY26(6月年結)","prod_koz":192.2,"realized_gold_usd_oz":3666.0,"aisc_usd_oz":1346.0,"revenue_usd_m":701.06,"ebitda_usd_m":519.55,"attr_npat_usd_m":80.64,"cfo_usd_m":370.35,"capex_usd_m":214.37,"strict_fcf_usd_m":155.99}},"discoveries":"2025 年 7 月以 20 億澳元全股併購 Spartan Resources 奪得西澳超高品位地下新發現 Never Never（1.6 百萬盎司首期儲量、品位 7.3 g/t，已於 2026 年 3 月提前商產）；推進 Mt Magnet 選廠倍增及 Rebecca-Roe 項目（預計 FY29 出金），FY30E 產量翻倍至 585 千盎司。","prod_2026e_2035e_attr_koz":[215.0,275.0,435.0,585.0,585.0,585.0,585.0,585.0,585.0,585.0],"growth_capex_2026e_2035e_attr_usd_m":[293.0,396.0,222.0,74.0,50.0,40.0,40.0,40.0,40.0,40.0],"caveats":"6 月 30 日財年；FY26 法定淨利受併購 Spartan 1.33 億澳元一次性印花稅拖累（基礎淨利 3.20 億澳元）；嚴格按現行已審 P&P 儲量 4.30 百萬盎司計得 7.4 年 LOM 截斷（總資源達 14.0 百萬盎司，後續轉儲具延壽空間）。","prod_2026e_2030e_koz":{"FY27E":215.0,"FY28E":275.0,"FY29E":435.0,"FY30E":585.0,"FY31E":585.0}}]};</script>
@@ -681,6 +688,7 @@ tr.summary-row td {
     waccMode: "tier",
     waccShiftPct: 0.0,
     waccUniformPct: 10.0,
+    horizonMode: "full",
     market: "ALL",
     activeTab: "tab-overview",
     sensMetric: "upside",
@@ -721,29 +729,21 @@ tr.summary-row td {
     return Math.max(0.02, Number(c.base_wacc) + state.waccShiftPct / 100.0);
   }
 
-  function calcCompanyDcf(c, goldPrice, overrideWacc) {
+  function calcCompanyDcf(c, goldPrice, overrideWacc, overrideHorizon) {
     var lom = Number(c.lom_years);
-    var fl = Math.floor(lom);
-    var ce = Math.ceil(lom);
     var aisc = Number(c.base_aisc_usd_oz);
     var etr = Number(c.eff_tax_rate);
     var wacc = getEffectiveWacc(c, overrideWacc);
+    var maxT = overrideHorizon || (state.horizonMode === "cut10" ? 10 : 30);
     var pvOps = 0.0;
     var yearly = [];
     var ufcf5Sum = 0.0;
     var isAu = c.market === "AU";
 
-    for (var t = 1; t <= 10; t++) {
-      var lf = 0.0;
-      if (t <= fl) {
-        lf = 1.0;
-      } else if (t <= ce) {
-        lf = lom - fl;
-      } else {
-        lf = 0.0;
-      }
-      var prod = Number(c.prod_2026e_2035e_attr_koz[t - 1]);
-      var gcapex = Number(c.growth_capex_2026e_2035e_attr_usd_m[t - 1]);
+    for (var t = 1; t <= maxT; t++) {
+      var lf = Math.max(0.0, Math.min(1.0, lom - (t - 1)));
+      var prod = Number(c.prod_2026e_2035e_attr_koz[t <= 10 ? (t - 1) : 9]);
+      var gcapex = t <= 10 ? Number(c.growth_capex_2026e_2035e_attr_usd_m[t - 1]) : 0.0;
       var pretax = (prod / 1000.0) * (goldPrice - aisc) * lf;
       var tax = Math.max(0.0, pretax) * etr;
       var ufcf = pretax - tax - gcapex * lf;
@@ -775,6 +775,7 @@ tr.summary-row td {
 
     return {
       wacc: wacc,
+      maxT: maxT,
       pvOps: pvOps,
       netCash: netCash,
       impliedEq: impliedEq,
@@ -1143,13 +1144,17 @@ tr.summary-row td {
       }
     }
     var r = calcCompanyDcf(c, state.goldPrice);
+    var r10 = calcCompanyDcf(c, state.goldPrice, null, 10);
+    var isCut10 = state.horizonMode === "cut10";
+    var horizonLbl = isCut10 ? "10 年營運現金流現值 (PV)" : "全 LOM 營運現金流現值 (PV)";
     var bridge = [
-      { lbl: "10 年營運現金流現值 (PV)", val: fmtNum(r.pvOps, 1) + " 百萬美元", cls: "" },
+      { lbl: horizonLbl, val: fmtNum(r.pvOps, 1) + " 百萬美元", cls: "" },
       { lbl: "淨現金／(淨負債含租賃及永續債)", val: fmtNum(r.netCash, 1) + " 百萬美元", cls: r.netCash >= 0 ? "pos" : "neg" },
       { lbl: "隱含股權價值 (0 終值)", val: fmtNum(r.impliedEq, 1) + " 百萬美元", cls: "gold-txt" },
       { lbl: "當前總市值 (A+H實算)", val: fmtNum(c.total_mktcap_usd_m, 1) + " 百萬美元", cls: "" },
       { lbl: "每股公允價 (" + c.local_ccy + ")", val: fmtNum(r.fvLocal, 2) + " " + c.local_ccy + "（現價 " + fmtNum(c.share_price_local, 2) + "）", cls: "gold-txt" },
-      { lbl: "潛在空間 (適用 WACC " + fmtPct(r.wacc, 1, false) + ")", val: fmtPct(r.upside, 1, true), cls: r.upside >= 0 ? "pos" : "neg" }
+      { lbl: "潛在空間 (適用 WACC " + fmtPct(r.wacc, 1, false) + ")", val: fmtPct(r.upside, 1, true), cls: r.upside >= 0 ? "pos" : "neg" },
+      { lbl: "對照：10 年硬截斷上行空間", val: fmtPct(r10.upside, 1, true) + "（公允 " + fmtNum(r10.fvLocal, 2) + "）", cls: r10.upside >= 0 ? "pos" : "neg" }
     ];
     var bHtml = [];
     for (var b = 0; b < bridge.length; b++) {
@@ -1162,15 +1167,18 @@ tr.summary-row td {
     }
     document.getElementById("dcfBridge").innerHTML = bHtml.join("");
     document.getElementById("dcfMetaNote").textContent =
-      "儲量壽命 LOM：" + fmtNum(c.lom_years, 2) + " 年（第 10 年後強制歸零，0 永續終值）｜基準 AISC：" +
+      (isCut10 ? "預測模式：10 年硬截斷對照｜" : "預測模式：全 P&P 儲量壽命（最長 30 年，Y11–Y30 擴產 Capex 為 0）｜") +
+      "儲量壽命 LOM：" + fmtNum(c.lom_years, 2) + " 年（耗竭後歸零，0 永續終值）｜基準 AISC：" +
       fmtNum(c.base_aisc_usd_oz, 0) + " 美元／盎司（已含維持性 Capex，絕不重複扣減）｜實際稅率 ETR：" +
       fmtPct(c.eff_tax_rate, 1, false) + "｜權益比例：" + fmtPct(c.nci_factor, 1, false) +
       (c.caveats ? "｜備註：" + c.caveats : "");
 
+    var shownCount = isCut10 ? 10 : Math.min(30, Math.max(10, Math.ceil(Number(c.lom_years)) + 1));
+    var shownYearly = r.yearly.slice(0, shownCount);
     var rows = [];
     var totUfcf = 0, totPv = 0;
-    for (var t = 0; t < r.yearly.length; t++) {
-      var y = r.yearly[t];
+    for (var t = 0; t < shownYearly.length; t++) {
+      var y = shownYearly[t];
       totUfcf += y.ufcf;
       totPv += y.pv;
       rows.push(
@@ -1189,18 +1197,19 @@ tr.summary-row td {
     }
     rows.push(
       '<tr class="summary-row">' +
-        '<td class="left" colspan="6">10 年累計合計（礦山耗竭原則：終值 = 0）</td>' +
+        '<td class="left" colspan="6">' + (isCut10 ? "10 年硬截斷累計合計（終值 = 0）" : ("全儲量 LOM（1–" + String(shownCount) + " 年）累計合計（礦山耗竭原則：終值 = 0）")) + "</td>" +
         "<td>" + fmtNum(totUfcf, 1) + "</td>" +
         "<td>-</td>" +
         "<td>" + fmtNum(totPv, 1) + "</td>" +
       "</tr>"
     );
     document.getElementById("dcfDetailBody").innerHTML = rows.join("");
-    renderDetailChart(r.yearly);
+    renderDetailChart(shownYearly);
   }
 
   function renderDetailChart(yearly) {
-    var w = 740, h = 210, padL = 56, padR = 20, padT = 22, padB = 30;
+    var w = Math.max(760, yearly.length * 32 + 80);
+    var h = 220, padL = 56, padR = 20, padT = 22, padB = 30;
     var plotW = w - padL - padR;
     var plotH = h - padT - padB;
     var maxV = 10;
@@ -1211,29 +1220,47 @@ tr.summary-row td {
     }
     var span = Math.max(1, maxV - minV);
     var zeroY = padT + (maxV / span) * plotH;
-    var colW = plotW / 10;
+    var count = yearly.length || 1;
+    var colW = plotW / count;
+    var barW = Math.max(3, colW * 0.34);
+    var labelStep = count > 18 ? 2 : 1;
     var svg = [];
     svg.push('<svg width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + " " + h + '">');
     svg.push('<line x1="' + padL + '" y1="' + zeroY.toFixed(1) + '" x2="' + (w - padR) + '" y2="' + zeroY.toFixed(1) + '" stroke="#475569" stroke-width="1" />');
     svg.push('<text x="' + padL + '" y="14" fill="#60a5fa" font-size="11">■ 年度 UFCF（百萬美元）</text>');
     svg.push('<text x="' + (padL + 160) + '" y="14" fill="#e6b84c" font-size="11">■ 折現現值 PV（百萬美元）</text>');
     for (var t = 0; t < yearly.length; t++) {
-      var x0 = padL + t * colW + 8;
+      var x0 = padL + t * colW + Math.max(2, colW * 0.12);
       var u = yearly[t].ufcf;
       var pv = yearly[t].pv;
       var uH = (Math.abs(u) / span) * plotH;
       var pvH = (Math.abs(pv) / span) * plotH;
       var uY = u >= 0 ? (zeroY - uH) : zeroY;
       var pvY = pv >= 0 ? (zeroY - pvH) : zeroY;
-      svg.push('<rect x="' + x0.toFixed(1) + '" y="' + uY.toFixed(1) + '" width="' + (colW * 0.34).toFixed(1) + '" height="' + Math.max(1, uH).toFixed(1) + '" rx="2" fill="' + (u >= 0 ? "#60a5fa" : "#f87171") + '" />');
-      svg.push('<rect x="' + (x0 + colW * 0.38).toFixed(1) + '" y="' + pvY.toFixed(1) + '" width="' + (colW * 0.34).toFixed(1) + '" height="' + Math.max(1, pvH).toFixed(1) + '" rx="2" fill="#e6b84c" />');
-      svg.push('<text x="' + (x0 + colW * 0.36).toFixed(1) + '" y="' + (h - 10) + '" fill="#93a3bc" font-size="10.5" text-anchor="middle">' + escHtml(yearly[t].year) + "</text>");
+      svg.push('<rect x="' + x0.toFixed(1) + '" y="' + uY.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + Math.max(1, uH).toFixed(1) + '" rx="2" fill="' + (u >= 0 ? "#60a5fa" : "#f87171") + '" />');
+      svg.push('<rect x="' + (x0 + barW + 2).toFixed(1) + '" y="' + pvY.toFixed(1) + '" width="' + barW.toFixed(1) + '" height="' + Math.max(1, pvH).toFixed(1) + '" rx="2" fill="#e6b84c" />');
+      if (t % labelStep === 0 || t === count - 1) {
+        svg.push('<text x="' + (x0 + barW).toFixed(1) + '" y="' + (h - 10) + '" fill="#93a3bc" font-size="10" text-anchor="middle">' + escHtml(yearly[t].year) + "</text>");
+      }
     }
     svg.push("</svg>");
     document.getElementById("dcfDetailChart").innerHTML = svg.join("");
   }
 
+  function updateHorizonLabels() {
+    var isCut10 = state.horizonMode === "cut10";
+    var kpiUpTitle = document.getElementById("kpiUpsideTitle");
+    if (kpiUpTitle) kpiUpTitle.textContent = isCut10 ? "等權 10 年硬截斷潛在空間" : "等權全儲量 LOM 潛在空間";
+    var kpiPosTitle = document.getElementById("kpiPosTitle");
+    if (kpiPosTitle) kpiPosTitle.textContent = isCut10 ? "10 年硬截斷正上行家數" : "全 LOM DCF 正上行家數";
+    var ovTitle = document.getElementById("overviewTitle");
+    if (ovTitle) ovTitle.textContent = isCut10 ? "16 家金礦股 10 年 LOM 硬截斷 DCF 與估值總表（對照）" : "16 家金礦股全 P&P 儲量壽命 LOM 簡化 DCF 與估值總表";
+    var dcfTitle = document.getElementById("dcfDetailTitle");
+    if (dcfTitle) dcfTitle.textContent = isCut10 ? "單公司 10 年硬截斷現金流拆解（Year 1–Year 10）" : "單公司全 P&P 儲量 LOM 現金流拆解（最長 30 年耗竭）";
+  }
+
   function updateAll() {
+    updateHorizonLabels();
     document.getElementById("goldVal").textContent = fmtNum(state.goldPrice, 0);
     var shiftSign = state.waccShiftPct >= 0 ? "+" : "";
     document.getElementById("waccShiftVal").textContent = shiftSign + state.waccShiftPct.toFixed(1) + "%";
@@ -1304,6 +1331,12 @@ tr.summary-row td {
       document.getElementById("uniformSliderBox").className = !isTier ? "" : "hidden";
     }
 
+    function syncHorizonModeUI() {
+      var isFull = state.horizonMode === "full";
+      document.getElementById("lomModeFull").className = "btn btn-sm" + (isFull ? " active" : "");
+      document.getElementById("lomModeCut10").className = "btn btn-sm" + (!isFull ? " active" : "");
+    }
+
     document.getElementById("waccModeTier").addEventListener("click", function () {
       state.waccMode = "tier";
       syncWaccModeUI();
@@ -1312,6 +1345,17 @@ tr.summary-row td {
     document.getElementById("waccModeUniform").addEventListener("click", function () {
       state.waccMode = "uniform";
       syncWaccModeUI();
+      updateAll();
+    });
+
+    document.getElementById("lomModeFull").addEventListener("click", function () {
+      state.horizonMode = "full";
+      syncHorizonModeUI();
+      updateAll();
+    });
+    document.getElementById("lomModeCut10").addEventListener("click", function () {
+      state.horizonMode = "cut10";
+      syncHorizonModeUI();
       updateAll();
     });
 
@@ -1364,6 +1408,7 @@ tr.summary-row td {
     }
 
     syncWaccModeUI();
+    syncHorizonModeUI();
     updateAll();
   }
 
