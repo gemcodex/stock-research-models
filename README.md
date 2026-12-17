@@ -7,6 +7,7 @@
 - **模型一（線上互動版）｜全港股護城河收息組合模型 (`v0.3 R2`)**：<https://gemcodex.github.io/stock-research-models/value/moat-dividend.html>
 - **模型二（線上互動版）｜港股破淨現金收息組合模型 (`市值 ≤ 1.0× 嚴格淨現金`)**：<https://gemcodex.github.io/stock-research-models/value/net-cash-dividend.html>
 - **港股回購監察 App & PWA**：<https://gemcodex.github.io/hkex-buyback-monitor/>
+- **港股六大解禁半新股深度監控系統（沽空池・CCASS・Pre-IPO 成本階梯）**：<https://gemcodex.github.io/hkex-unlock-monitor/>
 
 ---
 

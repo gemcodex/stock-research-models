@@ -91,6 +91,7 @@
       <div class="nav-actions">
         <a href="https://gemcodex.github.io/global-market-valuation/" target="_blank" rel="noopener" class="nav-link">全球股市估值 ↗</a>
         <a href="https://gemcodex.github.io/hkex-buyback-monitor/" target="_blank" rel="noopener" class="nav-link">港股回購監察 App ↗</a>
+        <a href="https://gemcodex.github.io/hkex-unlock-monitor/" target="_blank" rel="noopener" class="nav-link">六大解禁監控 ↗</a>
         <a href="./models/index/Codex_Backup_跨板塊研究總索引_2026Q3_20261129_現行版.xlsx" class="nav-link" download>下載總索引 Excel</a>
         <button type="button" class="nav-btn" id="btn-refresh">刷新即時股價・市值</button>
         <a href="./__auth/logout" class="nav-link" title="在此裝置登出並重新上鎖">鎖定</a>
@@ -119,7 +120,7 @@
     <!-- Sector Filter Tabs -->
     <section>
       <nav class="tabs" id="sector-tabs" style="margin-bottom:12px;">
-        <button class="tab-btn active" data-sec="ALL" type="button">全部模型與 App (18)</button>
+        <button class="tab-btn active" data-sec="ALL" type="button">全部模型與 App (19)</button>
         <button class="tab-btn" data-sec="APP" type="button">App 工具</button>
         <button class="tab-btn" data-sec="OIL" type="button">石油與天然氣</button>
         <button class="tab-btn" data-sec="GOLD" type="button">黃金與礦業</button>
@@ -168,6 +169,15 @@
           leadSpec: { qt: "hk00700" }, leadLabel: "00700 騰訊示範",
           href: "https://gemcodex.github.io/hkex-buyback-monitor/", external: true,
           repoHref: "https://github.com/gemcodex/hkex-buyback-monitor"
+        },
+        {
+          sec: "APP", badge: "解禁沽空與借貨池監察", badgeCls: "teal",
+          title: "港股六大解禁半新股深度監控系統（03317・06651・06600・06082・02513・00100）",
+          desc: "聚焦 2026-12-30 至 2027-01-08 解禁窗口期六股：整合 IBKR 實時借貨池與年息、港交所每日賣空成交、SFC 淡倉週報、披露易公告觸發引擎、Pre-IPO 成本階梯、Carry 計算器及 4 分頁活公式 Excel 匯出。",
+          staticBadgeHtml: "<span><strong>6 大解禁半新股</strong> · 沽空池 &amp; CCASS</span><span>IBKR 借貨池 &amp; 認沽輪替代</span>",
+          href: "https://gemcodex.github.io/hkex-unlock-monitor/", external: true,
+          xlsx: "https://gemcodex.github.io/hkex-unlock-monitor/data/hkex_6stock_unlock_monitor.xlsx",
+          repoHref: "https://github.com/gemcodex/hkex-unlock-monitor"
         },
         {
           sec: "OIL", badge: "油氣旗艦 v34", badgeCls: "",
