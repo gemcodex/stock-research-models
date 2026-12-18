@@ -86,9 +86,11 @@
     <div class="topbar-inner">
       <div class="brand-group">
         <h1>跨板塊股票模型與即時估值總控台</h1>
-        <span class="badge-tag">35 標的 · 即時股價與市值</span>
+        <span class="badge-tag">44 標的 · 即時股價與市值</span>
       </div>
       <div class="nav-actions">
+        <a href="./gold/global-gold-simple-dcf.html" class="nav-link" style="border-color:#d97706;color:#b45309;font-weight:700;">全球 16 金礦全 LOM DCF →</a>
+        <a href="./gold/hk-12-gold-miners-v3.html" class="nav-link">香港 12 金礦 v3 →</a>
         <a href="https://gemcodex.github.io/global-market-valuation/" target="_blank" rel="noopener" class="nav-link">全球股市估值 ↗</a>
         <a href="https://gemcodex.github.io/hkex-buyback-monitor/" target="_blank" rel="noopener" class="nav-link">港股回購監察 App ↗</a>
         <a href="https://gemcodex.github.io/hkex-unlock-monitor/" target="_blank" rel="noopener" class="nav-link">六大解禁監控 ↗</a>
@@ -123,7 +125,7 @@
         <button class="tab-btn active" data-sec="ALL" type="button">全部模型與 App (19)</button>
         <button class="tab-btn" data-sec="APP" type="button">App 工具</button>
         <button class="tab-btn" data-sec="OIL" type="button">石油與天然氣</button>
-        <button class="tab-btn" data-sec="GOLD" type="button">黃金與礦業</button>
+        <button class="tab-btn" data-sec="GOLD" type="button">黃金與礦業 (4)</button>
         <button class="tab-btn" data-sec="COAL" type="button">煤炭</button>
         <button class="tab-btn" data-sec="SHIP" type="button">集運與油運</button>
         <button class="tab-btn" data-sec="SEMI" type="button">半導體</button>
@@ -133,14 +135,14 @@
       <div class="hub-grid" id="models-grid"></div>
     </section>
 
-    <!-- Master 35-Stock Live Price & Market Cap Matrix -->
+    <!-- Master 44-Stock Live Price & Market Cap Matrix -->
     <section class="card">
       <div class="search-row">
         <div>
-          <h2 style="margin-bottom:2px;">全板塊 35 隻核心覆蓋股票 · 即時股價、即時市值與 2026 最新業績／收息總表</h2>
+          <h2 style="margin-bottom:2px;">全板塊 44 隻核心覆蓋股票 · 即時股價、即時市值與 2026 最新業績／收息總表</h2>
           <p class="card-sub" style="margin:0;">支援搜尋代號、中文名稱或板塊；點擊右側按鈕直接進入該股專屬互動估值模型。</p>
         </div>
-        <input type="search" id="stock-search" class="search-box-input" placeholder="搜尋股票代號或名稱（如 00883、00811、03983、2259、紫金、神華、海控、XOM）" />
+        <input type="search" id="stock-search" class="search-box-input" placeholder="搜尋股票代號或名稱（如 00883、02259、01712、CMM.AX、GFI、NEM、神華、海控、XOM）" />
       </div>
 
       <div class="table-wrap hide-mobile-table">
@@ -154,6 +156,15 @@
   <script>
     (function () {
       const MODEL_CARDS = [
+        {
+          sec: "GOLD", badge: "最新上線 · 全球 16 金礦全 LOM DCF", badgeCls: "amber",
+          title: "全球 16 家高純度金礦股｜全 P&P 儲量壽命 LOM 簡化 DCF 與 15 檔金價敏感度",
+          desc: "覆蓋港股 6 家、美股 5 家、澳股 5 家（6 月財年），統一百萬美元口徑：採用全 P&P 儲量壽命（最長 30 年零終值，Y11–Y30 擴產 Capex 為 0，附 10 年硬截斷一鍵對照）、2024 年至今業績對比金價、2,500–6,000 美元／盎司 15 檔滑桿及 8%–12% 雙模式 WACC。",
+          leadSpec: { qt: "hk02259" }, leadLabel: "02259 紫金黃金國際",
+          href: "./gold/global-gold-simple-dcf.html",
+          altHref: "https://github.com/gemcodex/stock-research-models/blob/main/gold/GLOBAL_GOLD_SIMPLE_DCF_REPORT.md", altLabel: "GitHub 報告 ↗",
+          xlsx: "./models/gold/Global_Gold_16_Simple_DCF_20261215.xlsx"
+        },
         {
           sec: "APP", badge: "全球 27 指數估值總控台", badgeCls: "teal",
           title: "全球股市 27 大核心指數即時估值網站 (Forward P/E · 10Y 分位 · ERP)",
@@ -209,15 +220,6 @@
           leadSpec: { qt: "usOXY" }, leadLabel: "OXY 西方石油",
           href: "./oil/brent85.html",
           altHref: "./oil/oxy-2025.html", altLabel: "OXY 頁岩油報告 ↗"
-        },
-        {
-          sec: "GOLD", badge: "全球 16 金礦簡化 DCF", badgeCls: "amber",
-          title: "全球 16 家高純度金礦股｜全 P&P 儲量壽命 LOM 簡化 DCF 與 15 檔金價敏感度",
-          desc: "覆蓋港股 6 家、美股 5 家、澳股 5 家（6 月財年），統一百萬美元口徑：採用全 P&P 儲量壽命（最長 30 年零終值，Y11–Y30 擴產 Capex 為 0，附 10 年硬截斷一鍵對照）、2024 年至今業績對比金價、2,500–6,000 美元／盎司 15 檔滑桿及 8%–12% 雙模式 WACC。",
-          leadSpec: { qt: "hk02259" }, leadLabel: "02259 紫金黃金國際",
-          href: "./gold/global-gold-simple-dcf.html",
-          altHref: "https://github.com/gemcodex/stock-research-models/blob/main/gold/GLOBAL_GOLD_SIMPLE_DCF_REPORT.md", altLabel: "GitHub 報告 ↗",
-          xlsx: "./models/gold/Global_Gold_16_Simple_DCF_20261215.xlsx"
         },
         {
           sec: "GOLD", badge: "12 家金礦深度 v3", badgeCls: "amber",
@@ -320,15 +322,24 @@
         { sec: "石油與天然氣", code: "COP", name: "ConocoPhillips", spec: { qt: "usCOP" }, period: "2026 Q3", metric: "Q3 調整後淨利 US$3.9B · 股息上調 11%", link: "./oil/earnings-lab.html" },
         { sec: "石油與天然氣", code: "OXY", name: "Occidental", spec: { qt: "usOXY" }, period: "2026 Q3", metric: "Q3 調整後持續經營 EPS $1.91 · 售 OxyChem 減債", link: "./oil/oxy-2025.html" },
         { sec: "石油與天然氣", code: "PBR", name: "Petrobras", spec: { qt: "usPBR" }, period: "2026 Q3", metric: "Q3 剔除一次性淨利 US$9.3B · CFO US$12.0B", link: "./oil/earnings-lab.html" },
-        { sec: "黃金與礦業", code: "02259.HK", name: "紫金黃金國際", spec: { qt: "hk02259" }, period: "2026 9M", metric: "9M 歸母 US$2,015m · 產金 41.0噸 · 淨現金 $3.44B", link: "./gold/index.html" },
+        { sec: "黃金與礦業", code: "02259.HK", name: "紫金黃金國際", spec: { qt: "hk02259" }, period: "2026 9M", metric: "9M 歸母 US$2,015m · 產金 41.0噸 · 淨現金 $3.44B", link: "./gold/global-gold-simple-dcf.html" },
         { sec: "黃金與礦業", code: "02899.HK", name: "紫金礦業", spec: { qt: "hk02899", aShare: "sh601899" }, period: "2026 9M", metric: "9M 歸母 RMB 575.3億 (超25全年) · FCF 653.1億", link: "./mining/zijin-2899.html" },
-        { sec: "黃金與礦業", code: "01787.HK", name: "山東黃金", spec: { qt: "hk01787", aShare: "sh600547" }, period: "2026 9M", metric: "9M 歸母 RMB 31.8億 (-19.6%，Q3受證券公允值拖累)", link: "./gold/index.html" },
-        { sec: "黃金與礦業", code: "02099.HK", name: "中國黃金國際", spec: { qt: "hk02099" }, period: "2026 9M", metric: "9M 淨溢利 US$766.3m (+122%) · CFO $889.6m", link: "./gold/index.html" },
-        { sec: "黃金與礦業", code: "01818.HK", name: "招金礦業", spec: { qt: "hk01818" }, period: "2026 9M", metric: "9M 歸母 RMB 19.7億 (-7.0%，合併淨利 24.1億)", link: "./gold/index.html" },
-        { sec: "黃金與礦業", code: "NEM", name: "Newmont", spec: { qt: "usNEM" }, period: "2026 Q3", metric: "27E 產金 5,300 koz · 指引 AISC $1,520/oz", link: "./gold/index.html" },
-        { sec: "黃金與礦業", code: "AEM", name: "Agnico Eagle", spec: { qt: "usAEM" }, period: "2026 Q3", metric: "27E 產金 3,350 koz · 9M26 AISC $1,529/oz", link: "./gold/index.html" },
-        { sec: "黃金與礦業", code: "B", name: "Barrick Mining", spec: { qt: "usB" }, period: "2026 Q3", metric: "27E 產金 3,100 koz · Q3 AISC $1,911/oz", link: "./gold/index.html" },
-        { sec: "黃金與礦業", code: "KGC", name: "Kinross Gold", spec: { qt: "usKGC" }, period: "2026 Q3", metric: "27E 產金 2,100 koz · Q3 AISC $1,947/oz", link: "./gold/index.html" },
+        { sec: "黃金與礦業", code: "01787.HK", name: "山東黃金", spec: { qt: "hk01787", aShare: "sh600547" }, period: "2026 9M", metric: "9M 歸母 RMB 31.8億 (-19.6%，Q3受證券公允值拖累)", link: "./gold/global-gold-simple-dcf.html" },
+        { sec: "黃金與礦業", code: "02099.HK", name: "中國黃金國際", spec: { qt: "hk02099" }, period: "2026 9M", metric: "9M 淨溢利 US$766.3m (+122%) · CFO $889.6m", link: "./gold/hk-12-gold-miners-v3.html" },
+        { sec: "黃金與礦業", code: "01818.HK", name: "招金礦業", spec: { qt: "hk01818" }, period: "2026 9M", metric: "9M 歸母 RMB 19.7億 (-7.0%，合併淨利 24.1億)", link: "./gold/global-gold-simple-dcf.html" },
+        { sec: "黃金與礦業", code: "06693.HK", name: "赤峰黃金", spec: { qt: "hk06693", aShare: "sh600988" }, period: "2026 9M", metric: "9M 歸母 RMB 22.9億 · P&P LOM 5.5年 · 26E 產金 345 koz", link: "./gold/global-gold-simple-dcf.html" },
+        { sec: "黃金與礦業", code: "03939.HK", name: "萬國黃金集團", spec: { qt: "hk03939" }, period: "2026 H1", metric: "H1 歸母 RMB 9.05億 · P&P LOM 24.3年 · AISC 1,320 美元/oz", link: "./gold/global-gold-simple-dcf.html" },
+        { sec: "黃金與礦業", code: "01712.HK", name: "龍資源", spec: { qt: "hk01712" }, period: "2026 H1", metric: "H1 淨利 AUD 63.8m · P&P LOM 7.2年 · 4,000金價全LOM DCF +122.0%", link: "./gold/global-gold-simple-dcf.html" },
+        { sec: "黃金與礦業", code: "NEM", name: "Newmont", spec: { qt: "usNEM" }, period: "2026 Q3", metric: "27E 產金 5,300 koz · 指引 AISC $1,520/oz", link: "./gold/global-gold-simple-dcf.html" },
+        { sec: "黃金與礦業", code: "AEM", name: "Agnico Eagle", spec: { qt: "usAEM" }, period: "2026 Q3", metric: "27E 產金 3,350 koz · 9M26 AISC $1,529/oz", link: "./gold/global-gold-simple-dcf.html" },
+        { sec: "黃金與礦業", code: "B", name: "Barrick Mining", spec: { qt: "usB" }, period: "2026 Q3", metric: "27E 產金 3,100 koz · Q3 AISC $1,911/oz", link: "./gold/global-gold-simple-dcf.html" },
+        { sec: "黃金與礦業", code: "KGC", name: "Kinross Gold", spec: { qt: "usKGC" }, period: "2026 Q3", metric: "27E 產金 2,100 koz · Q3 AISC $1,947/oz", link: "./gold/global-gold-simple-dcf.html" },
+        { sec: "黃金與礦業", code: "GFI", name: "Gold Fields", spec: { qt: "usGFI" }, period: "2026 H1", metric: "26E 產金 2,550 koz · P&P LOM 19.3年 · 5年均 FCF 收益率 10.1%", link: "./gold/global-gold-simple-dcf.html" },
+        { sec: "黃金與礦業", code: "NST.AX", name: "Northern Star", spec: { intl: "NST.AX" }, period: "FY26 (6月)", metric: "FY27E 產金 1,575 koz · P&P LOM 14.2年 · AISC 2,095 美元/oz", link: "./gold/global-gold-simple-dcf.html" },
+        { sec: "黃金與礦業", code: "EVN.AX", name: "Evolution Mining", spec: { intl: "EVN.AX" }, period: "FY26 (6月)", metric: "FY27E 產金 695 koz · P&P LOM 17.3年 · AISC 1,221 美元/oz", link: "./gold/global-gold-simple-dcf.html" },
+        { sec: "黃金與礦業", code: "PRU.AX", name: "Perseus Mining", spec: { intl: "PRU.AX" }, period: "FY26 (6月)", metric: "歸屬產金 387 koz · P&P LOM 12.7年 · 淨現金 799 百萬美元", link: "./gold/global-gold-simple-dcf.html" },
+        { sec: "黃金與礦業", code: "CMM.AX", name: "Capricorn Metals", spec: { intl: "CMM.AX" }, period: "FY26 (6月)", metric: "P&P LOM 13.1年 · AISC 1,289 美元/oz · 4,000金價全LOM DCF +16.4%", link: "./gold/global-gold-simple-dcf.html" },
+        { sec: "黃金與礦業", code: "RMS.AX", name: "Ramelius Resources", spec: { intl: "RMS.AX" }, period: "FY26 (6月)", metric: "FY27E 產金 215 koz · P&P LOM 7.4年 · 5年均 FCF 收益率 11.7%", link: "./gold/global-gold-simple-dcf.html" },
         { sec: "煤炭", code: "01088.HK", name: "中國神華", spec: { qt: "hk01088", aShare: "sh601088" }, period: "2026 9M", metric: "IFRS 歸母 RMB 473.2億 (+2.1%) · CFO 927.0億", link: "./coal/index.html" },
         { sec: "煤炭", code: "01171.HK", name: "兗礦能源", spec: { qt: "hk01171", aShare: "sh600188" }, period: "2026 9M", metric: "9M 歸母 RMB 111.2億 (+56.0%) · Q3單季 +73.3%", link: "./coal/index.html" },
         { sec: "煤炭", code: "01898.HK", name: "中煤能源", spec: { qt: "hk01898", aShare: "sh601898" }, period: "2026 9M", metric: "9M 歸母 RMB 127.5億 (+2.1%) · CFO 225.8億", link: "./coal/index.html" },

@@ -36,6 +36,54 @@ html, body {
   margin: 0 auto;
   padding: 18px 16px 48px;
 }
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+}
+.site-nav-brand {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gold);
+  text-decoration: none;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--gold-soft);
+  border: 1px solid rgba(230, 184, 76, 0.35);
+}
+.site-nav-brand:hover { filter: brightness(1.1); }
+.site-nav-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.site-link {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  transition: all 0.15s ease;
+}
+.site-link:hover { border-color: var(--gold); color: var(--gold); }
+.site-link.primary {
+  background: var(--gold);
+  color: #111622;
+  border-color: var(--gold);
+}
+.site-link.primary:hover { filter: brightness(1.06); color: #111622; }
 .hero {
   background: linear-gradient(135deg, #131b2b 0%, #1c2436 60%, #241e12 100%);
   border: 1px solid var(--border);
@@ -358,6 +406,16 @@ tr.summary-row td {
 </head>
 <body>
 <div class="wrap">
+  <nav class="site-nav" aria-label="網站導覽">
+    <a class="site-nav-brand" href="../index.html">← 返回跨板塊股票模型總控台</a>
+    <div class="site-nav-links">
+      <a class="site-link primary" href="../models/gold/Global_Gold_16_Simple_DCF_20261215.xlsx" download>下載 5 分頁 Excel 底稿</a>
+      <a class="site-link" href="./GLOBAL_GOLD_SIMPLE_DCF_REPORT.md">深度研究報告 (.md)</a>
+      <a class="site-link" href="./hk-12-gold-miners-v3.html">香港 12 金礦深度 v3</a>
+      <a class="site-link" href="./index.html">2259 金礦研究室 v2</a>
+      <a class="site-link" href="../mining/zijin-2899.html">2899 紫金礦業框架</a>
+    </div>
+  </nav>
   <div class="hero">
     <div class="hero-top">
       <div>
