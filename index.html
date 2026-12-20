@@ -89,6 +89,7 @@
         <span class="badge-tag">44 標的 · 即時股價與市值</span>
       </div>
       <div class="nav-actions">
+        <a href="./gold/dragon-gold-01712.html" class="nav-link" style="border-color:#d97706;color:#b45309;font-weight:700;">01712 龍金資源獨立 DCF →</a>
         <a href="./gold/global-gold-simple-dcf.html" class="nav-link" style="border-color:#d97706;color:#b45309;font-weight:700;">全球 16 金礦全 LOM DCF →</a>
         <a href="./gold/hk-12-gold-miners-v3.html" class="nav-link">香港 12 金礦 v3 →</a>
         <a href="https://gemcodex.github.io/global-market-valuation/" target="_blank" rel="noopener" class="nav-link">全球股市估值 ↗</a>
@@ -122,10 +123,10 @@
     <!-- Sector Filter Tabs -->
     <section>
       <nav class="tabs" id="sector-tabs" style="margin-bottom:12px;">
-        <button class="tab-btn active" data-sec="ALL" type="button">全部模型與 App (19)</button>
+        <button class="tab-btn active" data-sec="ALL" type="button">全部模型與 App (20)</button>
         <button class="tab-btn" data-sec="APP" type="button">App 工具</button>
         <button class="tab-btn" data-sec="OIL" type="button">石油與天然氣</button>
-        <button class="tab-btn" data-sec="GOLD" type="button">黃金與礦業 (4)</button>
+        <button class="tab-btn" data-sec="GOLD" type="button">黃金與礦業 (5)</button>
         <button class="tab-btn" data-sec="COAL" type="button">煤炭</button>
         <button class="tab-btn" data-sec="SHIP" type="button">集運與油運</button>
         <button class="tab-btn" data-sec="SEMI" type="button">半導體</button>
@@ -156,6 +157,15 @@
   <script>
     (function () {
       const MODEL_CARDS = [
+        {
+          sec: "GOLD", badge: "最新獨立 DCF · 10 分頁活公式", badgeCls: "amber",
+          title: "龍金資源 (01712.HK) 獨立 Mine-by-Mine 深度 DCF 與法證淨現金估值",
+          desc: "基於 21 份 HKEXnews 一手公告、最新芬蘭／瑞典稅制（採礦稅 2.5%／CIT 18%）與法證淨現金橋（剔除 Botnia 應付款 7.88M；保證金 100.04% 覆蓋復墾）：15.84→11.50 港元估值橋（+64.0%，P/NAV 0.61x）、S1–S5 情景、15 檔金價敏感度、三組二維壓測與 Fäboliden 選擇權。",
+          leadSpec: { qt: "hk01712" }, leadLabel: "01712 龍金資源",
+          href: "./gold/dragon-gold-01712.html",
+          altHref: "https://github.com/gemcodex/stock-research-models/blob/main/gold/DRAGON_GOLD_01712_DCF_REPORT.md", altLabel: "GitHub 報告 ↗",
+          xlsx: "./models/gold/01712_龍金資源_獨立DCF估值模型_20261219.xlsx"
+        },
         {
           sec: "GOLD", badge: "最新上線 · 全球 16 金礦全 LOM DCF", badgeCls: "amber",
           title: "全球 16 家高純度金礦股｜全 P&P 儲量壽命 LOM 簡化 DCF 與 15 檔金價敏感度",
@@ -329,7 +339,7 @@
         { sec: "黃金與礦業", code: "01818.HK", name: "招金礦業", spec: { qt: "hk01818" }, period: "2026 9M", metric: "9M 歸母 RMB 19.7億 (-7.0%，合併淨利 24.1億)", link: "./gold/global-gold-simple-dcf.html" },
         { sec: "黃金與礦業", code: "06693.HK", name: "赤峰黃金", spec: { qt: "hk06693", aShare: "sh600988" }, period: "2026 9M", metric: "9M 歸母 RMB 22.9億 · P&P LOM 5.5年 · 26E 產金 345 koz", link: "./gold/global-gold-simple-dcf.html" },
         { sec: "黃金與礦業", code: "03939.HK", name: "萬國黃金集團", spec: { qt: "hk03939" }, period: "2026 H1", metric: "H1 歸母 RMB 9.05億 · P&P LOM 24.3年 · AISC 1,320 美元/oz", link: "./gold/global-gold-simple-dcf.html" },
-        { sec: "黃金與礦業", code: "01712.HK", name: "龍資源", spec: { qt: "hk01712" }, period: "2026 H1", metric: "H1 淨利 AUD 63.8m · P&P LOM 7.2年 · 4,000金價全LOM DCF +122.0%", link: "./gold/global-gold-simple-dcf.html" },
+        { sec: "黃金與礦業", code: "01712.HK", name: "龍金資源", spec: { qt: "hk01712" }, period: "2026 H1", metric: "H1 淨利 AUD 63.8m · FY26 盈喜 ≥78.8M USD · 獨立 DCF 11.50 港元 (+64.0%)", link: "./gold/dragon-gold-01712.html" },
         { sec: "黃金與礦業", code: "NEM", name: "Newmont", spec: { qt: "usNEM" }, period: "2026 Q3", metric: "27E 產金 5,300 koz · 指引 AISC $1,520/oz", link: "./gold/global-gold-simple-dcf.html" },
         { sec: "黃金與礦業", code: "AEM", name: "Agnico Eagle", spec: { qt: "usAEM" }, period: "2026 Q3", metric: "27E 產金 3,350 koz · 9M26 AISC $1,529/oz", link: "./gold/global-gold-simple-dcf.html" },
         { sec: "黃金與礦業", code: "B", name: "Barrick Mining", spec: { qt: "usB" }, period: "2026 Q3", metric: "27E 產金 3,100 koz · Q3 AISC $1,911/oz", link: "./gold/global-gold-simple-dcf.html" },

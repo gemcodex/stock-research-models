@@ -1,0 +1,1522 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>龍金資源（01712.HK）獨立 Mine-by-Mine 深度 DCF 互動估值儀表板</title>
+<meta name="description" content="基於 21 份 HKEXnews 一手公告與芬蘭／瑞典最新稅制之 01712.HK 獨立 Mine-by-Mine DCF 模型：涵蓋 15.84→11.50 港元估值橋、15 檔金價敏感度、三組二維壓力測試、法證淨現金橋與 Fäboliden 期權試算。">
+<style>
+:root {
+  --bg: #0b0f17;
+  --surface: #121826;
+  --surface2: #182132;
+  --surface3: #1e2a40;
+  --border: #243047;
+  --border-hi: #3b4f73;
+  --text: #e6ecf5;
+  --muted: #93a3bc;
+  --gold: #e6b84c;
+  --gold-soft: rgba(230, 184, 76, 0.14);
+  --green: #34d399;
+  --green-soft: rgba(52, 211, 153, 0.14);
+  --red: #f87171;
+  --red-soft: rgba(248, 113, 113, 0.14);
+  --blue: #60a5fa;
+  --blue-soft: rgba(96, 165, 250, 0.14);
+}
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang HK", "Noto Sans CJK TC", "Microsoft JhengHei", sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+.wrap {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 16px 16px 52px;
+}
+.site-nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+}
+.site-nav-brand {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--gold);
+  text-decoration: none;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: var(--gold-soft);
+  border: 1px solid rgba(230, 184, 76, 0.35);
+}
+.site-nav-brand:hover { filter: brightness(1.08); }
+.site-nav-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  align-items: center;
+}
+.site-link {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+.site-link:hover { border-color: var(--gold); color: var(--gold); }
+.site-link[aria-current="page"] {
+  border-color: var(--gold);
+  border-bottom-width: 3px;
+  color: var(--gold);
+  background: var(--gold-soft);
+}
+.site-link.primary {
+  background: var(--gold);
+  color: #111622;
+  border-color: var(--gold);
+}
+.site-link.primary:hover { filter: brightness(1.06); color: #111622; }
+.hero {
+  background: linear-gradient(135deg, #131b2b 0%, #1c2436 60%, #241e12 100%);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 18px 20px;
+  margin-bottom: 14px;
+}
+.hero h1 {
+  margin: 0 0 6px 0;
+  font-size: 21px;
+  font-weight: 700;
+  color: #f8fafc;
+  letter-spacing: 0.2px;
+}
+.hero-sub {
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+.pill-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 10px;
+}
+.pill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+.pill strong { color: var(--gold); }
+.pill.ok { background: var(--green-soft); border-color: rgba(52, 211, 153, 0.35); color: var(--green); }
+.pill.warn { background: var(--red-soft); border-color: rgba(248, 113, 113, 0.35); color: var(--red); }
+.pill.info { background: var(--blue-soft); border-color: rgba(96, 165, 250, 0.35); color: var(--blue); }
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+}
+.preset-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.btn {
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--text);
+  padding: 6px 11px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+.btn:hover { border-color: var(--gold); color: var(--gold); }
+.btn.active {
+  background: var(--gold);
+  border-color: var(--gold);
+  color: #111622;
+}
+.btn-sm { padding: 4px 9px; font-size: 11.5px; }
+.controls-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(245px, 1fr));
+  gap: 12px;
+}
+.ctrl-box {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 11px 13px;
+}
+.ctrl-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.ctrl-label {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.ctrl-val {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+input[type="range"] {
+  width: 100%;
+  accent-color: var(--gold);
+  cursor: pointer;
+  height: 6px;
+}
+.range-ticks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10.5px;
+  color: var(--muted);
+  margin-top: 3px;
+}
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 5px;
+}
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+}
+.kpi-title { font-size: 11.5px; color: var(--muted); margin-bottom: 4px; }
+.kpi-num { font-size: 22px; font-weight: 700; color: #f8fafc; font-variant-numeric: tabular-nums; }
+.kpi-note { font-size: 11px; color: var(--muted); margin-top: 3px; }
+.pos { color: var(--green) !important; }
+.neg { color: var(--red) !important; }
+.gold-txt { color: var(--gold) !important; }
+.tablist-wrap {
+  display: flex;
+  overflow-x: auto;
+  gap: 6px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 14px;
+  scroll-snap-type: inline proximity;
+  scrollbar-width: thin;
+}
+.tablist-wrap [role="tab"] {
+  position: relative;
+  flex: none;
+  scroll-snap-align: start;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--muted);
+  padding: 10px 14px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  font-family: inherit;
+}
+.tablist-wrap [role="tab"]:hover { color: var(--text); }
+.tablist-wrap [role="tab"][aria-selected="true"] {
+  color: var(--gold);
+}
+.tablist-wrap [role="tab"][aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  border-block-end: 3px solid var(--gold);
+}
+.panel-inner {
+  display: block;
+}
+.section-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 15px 17px;
+  margin-bottom: 14px;
+}
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.section-head h2 {
+  margin: 0;
+  font-size: 15.5px;
+  color: #f8fafc;
+}
+.section-desc {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 2px 0 0 0;
+}
+.tbl-wrap {
+  overflow: auto;
+  max-inline-size: 100%;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  container-type: inline-size;
+}
+table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font-size: 12px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+thead {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+}
+th, td {
+  padding: 7px 10px;
+  border-bottom: 1px solid var(--border);
+  text-align: right;
+}
+thead th {
+  background: var(--surface2);
+  color: var(--muted);
+  font-weight: 600;
+  border-bottom: 1px solid var(--border-hi);
+}
+thead th.left, tbody th.left, tbody td.left { text-align: left; }
+tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  text-align: left;
+  border-right: 1px solid var(--border);
+}
+tbody tr:hover td, tbody tr:hover th { background: rgba(255, 255, 255, 0.035); }
+tbody tr.summary-row td, tbody tr.summary-row th {
+  background: rgba(230, 184, 76, 0.09);
+  font-weight: 700;
+  border-top: 1px solid rgba(230, 184, 76, 0.45);
+}
+.cell-pos { background: rgba(52, 211, 153, 0.14); color: #6ee7b7; font-weight: 600; }
+.cell-mid { background: rgba(230, 184, 76, 0.12); color: #fcd34d; font-weight: 600; }
+.cell-neg { background: rgba(248, 113, 113, 0.12); color: #fca5a5; font-weight: 600; }
+.row-hi td, .row-hi th { background: rgba(230, 184, 76, 0.11) !important; }
+.chart-box {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  overflow-x: auto;
+  margin-top: 12px;
+}
+.chart-box svg {
+  display: block;
+  width: 100%;
+  max-width: 960px;
+  min-width: 600px;
+  height: auto;
+  margin: 0 auto;
+}
+.grid-2 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 12px;
+}
+.grid-3 {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+}
+.info-card {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 13px 15px;
+}
+.info-card h3 {
+  margin: 0 0 6px 0;
+  font-size: 14px;
+  color: var(--gold);
+}
+.info-card p {
+  margin: 4px 0;
+  font-size: 12.5px;
+  color: #cbd5e1;
+  line-height: 1.55;
+  white-space: normal;
+}
+.callout {
+  background: rgba(230, 184, 76, 0.08);
+  border: 1px solid rgba(230, 184, 76, 0.35);
+  border-left: 4px solid var(--gold);
+  border-radius: 10px;
+  padding: 11px 14px;
+  margin-top: 12px;
+  font-size: 12.5px;
+  color: #e2e8f0;
+  line-height: 1.6;
+}
+.callout.warn {
+  background: rgba(248, 113, 113, 0.08);
+  border-color: rgba(248, 113, 113, 0.35);
+  border-left-color: var(--red);
+}
+.footer-note {
+  margin-top: 16px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.65;
+}
+.footer-note a { color: var(--gold); }
+.hidden-note { font-size: 11px; color: var(--muted); margin-top: 6px; }
+@media (max-width: 640px) {
+  .wrap { padding: 10px 10px 44px; }
+  .hero h1 { font-size: 17.5px; }
+  .kpi-num { font-size: 19px; }
+}
+@media (forced-colors: active) {
+  .tablist-wrap [role="tab"][aria-selected="true"]::after { border-block-end-color: Highlight; }
+  .site-link[aria-current="page"] { border-color: Highlight; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav class="site-nav" aria-label="網站導覽">
+    <a class="site-nav-brand" href="../index.html">← 返回跨板塊股票模型總控台</a>
+    <div class="site-nav-links">
+      <a class="site-link" href="./dragon-gold-01712.html" aria-current="page">01712 獨立 DCF</a>
+      <a class="site-link primary" href="../models/gold/01712_龍金資源_獨立DCF估值模型_20261219.xlsx" download>下載 10 分頁 Excel 底稿</a>
+      <a class="site-link" href="./DRAGON_GOLD_01712_DCF_REPORT.md">深度研究報告 (.md)</a>
+      <a class="site-link" href="./global-gold-simple-dcf.html">全球 16 金礦全 LOM DCF</a>
+      <a class="site-link" href="./hk-12-gold-miners-v3.html">香港 12 金礦深度 v3</a>
+      <a class="site-link" href="./index.html">2259 金礦研究室 v2</a>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <h1>龍金資源有限公司（01712.HK）獨立 Mine-by-Mine 深度 DCF 互動儀表板</h1>
+    <div class="hero-sub">結論先行：基於 21 份 HKEXnews 一手公告、法證淨現金調整及 2026–2027 最新芬蘭／瑞典稅制法規，將舊 16 金礦簡化版公允價 15.84 港元嚴格下修至獨立基準 <strong style="color:#e6b84c;">11.50 港元／股（+64.0%，P/NAV 0.61 倍）</strong>；瑞典未獲批 Fäboliden 於基準情景強制置零，受限環境保證金 100.04% 覆蓋復墾撥備不重複扣減。</div>
+    <div class="pill-row">
+      <span class="pill">行情基準日：<strong>2026-12-18 收市（7.015 港元）</strong></span>
+      <span class="pill">現貨金價：<strong>3,656.77 美元／盎司</strong></span>
+      <span class="pill">攤薄股數：<strong>189.72 百萬股（零期權債券）</strong></span>
+      <span class="pill">匯率：<strong>USD/HKD 7.8343 ｜ AUD/USD 0.6437</strong></span>
+      <span class="pill ok">Excel 對賬：<strong>1,373 條活公式 · 8／8 PASS · 零美元符號</strong></span>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="preset-strip" role="group" aria-label="情景預設按鈕">
+      <span style="font-size:12px;color:var(--muted);font-weight:600;">一鍵情景：</span>
+      <button type="button" class="btn btn-sm active" data-preset="S1">S1 獨立基準（11.50）</button>
+      <button type="button" class="btn btn-sm" data-preset="S2">S2 26H1 底線（10.58）</button>
+      <button type="button" class="btn btn-sm" data-preset="S3">S3 +30% Fäb（14.14）</button>
+      <button type="button" class="btn btn-sm" data-preset="S4">S4 熊市壓測（8.24）</button>
+      <button type="button" class="btn btn-sm" data-preset="S5">S5 牛市情景（19.99）</button>
+      <button type="button" class="btn btn-sm" id="btnReset">重設基準</button>
+    </div>
+    <div class="preset-strip" role="group" aria-label="股價基準切換">
+      <button type="button" class="btn btn-sm active" id="btnPriceLocked">鎖定基準價 7.015</button>
+      <button type="button" class="btn btn-sm" id="btnPriceLive">即時行情價（Live）</button>
+      <span id="liveStatus" style="font-size:11.5px;color:var(--muted);">已鎖定 2026-12-18 收市價</span>
+    </div>
+  </div>
+
+  <section class="controls-panel" aria-label="DCF 模型參數控制面板">
+    <div class="ctrl-box">
+      <div class="ctrl-head">
+        <span class="ctrl-label">金價基準模式</span>
+        <span class="ctrl-val" id="lblGoldMode">COMEX 曲線</span>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-sm active" id="btnGoldComex">COMEX 期貨曲線</button>
+        <button type="button" class="btn btn-sm" id="btnGoldFixed">固定金價壓測</button>
+        <button type="button" class="btn btn-sm" id="btnGoldSpot">套用現貨 3,657</button>
+      </div>
+      <div style="margin-top:8px;">
+        <div class="ctrl-head" style="margin-bottom:2px;">
+          <span class="ctrl-label">固定金價滑桿（2,500–6,000 美元／盎司）</span>
+          <span style="font-weight:700;color:var(--gold);" id="lblGoldVal">4,000</span>
+        </div>
+        <input type="range" id="rngGold" min="2500" max="6000" step="250" value="4000" aria-label="固定金價滑桿">
+        <div class="range-ticks"><span>2,500</span><span>3,500</span><span>4,000</span><span>5,000</span><span>6,000</span></div>
+      </div>
+    </div>
+
+    <div class="ctrl-box">
+      <div class="ctrl-head">
+        <span class="ctrl-label">在產 Jokisivu 實質 WACC</span>
+        <span class="ctrl-val" id="lblWacc">8.0%</span>
+      </div>
+      <input type="range" id="rngWacc" min="5" max="12" step="0.5" value="8" aria-label="實質折現率 WACC">
+      <div class="range-ticks"><span>5.0%</span><span>7.0%</span><span>8.0%</span><span>10.0%</span><span>12.0%</span></div>
+      <div class="btn-row" style="margin-top:10px;">
+        <button type="button" class="btn btn-sm active" id="btnCashPf">26 底備考 125.00M</button>
+        <button type="button" class="btn btn-sm" id="btnCashFloor">26H1 底線 102.61M</button>
+      </div>
+    </div>
+
+    <div class="ctrl-box">
+      <div class="ctrl-head">
+        <span class="ctrl-label">瑞典 Fäboliden 許可概率權重</span>
+        <span class="ctrl-val" id="lblFabW">0%</span>
+      </div>
+      <input type="range" id="rngFabW" min="0" max="100" step="10" value="0" aria-label="Fäboliden 概率權重">
+      <div class="range-ticks"><span>0% (Base)</span><span>30%</span><span>50%</span><span>100%</span></div>
+      <div class="ctrl-head" style="margin-top:8px;margin-bottom:2px;">
+        <span class="ctrl-label">開發期實質 WACC</span>
+        <span style="font-weight:700;color:var(--blue);" id="lblFabWacc">10.0%</span>
+      </div>
+      <input type="range" id="rngFabWacc" min="8" max="12" step="1" value="10" aria-label="Fäboliden 開發期 WACC">
+    </div>
+
+    <div class="ctrl-box">
+      <div class="ctrl-head">
+        <span class="ctrl-label">產量／品位衝擊（%）</span>
+        <span class="ctrl-val" id="lblProd">0%</span>
+      </div>
+      <input type="range" id="rngProd" min="-20" max="20" step="5" value="0" aria-label="產量品位衝擊">
+      <div class="ctrl-head" style="margin-top:6px;margin-bottom:2px;">
+        <span class="ctrl-label">現金成本／維持 Capex 超支</span>
+        <span style="font-weight:700;color:var(--muted);white-space:nowrap;" id="lblOverrun">+0% / +0%</span>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <input type="range" id="rngCost" min="0" max="25" step="5" value="0" aria-label="現金成本超支">
+        <input type="range" id="rngCapex" min="0" max="50" step="10" value="0" aria-label="維持 Capex 超支">
+      </div>
+    </div>
+  </section>
+
+  <section class="kpi-grid" id="kpiGrid" aria-label="核心估值指標"></section>
+
+  <div class="tablist-wrap" role="tablist" aria-label="模型分析分頁">
+    <button type="button" role="tab" id="tab-0" aria-selected="true" tabindex="0">1、總覽・估值橋與 10 年 DCF</button>
+    <button type="button" role="tab" id="tab-1" aria-selected="false" tabindex="-1">2、15 檔敏感度與二維壓測</button>
+    <button type="button" role="tab" id="tab-2" aria-selected="false" tabindex="-1">3、五年業績與法證淨現金橋</button>
+    <button type="button" role="tab" id="tab-3" aria-selected="false" tabindex="-1">4、儲量橋・Fäboliden・同業</button>
+    <button type="button" role="tab" id="tab-4" aria-selected="false" tabindex="-1">5、三維判斷與反方論點</button>
+  </div>
+
+  <!-- TAB 0 -->
+  <div role="tabpanel" id="panel-0" aria-labelledby="tab-0" tabindex="0">
+    <div class="panel-inner">
+      <div class="section-card">
+        <div class="section-head">
+          <div>
+            <h2>新舊模型估值差額分解橋：全球 16 金礦簡化版（15.84 港元） → 獨立 Mine-by-Mine DCF（11.50 港元）</h2>
+            <p class="section-desc">嚴格鎖定 COMEX 期貨曲線、8.0% 實質 WACC、備考淨現金 125.00 百萬美元及 Fäboliden 0%；對賬誤差精確為 0.00。</p>
+          </div>
+        </div>
+        <div class="chart-box" id="chartBridge" aria-label="新舊估值差額瀑布圖"></div>
+        <div class="tbl-wrap" tabindex="0" role="region" aria-label="五大核心估值情景彙總" style="margin-top:12px;">
+          <table id="tblScenarios"></table>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-head">
+          <div>
+            <h2>芬蘭 Jokisivu／Vammala 10 年逐年無槓桿自由現金流明細（2027E–2036E）</h2>
+            <p class="section-desc">剩餘已獲批儲量 2,790 kt（含金 197.00 koz × 兩段綜合回收率 85.0% ＝ 可回收合質金 167.45 koz）；隨上方滑桿實時重算。</p>
+          </div>
+        </div>
+        <div class="tbl-wrap" tabindex="0" role="region" aria-label="Jokisivu 十年現金流表">
+          <table id="tblLom"></table>
+        </div>
+        <div class="chart-box" id="chartLom" aria-label="十年自由現金流與 AISC 圖表"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 1 -->
+  <div role="tabpanel" id="panel-1" aria-labelledby="tab-1" hidden="until-found">
+    <div class="panel-inner">
+      <div class="section-card">
+        <div class="section-head">
+          <div>
+            <h2>15 檔固定金價敏感性分析（2,500–6,000 美元／盎司｜隨現行 WACC 與淨現金口徑連動）</h2>
+            <p class="section-desc">涵蓋 2027E 收入、集團 EBITDA、歸母淨利、5 年均 FCF、FCF 收益率及含 30% Fäboliden 對照價。</p>
+          </div>
+        </div>
+        <div class="chart-box" id="chartTiers" aria-label="15 檔金價與公允價曲線圖"></div>
+        <div class="tbl-wrap" tabindex="0" role="region" aria-label="15 檔金價敏感度明細表" style="margin-top:12px;">
+          <table id="tblTiers"></table>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-head">
+          <div>
+            <h2>現貨金價錨點敏感度（相對 3,656.8 美元／盎司：-30% 至 +20%）</h2>
+            <p class="section-desc">並列出 2026-12-31E 備考口徑與 2026-06-30 除 Botnia 底線口徑每股公允價。</p>
+          </div>
+        </div>
+        <div class="tbl-wrap" tabindex="0" role="region" aria-label="現貨錨點敏感度表">
+          <table id="tblSpot"></table>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-head">
+          <div>
+            <h2>三組二維極端壓力測試矩陣（每股公允價・港元｜Fäboliden = 0%）</h2>
+            <p class="section-desc">綠色代表高於現行股價 10% 以上；黃色代表介乎 -10% 至 +10%；紅色代表低於現行股價逾 10%。</p>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div>
+            <p class="section-desc" style="margin-bottom:6px;font-weight:600;color:var(--text);">矩陣 A：金價 × 實質折現率 WACC（5%–12%）</p>
+            <div class="tbl-wrap" tabindex="0" role="region" aria-label="金價與 WACC 壓力矩陣">
+              <table id="tblMatWacc"></table>
+            </div>
+          </div>
+          <div>
+            <p class="section-desc" style="margin-bottom:6px;font-weight:600;color:var(--text);">矩陣 B：金價 × 產量／品位衝擊（-20% 至 +20%）</p>
+            <div class="tbl-wrap" tabindex="0" role="region" aria-label="金價與產量衝擊壓力矩陣">
+              <table id="tblMatProd"></table>
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:12px;">
+          <p class="section-desc" style="margin-bottom:6px;font-weight:600;color:var(--text);">矩陣 C：金價 × 現金成本與維持 Capex 超支情境</p>
+          <div class="tbl-wrap" tabindex="0" role="region" aria-label="金價與成本資本開支超支矩陣">
+            <table id="tblMatOver"></table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2 -->
+  <div role="tabpanel" id="panel-2" aria-labelledby="tab-2" hidden="until-found">
+    <div class="panel-inner">
+      <div class="section-card">
+        <div class="section-head">
+          <div>
+            <h2>五年經審核業績與金價傳導實績（2021A–2026H1｜百萬美元／盎司）</h2>
+            <p class="section-desc">按各期歐洲央行（ECB）平均 AUD/USD 匯率統一換算；收入勾稽誤差全期介乎 0.26% 至 2.27%（嚴格 ≤3%）。</p>
+          </div>
+        </div>
+        <div class="tbl-wrap" tabindex="0" role="region" aria-label="五年歷史業績實績表">
+          <table id="tblHist"></table>
+        </div>
+        <div class="callout warn">
+          <strong>為何嚴禁將 2026H1 業績機械「乘以 2」年化？</strong><br>
+          1）<strong>品位階段性高位</strong>：2026H1 集中開採 Arpola 高品位區（入選品位 3.52 g/t，較 2025H1 大增 47%），而最新 JORC P&amp;P 儲量均值僅 2.3 g/t，未來 9 年品位勢必回歸。<br>
+          2）<strong>FY26 盈喜含非經常收益</strong>：10M26 未經審核淨利 71.4M 美元、FY26 預期 ≥78.8M 美元，但包含全數沽出 Aurion Resources 股份收益（公允值收益 2.96M 澳元）及歐元子公司持美元現金之未實現匯兌收益（2026H1 已達 4.10M 澳元）。<br>
+          3）<strong>折舊攤銷驟降</strong>：2026-03 儲量倍增令單位產量法 D&amp;A 由 2025H1 之 5.06M 澳元腰斬至 2026H1 之 2.49M 澳元。
+        </div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-head">
+          <div>
+            <h2>法證淨現金橋與環境復墾保證金覆蓋檢核（2026-06-30 → 2026-12-31E）</h2>
+            <p class="section-desc">查閱 IR2026 附註 7、10 及 11 後鎖定：排除 Botnia 代收款 7.88 百萬美元，且受限保證金 100.04% 覆蓋復墾撥備。</p>
+          </div>
+        </div>
+        <div class="tbl-wrap" tabindex="0" role="region" aria-label="法證淨現金橋表">
+          <table id="tblCashBridge"></table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3 -->
+  <div role="tabpanel" id="panel-3" aria-labelledby="tab-3" hidden="until-found">
+    <div class="panel-inner">
+      <div class="section-card">
+        <div class="section-head">
+          <div>
+            <h2>礦石儲量變動橋（嚴格區分「內生勘探發現」vs「金價與邊界品位重估」）</h2>
+            <p class="section-desc">2025 Jokisivu P&amp;P 儲量由 90 koz 升至 230 koz，當中逾 60%（105.6 koz）源自金價假設由 1,810 上調至 3,500 美元／盎司。</p>
+          </div>
+        </div>
+        <div class="tbl-wrap" tabindex="0" role="region" aria-label="儲量變動橋表">
+          <table id="tblResBridge"></table>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-head">
+          <div>
+            <h2>瑞典 Fäboliden 獨立選擇權 DCF 模組（Base Case 強制 0%｜GT IER 工程參數）</h2>
+            <p class="section-desc">3,200 kt @ 3.0 g/t ＝ 310 koz 含金（80% 回收 ＝ 248 koz 合質金）；2029E 初始資本開支 15.0M，2030E–2039E 十年採礦，瑞典 20.6% CIT ＋ 0.2% 礦物費。</p>
+          </div>
+        </div>
+        <div class="tbl-wrap" tabindex="0" role="region" aria-label="Fäboliden 獨立選擇權現金流表">
+          <table id="tblFab"></table>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="section-card" style="margin-bottom:0;">
+          <div class="section-head">
+            <div>
+              <h2>跨市場同業 Benchmark（4,000 美元口徑）</h2>
+              <p class="section-desc">對齊既有《全球 16 家高純度金礦股全 LOM 簡化 DCF》。</p>
+            </div>
+          </div>
+          <div class="tbl-wrap" tabindex="0" role="region" aria-label="同業估值對照表">
+            <table id="tblPeers"></table>
+          </div>
+        </div>
+
+        <div class="section-card" style="margin-bottom:0;">
+          <div class="section-head">
+            <div>
+              <h2>01712.HK 企業價值（EV）與資源儲量倍數</h2>
+              <p class="section-desc">備考 EV 僅 44.88 百萬美元，處於全球樣本最便宜一檔。</p>
+            </div>
+          </div>
+          <div class="tbl-wrap" tabindex="0" role="region" aria-label="EV 礦業倍數表">
+            <table id="tblEv"></table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 4 -->
+  <div role="tabpanel" id="panel-4" aria-labelledby="tab-4" hidden="until-found">
+    <div class="panel-inner">
+      <div class="grid-3" style="margin-bottom:14px;">
+        <div class="info-card">
+          <h3>企業質素：穩健偏小型</h3>
+          <p>北歐一級法域（芬蘭／瑞典），零戰爭及強制無償參股風險；零銀行債、零黃金租賃、零永續債。</p>
+          <p>侷限：單一在產地下礦（Jokisivu），規模約 20–26 koz/年，綜合 AISC 2,457 美元高於全球 16 家均值 1,729 美元，非低成本第一梯隊。</p>
+        </div>
+        <div class="info-card">
+          <h3>估值吸引力：高度吸引</h3>
+          <p>獨立基準 P/NAV 0.61 倍，備考淨現金 125.00M 佔市值 73.6%，EV／總 P&amp;P 儲量僅 83.1 美元／盎司。</p>
+          <p>即使金價大跌 20% 且 WACC 升至 10%（S4 熊市），每股公允價仍達 8.24 港元（+17.5%）。</p>
+        </div>
+        <div class="info-card">
+          <h3>投資時機：價值等待催化</h3>
+          <p>2026-09-02 已遷冊香港消除澳洲股息預扣稅，靜待 2027-03-11 前後 FY26 年報公布首筆港元派息決議。</p>
+          <p>非港股通且近 64 日日均成交僅 3.88M 港元，機構資金建倉門檻較高。</p>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:14px;">
+        <div class="info-card">
+          <h3>核心上行催化劑與永久資本損失風險</h3>
+          <p><strong class="pos">催化劑 1：</strong>2027 年 3 月首份美元呈報 FY26 年報若啟動現金派息或特別息，將直接打破折讓。</p>
+          <p><strong class="pos">催化劑 2：</strong>瑞典 Fäboliden 修訂環評 2026 底至 2027 遞件及 Svartliden 變更許可（2027 Q1–Q2）聆訊。</p>
+          <p><strong class="pos">催化劑 3：</strong>Uunimäki 衛星礦體（2.50m @ 39.68 g/t）與 Jokisivu Arpola 深部轉儲延長壽命。</p>
+          <p><strong class="neg">風險 1：</strong>擬議「5 送 1 折讓 20% 紅利認股權證」或高價併購導致資本配置失誤及股權攤薄。</p>
+          <p><strong class="neg">風險 2：</strong>單一礦山岩爆、地下水事故或品位落空，無第二座在產礦對沖。</p>
+          <p><strong class="neg">風險 3：</strong>微型股低流動性折讓長期化（近 20 日日均成交縮至 2.13M 港元）。</p>
+        </div>
+
+        <div class="info-card">
+          <h3>最強反方論點（Bear Case）與四項可推翻指標</h3>
+          <p><strong>最強反方：</strong>長年零派息兼 2025-09 曾於高金價前夕折價配股，小股東未必能順利兌現 1.25 億美元淨現金；且 2025 年儲量倍增逾六成依賴金價由 1,810 升至 3,500 美元；北歐近年同時提高芬蘭礦稅與電稅，瑞典法院連續三次駁回 Fäboliden。</p>
+          <p><strong class="neg">Thesis-Breaker 1：</strong>入選品位跌破 <strong>2.10 g/t</strong> 或年產合質金低於 <strong>18,000 oz</strong>，兼 AISC 連兩期高於 <strong>2,800 美元</strong>。</p>
+          <p><strong class="neg">Thesis-Breaker 2：</strong>零現金回報下每股淨現金跌破 <strong>4.00 港元</strong>，或正式推行折讓 <strong>≥20% 紅利權證／大額供股</strong>。</p>
+          <p><strong class="neg">Thesis-Breaker 3：</strong>瑞典再度全面駁回 Fäboliden 且 Svartliden 提前永久閉礦，或芬蘭再增礦稅逾 2 個百分點。</p>
+          <p><strong class="neg">Thesis-Breaker 4：</strong>現貨金價持續跌破 <strong>2,750 美元／盎司</strong>（基準公允價跌穿 6.73 港元）。</p>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-head">
+          <div>
+            <h2>重大公告時間線與口徑影響追蹤（2024-06 至 2026-12）</h2>
+            <p class="section-desc">主要來自 HKEXnews 一手公告；完整 140 份公告掃描見配套 Excel 08_Timeline 分頁。</p>
+          </div>
+        </div>
+        <div class="tbl-wrap" tabindex="0" role="region" aria-label="重大公告時間線表">
+          <table id="tblTimeline"></table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer class="footer-note">
+    <strong>資料來源與驗證聲明：</strong>本頁全部核心參數由 21 份 HKEXnews 一手公告（AR2021–AR2025、IR2025 第 7 頁、IR2026 附註 7/10/11、MROR2026、PA_20261125 盈喜、FF301 2026-11-30、Grant Thornton IER／SLR ITER、Scheme Booklet 等）及芬蘭 Vero.fi／PwC／KPMG 2026–2027 稅制資料彙編；頁面內建零外部 CDN 純 JavaScript 引擎，與配套 10 分頁活公式 Excel（1,373 條公式）實現 100% 數值一致。
+    <br>
+    <strong>相關連結：</strong><a href="../models/gold/01712_龍金資源_獨立DCF估值模型_20261219.xlsx" download>下載 01712 獨立 DCF Excel</a> ｜ <a href="./DRAGON_GOLD_01712_DCF_REPORT.md">01712 深度研究報告 (.md)</a> ｜ <a href="./global-gold-simple-dcf.html">全球 16 家金礦全 LOM DCF</a> ｜ <a href="./hk-12-gold-miners-v3.html">香港 12 金礦深度 v3</a> ｜ <a href="../index.html">返回跨板塊股票模型總控台</a>
+  </footer>
+</div>
+
+<script src="../assets/live-quotes.js"></script>
+<script>
+(function () {
+  "use strict";
+  var D = {"ticker":"01712.HK","nameZh":"龍金資源有限公司","nameEn":"Dragon Gold Mining Limited","snapshotDate":"2026-12-18","analysisDate":"2026-12-19","priceHkd":7.015,"sharesM":189.715935,"fxUsdHkd":7.8343,"fxEurUsd":1.0714,"fxUsdSek":10.5586,"fxAudUsd":0.6437,"spotGold":3656.77,"comex":[3735.0,4000.0,4200.0,4100.0,4000.0,4000.0,4000.0,4000.0,4000.0,4000.0],"kt":[300,300,300,300,300,300,300,300,300,90],"grade":[2.8416,2.5923,2.3431,2.1935,2.0938,2.044,1.9742,1.9143,1.8745,1.8445],"sust":[4.5,4.5,4.5,4.5,4.5,3.5,3.5,3.5,2.0,0.5],"cashPf":124.9999296,"cashFloor":102.6109296,"realize":0.992,"rec":0.85,"costPerT":116.0,"minTax":0.025,"fiCit":0.18,"deprPool":24.0,"corpGa":3.5,"nonOp":3.8,"g16PvOps":270.725142212105,"g16Cash":112.95,"g16Eq":383.675142212105,"g16FvHkd":15.8424044046509,"hist":[{"p":"2021A","gold":1800,"rev":37.53,"npat":0.22,"norm":-0.33,"fcf":-1.74,"oz":20711,"aisc":1875,"gm":"20.6%","cfoNpat":"29.78x","chk":"0.66%"},{"p":"2022A","gold":1802,"rev":36.4,"npat":1.73,"norm":1.38,"fcf":2.18,"oz":20296,"aisc":1667,"gm":"14.0%","cfoNpat":"3.39x","chk":"0.48%"},{"p":"2023A","gold":1943,"rev":40.15,"npat":3.44,"norm":0.18,"fcf":2.42,"oz":20893,"aisc":1761,"gm":"9.8%","cfoNpat":"1.67x","chk":"1.10%"},{"p":"2024A","gold":2430,"rev":48.04,"npat":8.5,"norm":7.06,"fcf":13.47,"oz":19138,"aisc":1940,"gm":"29.1%","cfoNpat":"1.91x","chk":"0.26%"},{"p":"2025A","gold":3543,"rev":92.66,"npat":38.82,"norm":39.18,"fcf":40.0,"oz":25245,"aisc":1765,"gm":"60.0%","cfoNpat":"1.22x","chk":"2.27%"},{"p":"2025H1","gold":3123,"rev":34.55,"npat":8.05,"norm":9.54,"fcf":11.77,"oz":10370,"aisc":1897,"gm":"—","cfoNpat":"—","chk":"1.83%"},{"p":"2026H1","gold":4622,"rev":75.39,"npat":44.81,"norm":41.22,"fcf":48.42,"oz":15628,"aisc":1650,"gm":"73.9%","cfoNpat":"1.16x","chk":"2.04%"}],"cashBridge":[{"item":"賬面非受限現金及現金等價物（含配售限用 24.1M 澳元）","audK":"172,015","usdM":"110.73","note":"IR2026 資產負債表原值","hl":false},{"item":"減：調整後有息負債（全數為租賃負債）","audK":"-358","usdM":"-0.23","note":"流動 187 ＋ 非流動 171；零銀行債","hl":false},{"item":"2026-06-30 表面淨現金（修正匯率 0.6437 後）","audK":"171,657","usdM":"110.50","note":"較舊版 0.65803 少 2.46M","hl":false},{"item":"減：Botnia 收費精磨代收應付款（IR2026 附註 10）","audK":"-12,249","usdM":"-7.88","note":"非永久自有現金，須嚴格扣除","hl":false},{"item":"2026-06-30 真實歸母淨現金底線（S2 起點）","audK":"159,408","usdM":"102.61","note":"佔 12-18 市值 60.4%","hl":true},{"item":"加：2026H2 保守推算自產金淨現金累積","audK":"+34,782","usdM":"+22.39","note":"14 koz @ 3,850 扣稅及開支","hl":false},{"item":"2026-12-31E 備考歸母淨現金（S1 基準起點）","audK":"194,190","usdM":"125.00","note":"佔 12-18 市值 73.6%","hl":true},{"item":"受限環境復墾保證金（已嚴格剔除於現金外）","audK":"44,238","usdM":"28.48","note":"計息政府專戶（IR2026 附註 7）","hl":false},{"item":"賬面總復墾撥備（不含僱員權益 1,593 千澳元）","audK":"44,222","usdM":"28.47","note":"覆蓋率 100.04%（不重複扣減）","hl":false}],"resBridge":[{"item":"期初 P&P 儲量（Opening Reserve）","j24":"92.0","j25":"90.0","j26e":"230.0","f25":"280.0","g25":"360.0","tag":"Actual"},{"item":"減：年內開採消耗（Depletion）","j24":"-24.3","j25":"-30.6","j26e":"-33.0","f25":"0.0","g25":"-30.6","tag":"Actual / Est"},{"item":"加：鑽探增儲與資源轉化（Organic Drilling）","j24":"22.3","j25":"65.0","j26e":"0.0","f25":"0.0","g25":"65.0","tag":"Derived Est"},{"item":"加：金價上調及邊界品位下調重估（Price / COG）","j24":"0.0","j25":"105.6","j26e":"0.0","f25":"30.0","g25":"145.6","tag":"Derived Est"},{"item":"期末 P&P 儲量（Closing）","j24":"90.0","j25":"230.0","j26e":"197.0","f25":"310.0","g25":"540.0","tag":"Formula Check"},{"item":"報告／目標期末儲量（對賬差額 0.0）","j24":"90.0","j25":"230.0","j26e":"197.0","f25":"310.0","g25":"540.0","tag":"QA PASS"},{"item":"總儲量替代率（新增 ÷ 消耗）","j24":"91.8%","j25":"557.5%","j26e":"—","f25":"—","g25":"688.2%","tag":"Derived"},{"item":"內生有機儲量替代率（剔除金價重估）","j24":"91.8%","j25":"212.4%","j26e":"—","f25":"—","g25":"212.4%","tag":"Derived"}],"peers":[{"code":"01712.HK（獨立基準）","mkt":"HKEX","mcap":"169.9","nc":"73.6%","lom":"9.30","aisc":"2,457","wacc":"8%","up":"+64.0%","hi":true},{"code":"01712.HK（舊 16 簡化版）","mkt":"HKEX","mcap":"172.8","nc":"65.4%","lom":"7.19","aisc":"1,950","wacc":"8%","up":"+122.0%","hi":false},{"code":"CMM.AX 摩羯金屬","mkt":"ASX","mcap":"4,484","nc":"3.6%","lom":"13.10","aisc":"1,289","wacc":"8%","up":"+16.4%","hi":false},{"code":"GFI 金田公司","mkt":"NYSE","mcap":"32,419","nc":"-2.5%","lom":"19.30","aisc":"1,650","wacc":"10%","up":"-6.9%","hi":false},{"code":"01818.HK 招金礦業","mkt":"HKEX","mcap":"11,200","nc":"-18.0%","lom":"18.40","aisc":"1,750","wacc":"10%","up":"-16.1%","hi":false},{"code":"02259.HK 紫金黃金國際","mkt":"HKEX","mcap":"38,600","nc":"8.7%","lom":"12.71","aisc":"1,680","wacc":"10%","up":"-33.0%","hi":false},{"code":"03939.HK 萬國黃金集團","mkt":"HKEX","mcap":"5,400","nc":"2.0%","lom":"24.30","aisc":"1,320","wacc":"12%","up":"-40.7%","hi":false},{"code":"全球 16 家等權均值","mkt":"HK/US/AU","mcap":"27,417","nc":"4.0%","lom":"15.19","aisc":"1,729","wacc":"—","up":"-19.3%","hi":false}],"evMultiples":[{"k":"企業價值 EV（市值 − 淨現金）","pf":"44.88 M USD","fl":"67.26 M USD","note":"相對 169.88M 市值折讓極深"},{"k":"EV ／ 已獲批儲量（197 koz）","pf":"227.8 美元／oz","fl":"341.4 美元／oz","note":"僅計芬蘭 Jokisivu 剩餘 P&P"},{"k":"EV ／ 集團總 P&P 儲量（540 koz）","pf":"83.1 美元／oz","fl":"124.6 美元／oz","note":"近乎免費附贈瑞典 Fäboliden"},{"k":"EV ／ 歸屬 M&I 資源量（950 koz）","pf":"47.1 美元／oz","fl":"70.7 美元／oz","note":"MROR2026 基準"},{"k":"EV ／ 歸屬總資源量（1,600 koz）","pf":"28.0 美元／oz","fl":"42.0 美元／oz","note":"含推斷資源量"},{"k":"EV ／ 2027E 年化產量（23.3 koz）","pf":"1,926 美元／oz","fl":"2,887 美元／oz","note":"低於 2027E 單盎司毛利 1,788 接近 1 倍"},{"k":"2027E 單盎司自由現金流（FCF/oz）","pf":"1,435 美元／oz","fl":"1,435 美元／oz","note":"已扣總部費及維持 Capex"},{"k":"自產金收入佔比（2026H1）","pf":"97.8%","fl":"97.8%","note":"高純度純金礦股"}],"timeline":[{"d":"2026-12-01","c":"股本／月報","t":"已發行股本 189,715,935 股，零期權／可轉債，公眾持股 70.96%。","s":"中性"},{"d":"2026-11-25","c":"盈利預喜","t":"10M26 未經審核淨利約 71.4M 美元，FY26 預期 ≥78.8M 美元（含 Aurion 收益及匯兌）；改以美元呈報。","s":"+"},{"d":"2026-11-12","c":"管治／審計","t":"委任安永香港接替安永澳洲，續聘芬蘭／瑞典安永，屬遷冊後合規過渡。","s":"中性"},{"d":"2026-10-06","c":"鑽探進展","t":"Jokisivu 再獲高品位見礦截距，支撐 2027E–2028E 排產與潛在轉儲。","s":"+"},{"d":"2026-09-02","c":"遷冊香港","t":"正式遷冊香港更名「龍金資源」，徹底消除澳洲股息預扣稅障礙。","s":"+"},{"d":"2026-08-31","c":"2026 中報","t":"披露現金 172.02M 澳元、保證金 44.24M、Botnia 應付 12.25M 及擬議「5 送 1 折讓 20% 紅利權證」。","s":"中性"},{"d":"2026-08-18","c":"權利金收入","t":"收取首筆 Pampalo 1.0% NSR 權利金 103,669 歐元（上限 150 萬歐元）。","s":"+"},{"d":"2026-03-20","c":"MROR 更新","t":"Jokisivu P&P 儲量倍增至 230 koz（3,500 美元金價基準，逾 60% 源自金價與 COG 重估）。","s":"+"},{"d":"2025-09-22","c":"配售融資","t":"以 5.61 港元配售 31.62M 新股（擴股 20%，淨籌 172.8M 港元）。","s":"-"},{"d":"2025-08-08","c":"要約失效","t":"聯合集團旗下 Wah Cheong 全面現金要約失效，小股東保留高金價上行紅利。","s":"+"},{"d":"2025-02-06","c":"芬蘭許可","t":"Jokisivu 獲批新環境許可，核准年破碎上限 350,000 噸（300kt 礦石）。","s":"+"},{"d":"2024-06-13","c":"瑞典裁決","t":"瑞典最高法院駁回 Fäboliden 上訴；奠定 Base Case 強制 0% 紅線。","s":"-"}],"qaSummary":{"formulaCount":1373,"errors":0,"dollarHits":0,"passCount":8}};
+
+  var state = {
+    goldMode: 1,       // 1 = COMEX curve, 2 = fixed goldSlider
+    goldFixed: 4000,
+    wacc: 0.08,
+    fabW: 0.0,
+    fabWacc: 0.10,
+    cashMode: 1,       // 1 = PF 125.00M, 2 = Floor 102.61M
+    prodShock: 0.0,    // -0.20 .. +0.20
+    costOverrun: 0.0,  // 0 .. +0.25
+    capexOverrun: 0.0, // 0 .. +0.50
+    useLivePrice: false,
+    livePrice: D.priceHkd,
+    liveGold: D.spotGold,
+    liveStatusText: "已鎖定 2026-12-18 收市價",
+    activePreset: "S1"
+  };
+
+  function fmt(n, dec) {
+    if (typeof n !== "number" || !isFinite(n)) return "—";
+    return n.toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
+  }
+  function fmtPct(n, dec) {
+    if (typeof n !== "number" || !isFinite(n)) return "—";
+    return (n >= 0 ? "+" : "") + (n * 100).toFixed(dec) + "%";
+  }
+  function fmtSigned(n, dec) {
+    if (typeof n !== "number" || !isFinite(n)) return "—";
+    return (n >= 0 ? "+" : "") + fmt(n, dec);
+  }
+  function activePrice() {
+    return state.useLivePrice && state.livePrice > 0 ? state.livePrice : D.priceHkd;
+  }
+  function activeCash(cashModeOverride) {
+    var m = cashModeOverride || state.cashMode;
+    return m === 1 ? D.cashPf : D.cashFloor;
+  }
+
+  function calcDcf(opts) {
+    var gMode = opts.goldMode !== undefined ? opts.goldMode : state.goldMode;
+    var gFixed = opts.goldFixed !== undefined ? opts.goldFixed : state.goldFixed;
+    var wacc = opts.wacc !== undefined ? opts.wacc : state.wacc;
+    var fabW = opts.fabW !== undefined ? opts.fabW : state.fabW;
+    var fabWacc = opts.fabWacc !== undefined ? opts.fabWacc : state.fabWacc;
+    var cashM = opts.cashMode !== undefined ? activeCash(opts.cashMode) : activeCash();
+    var pShock = opts.prodShock !== undefined ? opts.prodShock : state.prodShock;
+    var cOver = opts.costOverrun !== undefined ? opts.costOverrun : state.costOverrun;
+    var kOver = opts.capexOverrun !== undefined ? opts.capexOverrun : state.capexOverrun;
+    var goldMult = opts.goldMult !== undefined ? opts.goldMult : 1.0;
+
+    var years = [];
+    var totKt = 0, totCont = 0, totDore = 0, totRev = 0, totOpex = 0, totMinTax = 0;
+    var totEbitda = 0, totDa = 0, totEbit = 0, totCit = 0, totSust = 0, totUfcf = 0;
+    var totGa = 0, minePv = 0, gaPv = 0;
+    var fcf5Sum = 0, y1Rev = 0, y1Ebitda = 0, y1Npat = 0;
+
+    for (var i = 0; i < 10; i++) {
+      var kt = D.kt[i];
+      var gPrice = (gMode === 1 ? D.comex[i] : gFixed) * goldMult;
+      var grade = D.grade[i] * (1 + pShock);
+      var contained = kt * grade / 31.1035;
+      var dore = contained * D.rec;
+      var rev = (dore / 1000) * gPrice * D.realize;
+      var opex = -kt * D.costPerT * (1 + cOver) / 1000;
+      var minTax = -(contained / 1000) * gPrice * D.minTax;
+      var ebitda = rev + opex + minTax;
+      var sust = D.sust[i] * (1 + kOver);
+      var da = -(sust + D.deprPool * (kt / 2790));
+      var ebit = ebitda + da;
+      var cit = -Math.max(0, ebit * D.fiCit);
+      var ufcf = ebitda + cit - sust;
+      var ga = -D.corpGa * (kt / 300);
+      var df = 1 / Math.pow(1 + wacc, i + 1);
+      var pvUfcf = ufcf * df;
+      var pvGa = ga * df;
+      var aisc = dore > 0 ? (-opex - minTax + sust - ga) / (dore / 1000) : 0;
+
+      if (i < 5) fcf5Sum += (ufcf + ga);
+      if (i === 0) {
+        y1Rev = rev;
+        y1Ebitda = ebitda + ga;
+        var y1NpatPre = ebit + ga;
+        y1Npat = y1NpatPre - Math.max(0, y1NpatPre * D.fiCit);
+      }
+
+      totKt += kt; totCont += contained; totDore += dore; totRev += rev;
+      totOpex += opex; totMinTax += minTax; totEbitda += ebitda; totDa += da;
+      totEbit += ebit; totCit += cit; totSust += sust; totUfcf += ufcf;
+      totGa += ga; minePv += pvUfcf; gaPv += pvGa;
+
+      years.push({
+        yr: (2027 + i) + "E",
+        gold: gPrice, kt: kt, grade: grade, contained: contained, dore: dore,
+        rev: rev, opex: opex, minTax: minTax, ebitda: ebitda, da: da, ebit: ebit,
+        cit: cit, sust: sust, ufcf: ufcf, ga: ga, df: df, pvUfcf: pvUfcf, aisc: aisc
+      });
+    }
+
+    // Fäboliden standalone option (matches 05_Model rows 39-44)
+    var fabLongGold = (gMode === 1 ? D.comex[4] : gFixed) * goldMult;
+    var fabRows = [];
+    var fabPv100 = 0;
+    var cf2029 = -15.0;
+    var pv2029 = cf2029 / Math.pow(1 + fabWacc, 3);
+    fabPv100 += pv2029;
+    fabRows.push({ label: "2029E (建廠 Y3)", dore: 0, rev: 0, opexFee: 0, taxCap: -15.0, ufcf: -15.0, pv: pv2029 });
+
+    var fRev = 0.0248 * fabLongGold * D.realize;
+    var fOpexFee = -34.44 - fRev * 0.002;
+    var fTaxCap = -Math.max(0, (fRev + fOpexFee - 4.58) * 0.206) - 3.08;
+    var fUfcf = fRev + fOpexFee + fTaxCap;
+    for (var t = 4; t <= 10; t++) {
+      var fpv = fUfcf / Math.pow(1 + fabWacc, t);
+      fabPv100 += fpv;
+      fabRows.push({ label: (2026 + t) + "E (Y" + t + ")", dore: 24.8, rev: fRev, opexFee: fOpexFee, taxCap: fTaxCap, ufcf: fUfcf, pv: fpv });
+    }
+    var tailPv = fUfcf * (1 / Math.pow(1 + fabWacc, 11) + 1 / Math.pow(1 + fabWacc, 12) + 1 / Math.pow(1 + fabWacc, 13));
+    fabPv100 += tailPv;
+    fabRows.push({ label: "2037E–39E (合計×3)", dore: 74.4, rev: fRev * 3, opexFee: fOpexFee * 3, taxCap: fTaxCap * 3, ufcf: fUfcf * 3, pv: tailPv });
+
+    var fabRisked = fabPv100 * fabW;
+    var eqUsd = minePv + gaPv + fabRisked + D.nonOp + cashM;
+    var fvHkd = (eqUsd / D.sharesM) * D.fxUsdHkd;
+    var curP = activePrice();
+    var mktCapUsd = (curP * D.sharesM) / D.fxUsdHkd;
+    var upside = fvHkd / curP - 1;
+    var pNav = mktCapUsd / eqUsd;
+    var aiscAvg = totDore > 0 ? (-totOpex - totMinTax + totSust - totGa) / (totDore / 1000) : 0;
+
+    return {
+      years: years, fabRows: fabRows, fabPv100: fabPv100, fabRisked: fabRisked,
+      minePv: minePv, gaPv: gaPv, nonOp: D.nonOp, cashM: cashM,
+      eqUsd: eqUsd, fvHkd: fvHkd, upside: upside, pNav: pNav, mktCapUsd: mktCapUsd,
+      totKt: totKt, totCont: totCont, totDore: totDore, totRev: totRev, totOpex: totOpex,
+      totMinTax: totMinTax, totEbitda: totEbitda, totDa: totDa, totEbit: totEbit,
+      totCit: totCit, totSust: totSust, totUfcf: totUfcf, totGa: totGa,
+      aiscAvg: aiscAvg, aisc27: years[0].aisc,
+      y1Rev: y1Rev, y1Ebitda: y1Ebitda, y1Npat: y1Npat,
+      fcf5Avg: fcf5Sum / 5, fcf5Yield: mktCapUsd > 0 ? (fcf5Sum / 5) / mktCapUsd : 0
+    };
+  }
+
+  function heatCls(fv) {
+    var p = activePrice();
+    var r = fv / p - 1;
+    if (r >= 0.10) return "cell-pos";
+    if (r <= -0.10) return "cell-neg";
+    return "cell-mid";
+  }
+
+  function renderKpis(res) {
+    var curP = activePrice();
+    var evUsd = res.mktCapUsd - res.cashM;
+    var cards = [
+      { t: "隱含每股公允價（港元）", v: fmt(res.fvHkd, 2) + " 港元", cls: "gold-txt", n: "對比現價 " + fmt(curP, 3) + " 港元" },
+      { t: "潛在空間（Upside／Downside）", v: fmtPct(res.upside, 1), cls: res.upside >= 0 ? "pos" : "neg", n: "隱含 P/NAV " + fmt(res.pNav, 2) + " 倍" },
+      { t: "隱含普通股權益 NAV（百萬美元）", v: fmt(res.eqUsd, 2) + "M", cls: "", n: "礦山 PV " + fmt(res.minePv, 1) + "M｜總部 " + fmt(res.gaPv, 1) + "M" },
+      { t: "調整後淨現金（佔市值）", v: fmt(res.cashM, 2) + "M", cls: "pos", n: "佔市值 " + fmt((res.cashM / res.mktCapUsd) * 100, 1) + "%｜EV " + fmt(evUsd, 2) + "M" },
+      { t: "LOM 加權綜合 AISC", v: fmt(res.aiscAvg, 0) + " 美元", cls: "", n: "2027E 首年 " + fmt(res.aisc27, 0) + " 美元／盎司" },
+      { t: "Fäboliden 權重貢獻", v: "+" + fmt(res.fabRisked, 2) + "M", cls: res.fabRisked > 0 ? "gold-txt" : "", n: "100% 未風險 NPV " + fmt(res.fabPv100, 1) + "M" }
+    ];
+    var h = "";
+    for (var i = 0; i < cards.length; i++) {
+      var c = cards[i];
+      h += '<div class="kpi-card"><div class="kpi-title">' + c.t + '</div><div class="kpi-num ' + c.cls + '">' + c.v + '</div><div class="kpi-note">' + c.n + '</div></div>';
+    }
+    document.getElementById("kpiGrid").innerHTML = h;
+  }
+
+  function renderBridgeSvg() {
+    var steps = [
+      { lbl: "舊 16 簡化版", val: 15.84, type: "total" },
+      { lbl: "營運與稅制", val: -4.03, type: "neg" },
+      { lbl: "COMEX 曲線", val: -0.04, type: "neg" },
+      { lbl: "總部費 PV", val: -0.92, type: "neg" },
+      { lbl: "非經營資產", val: 0.16, type: "pos" },
+      { lbl: "淨現金重算", val: 0.50, type: "pos" },
+      { lbl: "獨立基準 S1", val: 11.50, type: "final" }
+    ];
+    var W = 820, H = 225, padL = 48, padR = 20, padT = 28, padB = 46;
+    var plotW = W - padL - padR, plotH = H - padT - padB;
+    var maxV = 18.0;
+    function yPos(v) { return padT + plotH * (1 - v / maxV); }
+
+    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="15.84 至 11.50 港元估值橋瀑布圖">';
+    // Grid lines
+    for (var gv = 0; gv <= 18; gv += 4) {
+      var gy = yPos(gv);
+      svg += '<line x1="' + padL + '" y1="' + gy + '" x2="' + (W - padR) + '" y2="' + gy + '" stroke="#243047" stroke-dasharray="3,3"/>';
+      svg += '<text x="' + (padL - 8) + '" y="' + (gy + 4) + '" fill="#93a3bc" font-size="11" text-anchor="end">' + gv + '</text>';
+    }
+    // Current price dashed line
+    var py = yPos(activePrice());
+    svg += '<line x1="' + padL + '" y1="' + py + '" x2="' + (W - padR) + '" y2="' + py + '" stroke="#60a5fa" stroke-width="1.5" stroke-dasharray="5,4"/>';
+    svg += '<text x="' + (W - padR) + '" y="' + (py - 5) + '" fill="#60a5fa" font-size="10.5" text-anchor="end">現價 ' + fmt(activePrice(), 3) + ' 港元</text>';
+
+    var barW = plotW / steps.length * 0.62;
+    var slotW = plotW / steps.length;
+    var run = 0;
+    for (var i = 0; i < steps.length; i++) {
+      var s = steps[i];
+      var x = padL + i * slotW + (slotW - barW) / 2;
+      var y0, y1, color, txt;
+      if (s.type === "total") {
+        y0 = yPos(0); y1 = yPos(s.val); run = s.val; color = "#64748b"; txt = fmt(s.val, 2);
+      } else if (s.type === "final") {
+        y0 = yPos(0); y1 = yPos(s.val); color = "#e6b84c"; txt = fmt(s.val, 2);
+      } else {
+        var next = run + s.val;
+        y0 = yPos(Math.min(run, next));
+        y1 = yPos(Math.max(run, next));
+        color = s.val >= 0 ? "#34d399" : "#f87171";
+        txt = (s.val >= 0 ? "+" : "") + fmt(s.val, 2);
+        // connector line
+        if (i > 0) {
+          var prevX = padL + (i - 1) * slotW + (slotW + barW) / 2;
+          svg += '<line x1="' + prevX + '" y1="' + yPos(run) + '" x2="' + x + '" y2="' + yPos(run) + '" stroke="#475569" stroke-dasharray="2,2"/>';
+        }
+        run = next;
+      }
+      var h = Math.max(3, Math.abs(y0 - y1));
+      var top = Math.min(y0, y1);
+      svg += '<rect x="' + x + '" y="' + top + '" width="' + barW + '" height="' + h + '" rx="4" fill="' + color + '"/>';
+      svg += '<text x="' + (x + barW / 2) + '" y="' + (top - 6) + '" fill="#f8fafc" font-size="11" font-weight="700" text-anchor="middle">' + txt + '</text>';
+      svg += '<text x="' + (x + barW / 2) + '" y="' + (H - 18) + '" fill="#cbd5e1" font-size="11" text-anchor="middle">' + s.lbl + '</text>';
+    }
+    svg += '<text x="' + padL + '" y="16" fill="#e6b84c" font-size="12" font-weight="700">每股公允價值橋（港元／股｜固定 8% WACC）</text>';
+    svg += '</svg>';
+    document.getElementById("chartBridge").innerHTML = svg;
+  }
+
+  function renderScenariosTable() {
+    var list = [
+      { name: "S1 獨立基準（COMEX｜8%｜備考淨現金｜Fäb=0%）", r: calcDcf({ goldMode: 1, wacc: 0.08, fabW: 0, fabWacc: 0.10, cashMode: 1, prodShock: 0, costOverrun: 0, capexOverrun: 0 }) },
+      { name: "S2 獨立底線（COMEX｜8%｜26H1 除 Botnia｜Fäb=0%）", r: calcDcf({ goldMode: 1, wacc: 0.08, fabW: 0, fabWacc: 0.10, cashMode: 2, prodShock: 0, costOverrun: 0, capexOverrun: 0 }) },
+      { name: "S3 概率加權 Risked-NAV（S1＋30% Fäboliden）", r: calcDcf({ goldMode: 1, wacc: 0.08, fabW: 0.30, fabWacc: 0.10, cashMode: 1, prodShock: 0, costOverrun: 0, capexOverrun: 0 }) },
+      { name: "S4 熊市壓測（Bear -20%｜10% WACC｜Fäb=0%）", r: calcDcf({ goldMode: 1, wacc: 0.10, fabW: 0, fabWacc: 0.10, cashMode: 1, prodShock: 0, costOverrun: 0, capexOverrun: 0, goldMult: 0.8 }) },
+      { name: "S5 牛市情景（Bull +20%｜7% WACC｜40% Fäb @ 9%）", r: calcDcf({ goldMode: 1, wacc: 0.07, fabW: 0.40, fabWacc: 0.09, cashMode: 1, prodShock: 0, costOverrun: 0, capexOverrun: 0, goldMult: 1.2 }) },
+      { name: "對照：舊 16 金礦簡化版（固定 4,000｜8%｜舊口徑）", isOld: true }
+    ];
+    var h = '<thead><tr><th class="left">估值情景</th><th>礦山 PV (M)</th><th>總部費 PV (M)</th><th>Fäb＋非礦 (M)</th><th>淨現金 (M)</th><th>股權 NAV (M)</th><th>公允價（港元）</th><th>潛在空間</th><th>P/NAV</th></tr></thead><tbody>';
+    for (var i = 0; i < list.length; i++) {
+      var item = list[i];
+      if (item.isOld) {
+        var upOld = D.g16FvHkd / activePrice() - 1;
+        var pnOld = (activePrice() * D.sharesM / D.fxUsdHkd) / D.g16Eq;
+        h += '<tr><th class="left">' + item.name + '</th><td>' + fmt(D.g16PvOps, 2) + '</td><td>0.00</td><td>0.00</td><td>' + fmt(D.g16Cash, 2) + '</td><td>' + fmt(D.g16Eq, 2) + '</td><td>' + fmt(D.g16FvHkd, 2) + '</td><td class="pos">' + fmtPct(upOld, 1) + '</td><td>' + fmt(pnOld, 2) + 'x</td></tr>';
+      } else {
+        var r = item.r;
+        var hiCls = i === 0 || i === 2 ? ' class="row-hi"' : '';
+        h += '<tr' + hiCls + '><th class="left">' + item.name + '</th><td>' + fmt(r.minePv, 2) + '</td><td>' + fmt(r.gaPv, 2) + '</td><td>' + fmt(D.nonOp + r.fabRisked, 2) + '</td><td>' + fmt(r.cashM, 2) + '</td><td><strong>' + fmt(r.eqUsd, 2) + '</strong></td><td class="gold-txt"><strong>' + fmt(r.fvHkd, 2) + '</strong></td><td class="' + (r.upside >= 0 ? 'pos' : 'neg') + '">' + fmtPct(r.upside, 1) + '</td><td>' + fmt(r.pNav, 2) + 'x</td></tr>';
+      }
+    }
+    h += '</tbody>';
+    document.getElementById("tblScenarios").innerHTML = h;
+  }
+
+  function renderLomTableAndChart(res) {
+    var cols = res.years;
+    var hdr = '<thead><tr><th class="left">項目（百萬美元，除另註）</th>';
+    for (var i = 0; i < cols.length; i++) hdr += '<th>' + cols[i].yr + '</th>';
+    hdr += '<th>合計／加權</th></tr></thead>';
+
+    function makeRow(label, fn, dec, sumVal, cls) {
+      var r = '<tr' + (cls ? ' class="' + cls + '"' : '') + '><th class="left">' + label + '</th>';
+      for (var j = 0; j < cols.length; j++) r += '<td>' + fmt(fn(cols[j]), dec) + '</td>';
+      r += '<td><strong>' + fmt(sumVal, dec) + '</strong></td></tr>';
+      return r;
+    }
+    var avgGold = 0;
+    for (var g = 0; g < cols.length; g++) avgGold += cols[g].gold;
+    avgGold /= cols.length;
+
+    var body = '<tbody>'
+      + makeRow("金價假設（美元／盎司）", function (x) { return x.gold; }, 0, avgGold, "")
+      + makeRow("處理礦量（千噸 kt）", function (x) { return x.kt; }, 0, res.totKt, "")
+      + makeRow("入選品位（克／噸）", function (x) { return x.grade; }, 2, res.totCont * 31.1035 / res.totKt, "")
+      + makeRow("入選含金（千盎司）", function (x) { return x.contained; }, 2, res.totCont, "")
+      + makeRow("可回收合質金（85% 回收・koz）", function (x) { return x.dore; }, 2, res.totDore, "summary-row")
+      + makeRow("自產金銷售收入（0.992 實現）", function (x) { return x.rev; }, 2, res.totRev, "")
+      + makeRow("礦山現金營運成本（116 美元／t）", function (x) { return x.opex; }, 2, res.totOpex, "")
+      + makeRow("芬蘭採礦稅（2.5% 含金應稅值）", function (x) { return x.minTax; }, 2, res.totMinTax, "")
+      + makeRow("礦山 EBITDA", function (x) { return x.ebitda; }, 2, res.totEbitda, "summary-row")
+      + makeRow("芬蘭企業所得稅（18.0%）", function (x) { return x.cit; }, 2, res.totCit, "")
+      + makeRow("維持性資本開支", function (x) { return -x.sust; }, 2, -res.totSust, "")
+      + makeRow("礦山嚴格 UFCF", function (x) { return x.ufcf; }, 2, res.totUfcf, "summary-row")
+      + makeRow("企業總部管理費（無稅盾）", function (x) { return x.ga; }, 2, res.totGa, "")
+      + makeRow("UFCF 折現現值（PV）", function (x) { return x.pvUfcf; }, 2, res.minePv, "row-hi")
+      + makeRow("綜合 Group AISC（美元／盎司）", function (x) { return x.aisc; }, 0, res.aiscAvg, "")
+      + '</tbody>';
+    document.getElementById("tblLom").innerHTML = hdr + body;
+
+    // SVG Bar (UFCF) + Line (AISC)
+    var W = 820, H = 230, pL = 48, pR = 54, pT = 28, pB = 34;
+    var pw = W - pL - pR, ph = H - pT - pB;
+    var maxF = 55, minF = 0;
+    for (var k = 0; k < cols.length; k++) {
+      if (cols[k].ufcf > maxF) maxF = cols[k].ufcf * 1.15;
+      if (cols[k].ufcf < minF) minF = cols[k].ufcf * 1.15;
+    }
+    var rangeF = Math.max(10, maxF - minF);
+    function yF(v) { return pT + ph * (1 - (v - minF) / rangeF); }
+    function yA(v) { return pT + ph * (1 - (v - 1500) / 2000); }
+    var slot = pw / cols.length, bw = slot * 0.56;
+
+    var s = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="2027E 至 2036E 礦山 UFCF 與 AISC 圖">';
+    s += '<text x="' + pL + '" y="16" fill="#e6b84c" font-size="12" font-weight="700">2027E–2036E 礦山 UFCF（柱・百萬美元）與綜合 AISC（折線・美元／盎司）</text>';
+    for (var t = 0; t <= 4; t++) {
+      var fv = minF + rangeF * t / 4;
+      var gy = yF(fv);
+      s += '<line x1="' + pL + '" y1="' + gy + '" x2="' + (W - pR) + '" y2="' + gy + '" stroke="#243047" stroke-dasharray="3,3"/>';
+      s += '<text x="' + (pL - 6) + '" y="' + (gy + 4) + '" fill="#93a3bc" font-size="10.5" text-anchor="end">' + Math.round(fv) + '</text>';
+      var av = 1500 + 2000 * t / 4;
+      s += '<text x="' + (W - pR + 6) + '" y="' + (yA(av) + 4) + '" fill="#f87171" font-size="10.5" text-anchor="start">' + Math.round(av) + '</text>';
+    }
+    var zeroY = yF(0);
+    var path = "";
+    for (var m = 0; m < cols.length; m++) {
+      var c = cols[m];
+      var cx = pL + m * slot + slot / 2;
+      var bx = cx - bw / 2;
+      var top = c.ufcf >= 0 ? yF(c.ufcf) : zeroY;
+      var bh = Math.max(2, Math.abs(yF(c.ufcf) - zeroY));
+      s += '<rect x="' + bx + '" y="' + top + '" width="' + bw + '" height="' + bh + '" rx="3" fill="' + (c.ufcf >= 0 ? "#34d399" : "#f87171") + '" opacity="0.85"/>';
+      s += '<text x="' + cx + '" y="' + (H - 12) + '" fill="#cbd5e1" font-size="10.5" text-anchor="middle">' + c.yr.replace("20", "") + '</text>';
+      var ay = Math.min(pT + ph, Math.max(pT, yA(c.aisc)));
+      path += (m === 0 ? "M" : "L") + cx + "," + ay + " ";
+    }
+    s += '<path d="' + path + '" fill="none" stroke="#f87171" stroke-width="2.2"/>';
+    for (var n = 0; n < cols.length; n++) {
+      var cx2 = pL + n * slot + slot / 2;
+      var ay2 = Math.min(pT + ph, Math.max(pT, yA(cols[n].aisc)));
+      s += '<circle cx="' + cx2 + '" cy="' + ay2 + '" r="3.5" fill="#f87171" stroke="#0b0f17" stroke-width="1"/>';
+    }
+    s += '</svg>';
+    document.getElementById("chartLom").innerHTML = s;
+  }
+
+  function renderSensitivityTab() {
+    var curP = activePrice();
+    var tiers = [];
+    for (var g = 2500; g <= 6000; g += 250) {
+      var r0 = calcDcf({ goldMode: 2, goldFixed: g, fabW: 0 });
+      var r30 = calcDcf({ goldMode: 2, goldFixed: g, fabW: 0.30 });
+      tiers.push({ g: g, r0: r0, r30: r30 });
+    }
+
+    // Chart: 15-tier curve vs current price
+    var W = 820, H = 225, pL = 48, pR = 24, pT = 28, pB = 34;
+    var pw = W - pL - pR, ph = H - pT - pB;
+    var maxFv = 26;
+    for (var i = 0; i < tiers.length; i++) {
+      if (tiers[i].r30.fvHkd + 2 > maxFv) maxFv = tiers[i].r30.fvHkd + 2;
+    }
+    function xG(gVal) { return pL + pw * (gVal - 2500) / 3500; }
+    function yP(v) { return pT + ph * (1 - v / maxFv); }
+    var svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="15 檔金價公允價值曲線圖">';
+    svg += '<text x="' + pL + '" y="16" fill="#e6b84c" font-size="12" font-weight="700">15 檔金價下每股公允價（黃＝基準 Fäb 0%｜綠＝含 30% Fäb｜藍虛線＝現價 ' + fmt(curP, 3) + ' 港元）</text>';
+    for (var yv = 0; yv <= maxFv; yv += 5) {
+      svg += '<line x1="' + pL + '" y1="' + yP(yv) + '" x2="' + (W - pR) + '" y2="' + yP(yv) + '" stroke="#243047" stroke-dasharray="3,3"/>';
+      svg += '<text x="' + (pL - 6) + '" y="' + (yP(yv) + 4) + '" fill="#93a3bc" font-size="10.5" text-anchor="end">' + yv + '</text>';
+    }
+    for (var gx = 2500; gx <= 6000; gx += 500) {
+      svg += '<text x="' + xG(gx) + '" y="' + (H - 12) + '" fill="#cbd5e1" font-size="10.5" text-anchor="middle">' + gx + '</text>';
+    }
+    svg += '<line x1="' + pL + '" y1="' + yP(curP) + '" x2="' + (W - pR) + '" y2="' + yP(curP) + '" stroke="#60a5fa" stroke-width="1.6" stroke-dasharray="5,4"/>';
+    var p0 = "", p30 = "";
+    for (var j = 0; j < tiers.length; j++) {
+      var xx = xG(tiers[j].g);
+      p0 += (j === 0 ? "M" : "L") + xx + "," + yP(tiers[j].r0.fvHkd) + " ";
+      p30 += (j === 0 ? "M" : "L") + xx + "," + yP(tiers[j].r30.fvHkd) + " ";
+    }
+    svg += '<path d="' + p30 + '" fill="none" stroke="#34d399" stroke-width="2.2" stroke-dasharray="4,3"/>';
+    svg += '<path d="' + p0 + '" fill="none" stroke="#e6b84c" stroke-width="2.6"/>';
+    for (var k = 0; k < tiers.length; k++) {
+      svg += '<circle cx="' + xG(tiers[k].g) + '" cy="' + yP(tiers[k].r0.fvHkd) + '" r="3.2" fill="#e6b84c"/>';
+    }
+    svg += '</svg>';
+    document.getElementById("chartTiers").innerHTML = svg;
+
+    // 15-tier table
+    var th = '<thead><tr><th class="left">金價（美元／盎司）</th><th>2027E 收入</th><th>2027E EBITDA</th><th>2027E 淨利</th><th>5 年均 FCF</th><th>5 年 FCF 率</th><th>權益 NAV (M)</th><th>基準公允價</th><th>潛在空間</th><th>含 30% Fäb</th></tr></thead><tbody>';
+    for (var t = 0; t < tiers.length; t++) {
+      var tr = tiers[t], r = tr.r0;
+      var hi = (state.goldMode === 2 && tr.g === state.goldFixed) || (state.goldMode === 1 && tr.g === 4000) ? ' class="row-hi"' : '';
+      th += '<tr' + hi + '><th class="left">' + fmt(tr.g, 0) + '</th><td>' + fmt(r.y1Rev, 2) + '</td><td>' + fmt(r.y1Ebitda, 2) + '</td><td>' + fmt(r.y1Npat, 2) + '</td><td>' + fmt(r.fcf5Avg, 2) + '</td><td>' + fmt(r.fcf5Yield * 100, 1) + '%</td><td>' + fmt(r.eqUsd, 2) + '</td><td class="gold-txt"><strong>' + fmt(r.fvHkd, 2) + '</strong></td><td class="' + (r.upside >= 0 ? 'pos' : 'neg') + '">' + fmtPct(r.upside, 1) + '</td><td>' + fmt(tr.r30.fvHkd, 2) + '</td></tr>';
+    }
+    th += '</tbody>';
+    document.getElementById("tblTiers").innerHTML = th;
+
+    // Spot Anchor table
+    var mults = [-0.30, -0.20, -0.10, 0, 0.10, 0.20];
+    var sp = '<thead><tr><th class="left">相對現貨（3,656.8）變動</th><th>對應金價</th><th>權益 NAV（備考）</th><th>公允價（備考）</th><th>潛在空間</th><th>公允價（底線）</th></tr></thead><tbody>';
+    for (var s = 0; s < mults.length; s++) {
+      var gSpot = D.spotGold * (1 + mults[s]);
+      var rsPf = calcDcf({ goldMode: 2, goldFixed: gSpot, fabW: 0, cashMode: 1 });
+      var rsFl = calcDcf({ goldMode: 2, goldFixed: gSpot, fabW: 0, cashMode: 2 });
+      var lbl = mults[s] === 0 ? "現貨基準 (0%)" : (mults[s] > 0 ? "+" : "") + Math.round(mults[s] * 100) + "%";
+      sp += '<tr' + (mults[s] === 0 ? ' class="row-hi"' : '') + '><th class="left">' + lbl + '</th><td>' + fmt(gSpot, 1) + '</td><td>' + fmt(rsPf.eqUsd, 2) + '</td><td class="gold-txt"><strong>' + fmt(rsPf.fvHkd, 2) + '</strong></td><td class="' + (rsPf.upside >= 0 ? 'pos' : 'neg') + '">' + fmtPct(rsPf.upside, 1) + '</td><td>' + fmt(rsFl.fvHkd, 2) + '</td></tr>';
+    }
+    sp += '</tbody>';
+    document.getElementById("tblSpot").innerHTML = sp;
+
+    // Matrix A: Gold x WACC
+    var gsA = [2500, 3000, 3500, 3656.77, 4000, 4500, 5000];
+    var wsA = [0.05, 0.06, 0.08, 0.10, 0.12];
+    var mA = '<thead><tr><th class="left">金價 \ WACC</th>';
+    for (var wi = 0; wi < wsA.length; wi++) mA += '<th>' + (wsA[wi] * 100).toFixed(0) + '%</th>';
+    mA += '</tr></thead><tbody>';
+    for (var gi = 0; gi < gsA.length; gi++) {
+      mA += '<tr><th class="left">' + fmt(gsA[gi], 0) + '</th>';
+      for (var wj = 0; wj < wsA.length; wj++) {
+        var fvA = calcDcf({ goldMode: 2, goldFixed: gsA[gi], wacc: wsA[wj], fabW: 0, cashMode: state.cashMode }).fvHkd;
+        mA += '<td class="' + heatCls(fvA) + '">' + fmt(fvA, 2) + '</td>';
+      }
+      mA += '</tr>';
+    }
+    document.getElementById("tblMatWacc").innerHTML = mA + '</tbody>';
+
+    // Matrix B: Gold x Prod
+    var gsB = [2500, 3000, 3500, 4000, 4500, 5000];
+    var psB = [-0.20, -0.10, 0, 0.10, 0.20];
+    var mB = '<thead><tr><th class="left">金價 \ 產量衝擊</th>';
+    for (var pi = 0; pi < psB.length; pi++) mB += '<th>' + (psB[pi] > 0 ? "+" : "") + Math.round(psB[pi] * 100) + '%</th>';
+    mB += '</tr></thead><tbody>';
+    for (var gj = 0; gj < gsB.length; gj++) {
+      mB += '<tr><th class="left">' + fmt(gsB[gj], 0) + '</th>';
+      for (var pj = 0; pj < psB.length; pj++) {
+        var fvB = calcDcf({ goldMode: 2, goldFixed: gsB[gj], prodShock: psB[pj], fabW: 0, cashMode: state.cashMode }).fvHkd;
+        mB += '<td class="' + heatCls(fvB) + '">' + fmt(fvB, 2) + '</td>';
+      }
+      mB += '</tr>';
+    }
+    document.getElementById("tblMatProd").innerHTML = mB + '</tbody>';
+
+    // Matrix C: Gold x Overrun
+    var ovs = [
+      { lbl: "基準 (0% / 0%)", c: 0, k: 0 },
+      { lbl: "Capex +20%", c: 0, k: 0.2 },
+      { lbl: "Capex +50%", c: 0, k: 0.5 },
+      { lbl: "成本 +15% / Capex +30%", c: 0.15, k: 0.3 },
+      { lbl: "極端 +25% / +50%", c: 0.25, k: 0.5 }
+    ];
+    var mC = '<thead><tr><th class="left">金價 \ 超支情景</th>';
+    for (var oi = 0; oi < ovs.length; oi++) mC += '<th>' + ovs[oi].lbl + '</th>';
+    mC += '</tr></thead><tbody>';
+    for (var gk = 0; gk < gsB.length; gk++) {
+      mC += '<tr><th class="left">' + fmt(gsB[gk], 0) + '</th>';
+      for (var oj = 0; oj < ovs.length; oj++) {
+        var fvC = calcDcf({ goldMode: 2, goldFixed: gsB[gk], costOverrun: ovs[oj].c, capexOverrun: ovs[oj].k, fabW: 0, cashMode: state.cashMode }).fvHkd;
+        mC += '<td class="' + heatCls(fvC) + '">' + fmt(fvC, 2) + '</td>';
+      }
+      mC += '</tr>';
+    }
+    document.getElementById("tblMatOver").innerHTML = mC + '</tbody>';
+  }
+
+  function renderStaticAndFab(res) {
+    // Hist
+    var hh = '<thead><tr><th class="left">期間</th><th>均價</th><th>營收 (M)</th><th>呈報淨利</th><th>正常化淨利</th><th>嚴格 FCF</th><th>售金 (oz)</th><th>AISC</th><th>毛利率</th><th>CFO/NPAT</th><th>誤差</th></tr></thead><tbody>';
+    for (var i = 0; i < D.hist.length; i++) {
+      var x = D.hist[i];
+      hh += '<tr><th class="left">' + x.p + '</th><td>' + fmt(x.gold, 0) + '</td><td>' + fmt(x.rev, 2) + '</td><td>' + fmt(x.npat, 2) + '</td><td>' + fmt(x.norm, 2) + '</td><td class="' + (x.fcf >= 0 ? 'pos' : 'neg') + '">' + fmt(x.fcf, 2) + '</td><td>' + fmt(x.oz, 0) + '</td><td>' + fmt(x.aisc, 0) + '</td><td>' + x.gm + '</td><td>' + x.cfoNpat + '</td><td>' + x.chk + '</td></tr>';
+    }
+    document.getElementById("tblHist").innerHTML = hh + '</tbody>';
+
+    // Cash bridge
+    var cb = '<thead><tr><th class="left">法證淨現金與復墾覆蓋項目</th><th>千澳元</th><th>百萬美元 (0.6437)</th><th class="left">備註與來源</th></tr></thead><tbody>';
+    for (var c = 0; c < D.cashBridge.length; c++) {
+      var b = D.cashBridge[c];
+      cb += '<tr' + (b.hl ? ' class="row-hi"' : '') + '><th class="left">' + b.item + '</th><td>' + b.audK + '</td><td><strong>' + b.usdM + '</strong></td><td class="left">' + b.note + '</td></tr>';
+    }
+    document.getElementById("tblCashBridge").innerHTML = cb + '</tbody>';
+
+    // Reserve bridge
+    var rb = '<thead><tr><th class="left">儲量橋接項目（koz 含金）</th><th>Jokisivu 24</th><th>Jokisivu 25</th><th>Jokisivu 26E</th><th>Fäboliden 25</th><th>集團 25</th><th class="left">分類</th></tr></thead><tbody>';
+    for (var r = 0; r < D.resBridge.length; r++) {
+      var rr = D.resBridge[r];
+      rb += '<tr' + (r === 4 || r === 5 ? ' class="summary-row"' : '') + '><th class="left">' + rr.item + '</th><td>' + rr.j24 + '</td><td>' + rr.j25 + '</td><td>' + rr.j26e + '</td><td>' + rr.f25 + '</td><td>' + rr.g25 + '</td><td class="left">' + rr.tag + '</td></tr>';
+    }
+    document.getElementById("tblResBridge").innerHTML = rb + '</tbody>';
+
+    // Fab option table
+    var fb = '<thead><tr><th class="left">年期</th><th>合質金 (koz)</th><th>收入 (M)</th><th>營運＋礦費 (M)</th><th>稅項＋Capex (M)</th><th>UFCF (M)</th><th>現值 PV (' + (state.fabWacc * 100).toFixed(0) + '%)</th></tr></thead><tbody>';
+    for (var f = 0; f < res.fabRows.length; f++) {
+      var fr = res.fabRows[f];
+      fb += '<tr><th class="left">' + fr.label + '</th><td>' + fmt(fr.dore, 1) + '</td><td>' + fmt(fr.rev, 2) + '</td><td>' + fmt(fr.opexFee, 2) + '</td><td>' + fmt(fr.taxCap, 2) + '</td><td>' + fmt(fr.ufcf, 2) + '</td><td class="gold-txt">' + fmt(fr.pv, 2) + '</td></tr>';
+    }
+    fb += '<tr class="summary-row"><th class="left">100% 未風險 NPV 合計</th><td>248.0</td><td>—</td><td>—</td><td>—</td><td>—</td><td class="gold-txt">' + fmt(res.fabPv100, 2) + '</td></tr></tbody>';
+    document.getElementById("tblFab").innerHTML = fb;
+
+    // Peers
+    var pr = '<thead><tr><th class="left">標的／基準</th><th>上市地</th><th>市值 (M)</th><th>淨現金%</th><th>LOM</th><th>AISC</th><th>空間</th></tr></thead><tbody>';
+    for (var p = 0; p < D.peers.length; p++) {
+      var pp = D.peers[p];
+      var uCls = pp.up.charAt(0) === "+" ? "pos" : "neg";
+      pr += '<tr' + (pp.hi ? ' class="row-hi"' : '') + '><th class="left">' + pp.code + '</th><td>' + pp.mkt + '</td><td>' + pp.mcap + '</td><td>' + pp.nc + '</td><td>' + pp.lom + '</td><td>' + pp.aisc + '</td><td class="' + uCls + '"><strong>' + pp.up + '</strong></td></tr>';
+    }
+    document.getElementById("tblPeers").innerHTML = pr + '</tbody>';
+
+    // EV Multiples
+    var ev = '<thead><tr><th class="left">礦業專用指標</th><th>備考 (125M)</th><th>底線 (102.6M)</th></tr></thead><tbody>';
+    for (var e = 0; e < D.evMultiples.length; e++) {
+      var ee = D.evMultiples[e];
+      ev += '<tr><th class="left">' + ee.k + '</th><td class="gold-txt"><strong>' + ee.pf + '</strong></td><td>' + ee.fl + '</td></tr>';
+    }
+    document.getElementById("tblEv").innerHTML = ev + '</tbody>';
+
+    // Timeline
+    var tl = '<thead><tr><th class="left">日期</th><th>分類</th><th class="left">公告重點與模型影響</th><th>方向</th></tr></thead><tbody>';
+    for (var q = 0; q < D.timeline.length; q++) {
+      var tt = D.timeline[q];
+      var sCls = tt.s === "+" ? "pos" : (tt.s === "-" ? "neg" : "");
+      tl += '<tr><th class="left">' + tt.d + '</th><td>' + tt.c + '</td><td class="left" style="white-space:normal;min-width:260px;">' + tt.t + '</td><td class="' + sCls + '"><strong>' + tt.s + '</strong></td></tr>';
+    }
+    document.getElementById("tblTimeline").innerHTML = tl + '</tbody>';
+  }
+
+  function syncControlsUi() {
+    document.getElementById("lblGoldMode").textContent = state.goldMode === 1 ? "COMEX 曲線" : "固定 " + fmt(state.goldFixed, 0);
+    document.getElementById("btnGoldComex").classList.toggle("active", state.goldMode === 1);
+    document.getElementById("btnGoldFixed").classList.toggle("active", state.goldMode === 2);
+    document.getElementById("rngGold").value = String(Math.round(Math.min(6000, Math.max(2500, state.goldFixed)) / 250) * 250);
+    document.getElementById("lblGoldVal").textContent = fmt(state.goldFixed, 0);
+
+    document.getElementById("rngWacc").value = String(state.wacc * 100);
+    document.getElementById("lblWacc").textContent = (state.wacc * 100).toFixed(1) + "%";
+
+    document.getElementById("btnCashPf").classList.toggle("active", state.cashMode === 1);
+    document.getElementById("btnCashFloor").classList.toggle("active", state.cashMode === 2);
+
+    document.getElementById("rngFabW").value = String(Math.round(state.fabW * 100));
+    document.getElementById("lblFabW").textContent = Math.round(state.fabW * 100) + "%";
+
+    document.getElementById("rngFabWacc").value = String(Math.round(state.fabWacc * 100));
+    document.getElementById("lblFabWacc").textContent = (state.fabWacc * 100).toFixed(1) + "%";
+
+    document.getElementById("rngProd").value = String(Math.round(state.prodShock * 100));
+    document.getElementById("lblProd").textContent = (state.prodShock >= 0 ? "+" : "") + Math.round(state.prodShock * 100) + "%";
+
+    document.getElementById("rngCost").value = String(Math.round(state.costOverrun * 100));
+    document.getElementById("rngCapex").value = String(Math.round(state.capexOverrun * 100));
+    document.getElementById("lblOverrun").textContent = "+" + Math.round(state.costOverrun * 100) + "% / +" + Math.round(state.capexOverrun * 100) + "%";
+
+    document.getElementById("btnPriceLocked").classList.toggle("active", !state.useLivePrice);
+    document.getElementById("btnPriceLive").classList.toggle("active", state.useLivePrice);
+    document.getElementById("liveStatus").textContent = state.liveStatusText;
+
+    var pBtns = document.querySelectorAll("[data-preset]");
+    for (var i = 0; i < pBtns.length; i++) {
+      pBtns[i].classList.toggle("active", pBtns[i].getAttribute("data-preset") === state.activePreset);
+    }
+  }
+
+  function renderAll(goldMultOverride) {
+    syncControlsUi();
+    var res = calcDcf(goldMultOverride !== undefined ? { goldMult: goldMultOverride } : {});
+    renderKpis(res);
+    renderBridgeSvg();
+    renderScenariosTable();
+    renderLomTableAndChart(res);
+    renderSensitivityTab();
+    renderStaticAndFab(res);
+  }
+
+  var currentGoldMult = 1.0;
+
+  function applyPreset(name) {
+    state.activePreset = name;
+    state.goldFixed = 4000;
+    state.prodShock = 0; state.costOverrun = 0; state.capexOverrun = 0;
+    currentGoldMult = 1.0;
+    if (name === "S1") {
+      state.goldMode = 1; state.wacc = 0.08; state.fabW = 0; state.fabWacc = 0.10; state.cashMode = 1;
+    } else if (name === "S2") {
+      state.goldMode = 1; state.wacc = 0.08; state.fabW = 0; state.fabWacc = 0.10; state.cashMode = 2;
+    } else if (name === "S3") {
+      state.goldMode = 1; state.wacc = 0.08; state.fabW = 0.30; state.fabWacc = 0.10; state.cashMode = 1;
+    } else if (name === "S4") {
+      state.goldMode = 1; state.wacc = 0.10; state.fabW = 0; state.fabWacc = 0.10; state.cashMode = 1; currentGoldMult = 0.8;
+    } else if (name === "S5") {
+      state.goldMode = 1; state.wacc = 0.07; state.fabW = 0.40; state.fabWacc = 0.09; state.cashMode = 1; currentGoldMult = 1.2;
+    }
+    renderAll(currentGoldMult);
+  }
+
+  // Bind controls
+  var pButtons = document.querySelectorAll("[data-preset]");
+  for (var i = 0; i < pButtons.length; i++) {
+    pButtons[i].addEventListener("click", function () {
+      applyPreset(this.getAttribute("data-preset"));
+    });
+  }
+  document.getElementById("btnReset").addEventListener("click", function () { applyPreset("S1"); });
+  document.getElementById("btnGoldComex").addEventListener("click", function () {
+    state.goldMode = 1; currentGoldMult = 1.0; state.activePreset = ""; renderAll(1.0);
+  });
+  document.getElementById("btnGoldFixed").addEventListener("click", function () {
+    state.goldMode = 2; currentGoldMult = 1.0; state.activePreset = ""; renderAll(1.0);
+  });
+  document.getElementById("btnGoldSpot").addEventListener("click", function () {
+    state.goldMode = 2; state.goldFixed = state.useLivePrice && state.liveGold > 0 ? state.liveGold : D.spotGold;
+    currentGoldMult = 1.0; state.activePreset = ""; renderAll(1.0);
+  });
+  document.getElementById("rngGold").addEventListener("input", function () {
+    state.goldMode = 2; state.goldFixed = Number(this.value); currentGoldMult = 1.0; state.activePreset = ""; renderAll(1.0);
+  });
+  document.getElementById("rngWacc").addEventListener("input", function () {
+    state.wacc = Number(this.value) / 100; state.activePreset = ""; renderAll(currentGoldMult);
+  });
+  document.getElementById("btnCashPf").addEventListener("click", function () {
+    state.cashMode = 1; state.activePreset = ""; renderAll(currentGoldMult);
+  });
+  document.getElementById("btnCashFloor").addEventListener("click", function () {
+    state.cashMode = 2; state.activePreset = ""; renderAll(currentGoldMult);
+  });
+  document.getElementById("rngFabW").addEventListener("input", function () {
+    state.fabW = Number(this.value) / 100; state.activePreset = ""; renderAll(currentGoldMult);
+  });
+  document.getElementById("rngFabWacc").addEventListener("input", function () {
+    state.fabWacc = Number(this.value) / 100; state.activePreset = ""; renderAll(currentGoldMult);
+  });
+  document.getElementById("rngProd").addEventListener("input", function () {
+    state.prodShock = Number(this.value) / 100; state.activePreset = ""; renderAll(currentGoldMult);
+  });
+  document.getElementById("rngCost").addEventListener("input", function () {
+    state.costOverrun = Number(this.value) / 100; state.activePreset = ""; renderAll(currentGoldMult);
+  });
+  document.getElementById("rngCapex").addEventListener("input", function () {
+    state.capexOverrun = Number(this.value) / 100; state.activePreset = ""; renderAll(currentGoldMult);
+  });
+
+  // Live quote integration (graceful fallback)
+  document.getElementById("btnPriceLocked").addEventListener("click", function () {
+    state.useLivePrice = false;
+    state.liveStatusText = "已鎖定 2026-12-18 收市價";
+    renderAll(currentGoldMult);
+  });
+  document.getElementById("btnPriceLive").addEventListener("click", function () {
+    state.useLivePrice = true;
+    state.liveStatusText = "嘗試連線即時行情…";
+    syncControlsUi();
+    if (window.LiveMarket && typeof window.LiveMarket.refresh === "function") {
+      window.LiveMarket.refresh(["hk01712", "hf_GC"], "../data/market-snapshot.json").then(function () {
+        var st = window.LiveMarket.getStock({ qt: "hk01712" });
+        var gc = window.LiveMarket.state && window.LiveMarket.state.commodities ? window.LiveMarket.state.commodities["hf_GC"] : null;
+        if (st && st.price > 0) {
+          state.livePrice = st.price;
+          state.liveStatusText = "即時報價：" + fmt(st.price, 3) + " 港元（" + (window.LiveMarket.state.updatedAtHkt || "Live") + "）";
+        } else {
+          state.livePrice = D.priceHkd;
+          state.liveStatusText = "離線備援：沿用 7.015 港元";
+        }
+        if (gc && gc.price > 0) state.liveGold = gc.price;
+        renderAll(currentGoldMult);
+      }).catch(function () {
+        state.livePrice = D.priceHkd;
+        state.liveStatusText = "離線備援：沿用 7.015 港元";
+        renderAll(currentGoldMult);
+      });
+    } else {
+      state.liveStatusText = "離線備援：沿用 7.015 港元";
+      renderAll(currentGoldMult);
+    }
+  });
+
+  // Accessible tabs (single-row scroll, arrow/Home/End keys, hidden="until-found" + beforematch)
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
+  var panels = Array.prototype.slice.call(document.querySelectorAll('[role="tabpanel"]'));
+
+  function selectTab(idx, shouldFocus) {
+    for (var i = 0; i < tabs.length; i++) {
+      var active = i === idx;
+      tabs[i].setAttribute("aria-selected", active ? "true" : "false");
+      tabs[i].setAttribute("tabindex", active ? "0" : "-1");
+      if (active) {
+        panels[i].removeAttribute("hidden");
+        panels[i].setAttribute("tabindex", "0");
+      } else {
+        panels[i].hidden = "until-found";
+        panels[i].removeAttribute("tabindex");
+      }
+    }
+    if (shouldFocus) tabs[idx].focus();
+    try {
+      tabs[idx].scrollIntoView({ block: "nearest", inline: "nearest" });
+    } catch (e) {}
+  }
+
+  for (var ti = 0; ti < tabs.length; ti++) {
+    (function (index) {
+      tabs[index].addEventListener("click", function () { selectTab(index, false); });
+      tabs[index].addEventListener("keydown", function (ev) {
+        var next = null;
+        if (ev.key === "ArrowRight") next = (index + 1) % tabs.length;
+        else if (ev.key === "ArrowLeft") next = (index - 1 + tabs.length) % tabs.length;
+        else if (ev.key === "Home") next = 0;
+        else if (ev.key === "End") next = tabs.length - 1;
+        if (next !== null) {
+          ev.preventDefault();
+          selectTab(next, true);
+        }
+      });
+      panels[index].addEventListener("beforematch", function () {
+        selectTab(index, false);
+      });
+    })(ti);
+  }
+
+  // Initial render
+  applyPreset("S1");
+})();
+</script>
+</body>
+</html>
