@@ -89,6 +89,7 @@
         <span class="badge-tag">44 標的 · 即時股價與市值</span>
       </div>
       <div class="nav-actions">
+        <a href="./screener/index.html" class="nav-link" style="border-color:#0d9488;color:#5eead4;font-weight:700;">技術分析篩選器 →</a>
         <a href="./gold/dragon-gold-01712.html" class="nav-link" style="border-color:#d97706;color:#b45309;font-weight:700;">01712 龍金資源獨立 DCF →</a>
         <a href="./gold/global-gold-simple-dcf.html" class="nav-link" style="border-color:#d97706;color:#b45309;font-weight:700;">全球 16 金礦全 LOM DCF →</a>
         <a href="./gold/hk-12-gold-miners-v3.html" class="nav-link">香港 12 金礦 v3 →</a>
@@ -123,7 +124,7 @@
     <!-- Sector Filter Tabs -->
     <section>
       <nav class="tabs" id="sector-tabs" style="margin-bottom:12px;">
-        <button class="tab-btn active" data-sec="ALL" type="button">全部模型與 App (20)</button>
+        <button class="tab-btn active" data-sec="ALL" type="button">全部模型與 App (21)</button>
         <button class="tab-btn" data-sec="APP" type="button">App 工具</button>
         <button class="tab-btn" data-sec="OIL" type="button">石油與天然氣</button>
         <button class="tab-btn" data-sec="GOLD" type="button">黃金與礦業 (5)</button>
@@ -157,6 +158,14 @@
   <script>
     (function () {
       const MODEL_CARDS = [
+        {
+          sec: "APP", badge: "最新上線 · 多市場技術分析篩選器", badgeCls: "teal",
+          title: "多市場股票技術分析篩選器（港／美／A／韓／澳／台 184 標的）",
+          desc: "整合 Minervini Stage 2 七項趨勢模板、IBD 風格 RS 相對強度（1–99）、均線多頭排列、MACD 金叉、RSI/KDJ 超賣反彈、布林縮口蓄勢與週線突破篩選；支援瀏覽器直連騰訊前復權 K 線自訂掃描、互動日線／週線 K 線圖與 CSV 匯出。",
+          staticBadgeHtml: "<span><strong>6 大市場 × 184 標的</strong> · Minervini / RS / MACD</span><span>即時 K 線 &amp; 估值模型連動</span>",
+          href: "./screener/index.html",
+          altHref: "https://github.com/gemcodex/stock-research-models/blob/main/scripts/update_tech_screener.py", altLabel: "掃描腳本 ↗"
+        },
         {
           sec: "GOLD", badge: "最新獨立 DCF · 10 分頁活公式", badgeCls: "amber",
           title: "龍金資源 (01712.HK) 獨立 Mine-by-Mine 深度 DCF 與法證淨現金估值",
