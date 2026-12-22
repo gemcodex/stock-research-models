@@ -1,6 +1,7 @@
 # 股票研究模型與即時估值總庫 (Stock Research Models · Live Quotes & Market Cap)
 
 - **線上總控台（GitHub Pages 即開即用）**：<https://gemcodex.github.io/stock-research-models/>
+- **多市場股票技術分析篩選器（港／美／A／韓／澳／台 184 標的 · Minervini Stage 2 · RSI / MACD / KDJ / 布林通道 · 即時 K 線圖）**：<https://gemcodex.github.io/stock-research-models/screener/>（每日由 [`scripts/update_tech_screener.py`](./scripts/update_tech_screener.py) 與 [`.github/workflows/update-tech-screener.yml`](./.github/workflows/update-tech-screener.yml) 自動更新 `data/tech-screener.json`，並支援瀏覽器免代理直連騰訊前復權 K 線）
 - **全球股市 27 大指數即時估值總控台（Forward P/E · 10Y 分位 · 雙基準 ERP）**：<https://gemcodex.github.io/global-market-valuation/>
 - **全球 16 家高純度金礦股全 P&P 儲量壽命 LOM 簡化 DCF 與 15 檔金價敏感度（港／美／澳 · 8%–12% 雙模式 WACC）**：<https://gemcodex.github.io/stock-research-models/gold/global-gold-simple-dcf.html>
 - **香港 12 家金礦股深度分析 v3（線上互動儀表板｜53 座單礦 × 7 檔金價壓測）**：<https://gemcodex.github.io/stock-research-models/gold/hk-12-gold-miners-v3.html>

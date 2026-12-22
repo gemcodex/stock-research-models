@@ -1,0 +1,36 @@
+name: Update Technical Analysis Screener
+
+on:
+  schedule:
+    - cron: '30 8 * * 1-5'    # HKT 16:30 after HK/CN/KR/TW/AU close
+    - cron: '30 21 * * 1-5'   # UTC 21:30 after US market close
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-screener:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run multi-market technical scanner
+        run: python3 scripts/update_tech_screener.py
+
+      - name: Commit and push updated screener JSON
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/tech-screener.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: refresh technical analysis screener snapshot"
+            git push origin main
+          fi
