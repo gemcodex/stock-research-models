@@ -1,0 +1,35 @@
+name: Update HKEX Main Board RSI Divergence
+
+on:
+  schedule:
+    - cron: '45 8 * * 1-5'   # HKT 16:45 after HKEX Main Board close
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  scan-hkex-rsi-divergence:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run full HKEX Main Board RSI triple-divergence scan
+        run: python3 scripts/update_hkex_rsi_divergence.py
+
+      - name: Commit and push updated divergence JSON files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/hkex-rsi-divergence.json data/hkex-mainboard-index.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: refresh HKEX Main Board RSI triple-divergence snapshot"
+            git push origin main
+          fi

@@ -330,13 +330,13 @@ def fetch_tencent_ohlcv(qt_sym: str) -> tuple[list[list[Any]], str]:
     target = qt_sym
     if qt_sym.startswith("us") and not qt_sym.upper().endswith((".N", ".OQ", ".AM", ".PK")):
         # Probe bare US ticker (incl. dotted tickers like usBRK.B) to extract exchange suffix (e.g. BRK.B.N, NVDA.OQ)
-        probe_url = f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={qt_sym},day,,,5,qfq"
+        probe_url = f"https://proxy.finance.qq.com/ifzqgtimg/appstock/app/newfqkline/get?param={qt_sym},day,,,5,qfq"
         probe = fetch_json(probe_url, timeout=10)
         node = (probe.get("data") or {}).get(qt_sym) or {}
         qt_info = (node.get("qt") or {}).get(qt_sym) or []
         if len(qt_info) > 2 and isinstance(qt_info[2], str) and "." in qt_info[2]:
             target = f"us{qt_info[2]}"
-    url = f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={target},day,,,320,qfq"
+    url = f"https://proxy.finance.qq.com/ifzqgtimg/appstock/app/newfqkline/get?param={target},day,,,320,qfq"
     d = fetch_json(url, timeout=10)
     node = (d.get("data") or {}).get(target) or {}
     raw_bars = node.get("qfqday") or node.get("day") or []

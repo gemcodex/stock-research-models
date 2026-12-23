@@ -1,6 +1,7 @@
 # 股票研究模型與即時估值總庫 (Stock Research Models · Live Quotes & Market Cap)
 
 - **線上總控台（GitHub Pages 即開即用）**：<https://gemcodex.github.io/stock-research-models/>
+- **港股全主板 RSI 三頂／三底背馳分析器（HKEX 2,466 股 · 日/週線 Wilder RSI · 視線包絡演算法 · MACD/量能共振 · 三窗趨勢線圖）**：<https://gemcodex.github.io/stock-research-models/rsi-divergence/>（每個平日 HKT 16:45 由 [`scripts/update_hkex_rsi_divergence.py`](./scripts/update_hkex_rsi_divergence.py) 與 [`.github/workflows/update-hkex-rsi-divergence.yml`](./.github/workflows/update-hkex-rsi-divergence.yml) 自動掃描全主板並更新 `data/hkex-rsi-divergence.json` 與 `data/hkex-mainboard-index.json`）
 - **多市場股票技術分析篩選器（港／美／A／韓／澳／台 184 標的 · Minervini Stage 2 · RSI / MACD / KDJ / 布林通道 · 即時 K 線圖）**：<https://gemcodex.github.io/stock-research-models/screener/>（每日由 [`scripts/update_tech_screener.py`](./scripts/update_tech_screener.py) 與 [`.github/workflows/update-tech-screener.yml`](./.github/workflows/update-tech-screener.yml) 自動更新 `data/tech-screener.json`，並支援瀏覽器免代理直連騰訊前復權 K 線）
 - **全球股市 27 大指數即時估值總控台（Forward P/E · 10Y 分位 · 雙基準 ERP）**：<https://gemcodex.github.io/global-market-valuation/>
 - **全球 16 家高純度金礦股全 P&P 儲量壽命 LOM 簡化 DCF 與 15 檔金價敏感度（港／美／澳 · 8%–12% 雙模式 WACC）**：<https://gemcodex.github.io/stock-research-models/gold/global-gold-simple-dcf.html>
