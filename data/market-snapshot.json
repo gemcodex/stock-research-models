@@ -1,5 +1,5 @@
 {
-  "updatedAtHkt": "2026-12-24 17:38:50 HKT",
+  "updatedAtHkt": "2026-12-24 18:40:50 HKT",
   "fx": {
     "USD_HKD": 7.8358,
     "USD_CNY": 6.7114,
@@ -10,45 +10,45 @@
   },
   "commodities": {
     "hf_OIL": {
-      "price": 87.76,
+      "price": 88.32,
       "prevClose": 88.45,
-      "changePct": -0.78,
-      "time": "2026-12-24 17:38:02",
+      "changePct": -0.15,
+      "time": "2026-12-24 18:40:06",
       "name": "布伦特原油"
     },
     "hf_CL": {
-      "price": 80.64,
+      "price": 81.07,
       "prevClose": 81.29,
-      "changePct": -0.8,
-      "time": "2026-12-24 17:38:01",
+      "changePct": -0.27,
+      "time": "2026-12-24 18:40:06",
       "name": "纽约原油"
     },
     "hf_NG": {
       "price": 2.34,
       "prevClose": 2.37,
       "changePct": -1.27,
-      "time": "2026-12-24 17:37:03",
+      "time": "2026-12-24 18:40:05",
       "name": "美国天然气"
     },
     "hf_GC": {
-      "price": 3669.14,
+      "price": 3663.65,
       "prevClose": 3618.6,
-      "changePct": 1.4,
-      "time": "2026-12-24 17:37:56",
+      "changePct": 1.24,
+      "time": "2026-12-24 18:40:00",
       "name": "纽约黄金"
     },
     "hf_SI": {
-      "price": 42.76,
+      "price": 42.72,
       "prevClose": 41.81,
-      "changePct": 2.27,
-      "time": "2026-12-24 17:37:36",
+      "changePct": 2.18,
+      "time": "2026-12-24 18:39:41",
       "name": "纽约白银"
     },
     "hf_HG": {
-      "price": 551.73,
+      "price": 551.41,
       "prevClose": 547.15,
-      "changePct": 0.84,
-      "time": "2026-12-24 17:37:51",
+      "changePct": 0.78,
+      "time": "2026-12-24 18:40:00",
       "name": "美铜"
     }
   },
@@ -324,7 +324,7 @@
       "prevClose": 24.9,
       "changePct": 0.32,
       "floatMktCapYi": 1496.0535,
-      "totalMktCapYi": 6643.568,
+      "totalMktCapYi": 6643.5929,
       "currency": "HKD",
       "time": "2026/12/24 11:59:59"
     },
@@ -917,8 +917,8 @@
       "price": 3.565,
       "prevClose": 3.655,
       "changePct": -2.46,
-      "floatMktCapYi": 160.3132,
-      "totalMktCapYi": 160.3132,
+      "floatMktCapYi": 160.3113,
+      "totalMktCapYi": 160.3113,
       "currency": "HKD",
       "time": "2026/12/24 11:59:59"
     },
