@@ -1,5 +1,5 @@
 {
-  "updatedAtHkt": "2026-12-25 11:38:10 HKT",
+  "updatedAtHkt": "2026-12-25 12:42:32 HKT",
   "fx": {
     "USD_HKD": 7.8381,
     "USD_CNY": 6.6887,
@@ -73,7 +73,7 @@
       "floatMktCapYi": 922.12,
       "totalMktCapYi": 14658.24,
       "currency": "CNY",
-      "time": "20261225113746"
+      "time": "20261225120546"
     },
     "hk00857": {
       "name": "中国石油股份",
@@ -95,7 +95,7 @@
       "floatMktCapYi": 20499.34,
       "totalMktCapYi": 23170.46,
       "currency": "CNY",
-      "time": "20261225113807"
+      "time": "20261225120537"
     },
     "hk00386": {
       "name": "中国石油化工股份",
@@ -117,7 +117,7 @@
       "floatMktCapYi": 5508.53,
       "totalMktCapYi": 7025.58,
       "currency": "CNY",
-      "time": "20261225113758"
+      "time": "20261225120528"
     },
     "usXOM": {
       "name": "埃克森美孚",
@@ -194,7 +194,7 @@
       "floatMktCapYi": 8779.43,
       "totalMktCapYi": 11326.81,
       "currency": "CNY",
-      "time": "20261225113738"
+      "time": "20261225120538"
     },
     "hk01171": {
       "name": "兖矿能源",
@@ -216,7 +216,7 @@
       "floatMktCapYi": 1058.74,
       "totalMktCapYi": 1782.54,
       "currency": "CNY",
-      "time": "20261225113744"
+      "time": "20261225120544"
     },
     "hk01898": {
       "name": "中煤能源",
@@ -238,7 +238,7 @@
       "floatMktCapYi": 1279.45,
       "totalMktCapYi": 1853.56,
       "currency": "CNY",
-      "time": "20261225113743"
+      "time": "20261225120543"
     },
     "hk01919": {
       "name": "中远海控",
@@ -260,7 +260,7 @@
       "floatMktCapYi": 2297.49,
       "totalMktCapYi": 2795.61,
       "currency": "CNY",
-      "time": "20261225113743"
+      "time": "20261225120543"
     },
     "hk00316": {
       "name": "东方海外国际",
@@ -315,7 +315,7 @@
       "floatMktCapYi": 642.34,
       "totalMktCapYi": 918.08,
       "currency": "CNY",
-      "time": "20261225113754"
+      "time": "20261225120554"
     },
     "hk02899": {
       "name": "紫金矿业",
@@ -337,7 +337,7 @@
       "floatMktCapYi": 5133.11,
       "totalMktCapYi": 6624.98,
       "currency": "CNY",
-      "time": "20261225113741"
+      "time": "20261225120541"
     },
     "hk02259": {
       "name": "紫金黄金国际",
@@ -370,7 +370,7 @@
       "floatMktCapYi": 869.64,
       "totalMktCapYi": 1109.15,
       "currency": "CNY",
-      "time": "20261225113746"
+      "time": "20261225120546"
     },
     "hk01818": {
       "name": "招金矿业",
@@ -414,7 +414,7 @@
       "floatMktCapYi": 539.61,
       "totalMktCapYi": 717.13,
       "currency": "CNY",
-      "time": "20261225113757"
+      "time": "20261225120557"
     },
     "hk03939": {
       "name": "万国黄金集团",
@@ -579,7 +579,7 @@
       "floatMktCapYi": 944.11,
       "totalMktCapYi": 22701.93,
       "currency": "CNY",
-      "time": "20261225113745"
+      "time": "20261225120545"
     },
     "hk00288": {
       "name": "万洲国际",
@@ -766,7 +766,7 @@
       "floatMktCapYi": 110.63,
       "totalMktCapYi": 172.37,
       "currency": "CNY",
-      "time": "20261225113802"
+      "time": "20261225120532"
     },
     "hk01114": {
       "name": "华晨中国",
@@ -865,7 +865,7 @@
       "floatMktCapYi": 5527.24,
       "totalMktCapYi": 6515.31,
       "currency": "CNY",
-      "time": "20261225113754"
+      "time": "20261225120554"
     },
     "hk00220": {
       "name": "统一企业中国",
@@ -942,7 +942,7 @@
       "floatMktCapYi": 382.68,
       "totalMktCapYi": 532.29,
       "currency": "CNY",
-      "time": "20261225113749"
+      "time": "20261225120549"
     },
     "hk01836": {
       "name": "九兴控股",
@@ -975,7 +975,7 @@
       "floatMktCapYi": 412.85,
       "totalMktCapYi": 794.23,
       "currency": "CNY",
-      "time": "20261225113803"
+      "time": "20261225120533"
     },
     "hk03613": {
       "name": "同仁堂国药",
@@ -1030,7 +1030,7 @@
       "floatMktCapYi": 5868.37,
       "totalMktCapYi": 9968.26,
       "currency": "CNY",
-      "time": "20261225113805"
+      "time": "20261225120535"
     },
     "hk02356": {
       "name": "大新银行集团",
@@ -1063,7 +1063,7 @@
       "floatMktCapYi": 2169.88,
       "totalMktCapYi": 3049.65,
       "currency": "CNY",
-      "time": "20261225113746"
+      "time": "20261225120546"
     },
     "hk01398": {
       "name": "工商银行",
@@ -1085,7 +1085,7 @@
       "floatMktCapYi": 24265.1,
       "totalMktCapYi": 32076.56,
       "currency": "CNY",
-      "time": "20261225113741"
+      "time": "20261225120541"
     },
     "hk00639": {
       "name": "首钢资源",
@@ -1129,7 +1129,7 @@
       "floatMktCapYi": 170.18,
       "totalMktCapYi": 266.19,
       "currency": "CNY",
-      "time": "20261225113739"
+      "time": "20261225120539"
     },
     "hk01571": {
       "name": "信邦控股",
@@ -1195,7 +1195,7 @@
       "floatMktCapYi": 456.91,
       "totalMktCapYi": 561.26,
       "currency": "CNY",
-      "time": "20261225113757"
+      "time": "20261225120557"
     },
     "hk00536": {
       "name": "贸易通",
