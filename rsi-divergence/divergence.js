@@ -43,8 +43,9 @@
       rawDailyBars: null,
       tf: "day",
       rsiPeriod: 14,
-      pivotWindow: 5,
-      minRsiSpread: 7.5,
+      pivotWindow: 3,
+      minRsiSpread: 5.5,
+      antiChase: true,
       bars: [],
       series: null, // { rsi, macd, sma20, sma50, sma200 }
       hoverIdx: -1,
@@ -65,9 +66,9 @@
     divFiltersGrid: document.getElementById("div-filters-grid"),
     mbFiltersGrid: document.getElementById("mb-filters-grid"),
     fltGrade: document.getElementById("flt-grade"),
+    fltZone: document.getElementById("flt-zone"),
+    fltRsiMode: document.getElementById("flt-rsi-mode"),
     fltAge: document.getElementById("flt-age"),
-    fltStatus: document.getElementById("flt-status"),
-    fltGeom: document.getElementById("flt-geom"),
     fltConf: document.getElementById("flt-conf"),
     btnReset: document.getElementById("btn-reset"),
     mbRsiBand: document.getElementById("mb-rsi-band"),
@@ -101,6 +102,7 @@
     dlgRsiPeriod: document.getElementById("dlg-rsi-period"),
     dlgPivotWin: document.getElementById("dlg-pivot-win"),
     dlgMinSpread: document.getElementById("dlg-min-spread"),
+    dlgAntiChase: document.getElementById("dlg-antichase"),
     dlgLiveBadge: document.getElementById("dlg-live-badge"),
     chartHud: document.getElementById("chart-hud"),
     canvas: document.getElementById("div-canvas"),
@@ -186,13 +188,37 @@
     return { label: "構築第3點", cls: "st-forming" };
   }
 
+  function entryZoneLabel(zone) {
+    if (zone === "sweet_spot") return "黃金起爆";
+    if (zone === "early") return "早段";
+    return "延伸";
+  }
+
+  function getLiveMovePct(s, eff) {
+    const p3 = s.pivots && s.pivots.length ? s.pivots[s.pivots.length - 1].price : null;
+    if (eff && eff.isLive && eff.price > 0 && p3 > 0) {
+      return s.direction === "bearish" ? ((p3 - eff.price) / p3) * 100 : ((eff.price - p3) / p3) * 100;
+    }
+    return s.moveFromP3Pct;
+  }
+
+  function formatMoveLabel(s, mv) {
+    if (mv == null || !Number.isFinite(mv)) return "";
+    const prefix = s.direction === "bearish" ? "回撤" : "反彈";
+    return `${prefix} ${mv > 0 ? "+" : ""}${mv.toFixed(1)}%`;
+  }
+
   function signalTagsHtml(s) {
     const tags = [];
+    if (s.entryZone === "sweet_spot") tags.push(`<span class="dtag sweet">黃金起爆</span>`);
     if (s.tf === "week") tags.push(`<span class="dtag wk">週線</span>`);
     if (s.pattern === "triple_top") tags.push(`<span class="dtag top">三頂看跌</span>`);
     else if (s.pattern === "triple_bottom") tags.push(`<span class="dtag bot">三底看漲</span>`);
     else if (s.pattern === "double_top") tags.push(`<span class="dtag top">雙頂觀察</span>`);
     else if (s.pattern === "double_bottom") tags.push(`<span class="dtag bot">雙底觀察</span>`);
+    if (s.fastRsiConfirm) tags.push(`<span class="dtag dual">14+9共振</span>`);
+    else if (s.rsiPeriod === 9) tags.push(`<span class="dtag fast">RSI(9)靈敏</span>`);
+    if (s.priceBasis === "close") tags.push(`<span class="dtag close-basis">收盤基準</span>`);
     if (s.mtfResonance) tags.push(`<span class="dtag mtf">日週共振</span>`);
     if (s.macdCoDiv) tags.push(`<span class="dtag macd">MACD共振</span>`);
     if (s.volExhaustion) tags.push(`<span class="dtag vol">量能衰竭</span>`);
@@ -210,9 +236,14 @@
         <div class="kpi-foot">成功掃描 ${(st.scannedActive || 0).toLocaleString()} 隻活躍／有線股</div>
       </div>
       <div class="kpi-box">
+        <div class="kpi-title">黃金起爆點（剛拐頭）</div>
+        <div class="kpi-num" style="color:#0f766e;">${st.sweetSpotCount || 0} <span style="font-size:12.5px;font-weight:600;color:#92400e;">共振 ${st.dualRsiCount || 0}</span></div>
+        <div class="kpi-foot">日 ≤ 2 日且距 P3 ≤ 4% · RSI(9)搶先 ${st.fastRsiOnlyCount || 0}</div>
+      </div>
+      <div class="kpi-box">
         <div class="kpi-title">日線三底背馳（看漲）</div>
         <div class="kpi-num" style="color:var(--up);">${st.dailyTripleBottom || 0} <span style="font-size:12.5px;font-weight:600;">(≥1M: ${st.dailyTripleBottomLiq1M || 0})</span></div>
-        <div class="kpi-foot">價格創新低・RSI 連升三底</div>
+        <div class="kpi-foot">L3/R2 · 防追價（≤6 日 / ATR 限幅）</div>
       </div>
       <div class="kpi-box">
         <div class="kpi-title">日線三頂背馳（看跌）</div>
@@ -222,17 +253,12 @@
       <div class="kpi-box">
         <div class="kpi-title">週線三頂／三底 &amp; 共振</div>
         <div class="kpi-num"><span style="color:#6d28d9;">${(st.weeklyTripleTop || 0) + (st.weeklyTripleBottom || 0)}</span> <span style="font-size:12.5px;color:var(--amber);">共振 ${st.mtfResonanceCount || 0}</span></div>
-        <div class="kpi-foot">週三頂 ${st.weeklyTripleTop || 0} · 週三底 ${st.weeklyTripleBottom || 0}</div>
-      </div>
-      <div class="kpi-box">
-        <div class="kpi-title">S / A 級高確信訊號</div>
-        <div class="kpi-num" style="color:var(--amber);">${st.gradeSA || 0} <span style="font-size:13px;font-weight:600;color:var(--text-muted);">檔</span></div>
-        <div class="kpi-foot">綜合評分 ≥ 68（多重確認）</div>
+        <div class="kpi-foot">週三頂 ${st.weeklyTripleTop || 0} · 週三底 ${st.weeklyTripleBottom || 0}（≤2週）</div>
       </div>
       <div class="kpi-box">
         <div class="kpi-title">全主板 RSI 超賣 / 超買</div>
         <div class="kpi-num"><span class="up">${st.rsiOversold || 0}</span> <span style="color:var(--text-muted);font-size:14px;">/</span> <span class="down">${st.rsiOverbought || 0}</span></div>
-        <div class="kpi-foot">站上年線 MA200：${st.aboveMa200Pct || 0}%</div>
+        <div class="kpi-foot">S/A 級 ${st.gradeSA || 0} 檔 · MA200 ${st.aboveMa200Pct || 0}%</div>
       </div>
     `;
   }
@@ -249,6 +275,7 @@
       .map(
         (h) => `<div class="hist-chip">
           <strong>${esc(h.date)}</strong> ·
+          ${h.sweetSpotCount != null ? `<span style="color:#0f766e;font-weight:700;">起爆 ${h.sweetSpotCount}</span> · ` : ""}
           <span class="up">三底 ${h.dailyTripleBottom} (≥1M:${h.dailyTripleBottomLiq1M})</span> ·
           <span class="down">三頂 ${h.dailyTripleTop} (≥1M:${h.dailyTripleTopLiq1M})</span> ·
           週 ${h.weeklyTripleTop + h.weeklyTripleBottom} · S/A ${h.gradeSA}
@@ -283,7 +310,10 @@
     if (key === "code") return f * collator.compare(a.code, b.code);
     const va = getDivSortVal(a, key);
     const vb = getDivSortVal(b, key);
-    if (va === vb) return collator.compare(a.code, b.code);
+    if (va === vb) {
+      if (a.age !== b.age) return a.age - b.age;
+      return collator.compare(a.code, b.code);
+    }
     return f * (va - vb);
   }
 
@@ -306,9 +336,9 @@
     const q = els.fltSearch.value.trim().toLowerCase();
     const minTo = state.minToM;
     const grade = els.fltGrade.value;
+    const zone = els.fltZone.value;
+    const rsiMode = els.fltRsiMode.value;
     const maxAge = parseInt(els.fltAge.value, 10) || 999;
-    const stFlt = els.fltStatus.value;
-    const geom = els.fltGeom.value;
     const conf = els.fltConf.value;
 
     const modePool = state.signals.filter((s) => matchesMode(s, state.mode));
@@ -318,12 +348,16 @@
       if (grade === "S" && s.grade !== "S") return false;
       if (grade === "A+" && s.grade !== "S" && s.grade !== "A") return false;
       if (grade === "B+" && s.grade === "C") return false;
+      if (zone === "sweet_spot" && s.entryZone !== "sweet_spot") return false;
+      if (zone === "early_plus" && s.entryZone !== "sweet_spot" && s.entryZone !== "early") return false;
+      if (rsiMode === "dual" && !s.fastRsiConfirm) return false;
+      if (rsiMode === "14" && (s.rsiPeriod || 14) !== 14) return false;
+      if (rsiMode === "9" && s.rsiPeriod !== 9) return false;
       if (s.age > maxAge) return false;
-      if (stFlt !== "ALL" && s.status !== stFlt) return false;
-      if (geom !== "ALL" && s.geometry !== geom) return false;
       if (conf === "macd" && !s.macdCoDiv) return false;
       if (conf === "vol" && !s.volExhaustion) return false;
       if (conf === "mtf" && !s.mtfResonance) return false;
+      if (conf === "strict" && s.geometry !== "strict") return false;
       if (conf === "short" && !s.shortSell) return false;
       if (conf === "model" && !s.modelLink) return false;
       return true;
@@ -344,6 +378,7 @@
     els.divTbody.innerHTML = list
       .map((s, idx) => {
         const eff = getEffPrice(s.code, s.price, s.chg1d);
+        const mv = getLiveMovePct(s, eff);
         const chgCls = (eff.chg1d ?? 0) > 0 ? "up" : (eff.chg1d ?? 0) < 0 ? "down" : "flat";
         const pStr = s.pivots.map((p) => fmtRawPrice(p.price)).join("→");
         const rStr = s.pivots.map((p) => (p.rsi != null ? p.rsi.toFixed(1) : "—")).join("→");
@@ -351,6 +386,7 @@
         const pDeltaCls = s.direction === "bearish" ? "up" : "down";
         const rDeltaCls = s.direction === "bearish" ? "down" : "up";
         const unit = s.tf === "week" ? "週前" : "日前";
+        const mvCls = s.entryZone === "sweet_spot" ? "sweet" : (mv != null && mv > (s.tf === "week" ? 8.5 : 6.5) ? "warn" : "");
         const sigKey = `${s.code}|${s.pattern}|${s.tf}`;
 
         return `<tr data-sig="${esc(sigKey)}" data-idx="${idx}">
@@ -376,7 +412,7 @@
           </td>
           <td data-value="${s.age}">
             <span class="status-chip ${st.cls}">${st.label}</span>
-            <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">第${s.pivots.length}點 ${s.age === 0 ? "今日" : `${s.age}${unit}`}</div>
+            <div class="move-sub ${mvCls}">${s.age === 0 ? "今日P3" : `${s.age}${unit}`} · ${formatMoveLabel(s, mv)}</div>
           </td>
           <td data-value="${s.distNecklinePct ?? ""}" class="traj-cell">
             <strong>${fmtRawPrice(s.neckline)}</strong>
@@ -403,10 +439,13 @@
     els.divMobile.innerHTML = list
       .map((s) => {
         const eff = getEffPrice(s.code, s.price, s.chg1d);
+        const mv = getLiveMovePct(s, eff);
         const chgCls = (eff.chg1d ?? 0) > 0 ? "up" : (eff.chg1d ?? 0) < 0 ? "down" : "flat";
         const pStr = s.pivots.map((p) => fmtRawPrice(p.price)).join("→");
         const rStr = s.pivots.map((p) => (p.rsi != null ? p.rsi.toFixed(1) : "—")).join("→");
         const st = statusInfo(s);
+        const unit = s.tf === "week" ? "週前" : "日前";
+        const mvCls = s.entryZone === "sweet_spot" ? "sweet" : (mv != null && mv > (s.tf === "week" ? 8.5 : 6.5) ? "warn" : "");
         const sigKey = `${s.code}|${s.pattern}|${s.tf}`;
         return `<div class="m-card">
           <div class="m-card-top">
@@ -424,8 +463,8 @@
           </div>
           <div class="m-card-grid">
             <div style="grid-column:span 2;">價位：<strong>${pStr}</strong> (${fmtSigned(s.priceDeltaPct, 1)})</div>
-            <div style="grid-column:span 2;">RSI：<strong>${rStr}</strong> (Δ ${fmtSigned(s.rsiSpread, 1, "")})</div>
-            <div>狀態：<span class="status-chip ${st.cls}">${st.label}</span></div>
+            <div style="grid-column:span 2;">RSI(${s.rsiPeriod || 14})：<strong>${rStr}</strong> (Δ ${fmtSigned(s.rsiSpread, 1, "")})</div>
+            <div>時機：<span class="status-chip ${st.cls}">${st.label}</span> <span class="move-sub ${mvCls}">${s.age === 0 ? "今日P3" : `${s.age}${unit}`} · ${formatMoveLabel(s, mv)}</span></div>
             <div>頸線 / 目標：<strong>${fmtRawPrice(s.neckline)}</strong> / <strong>${fmtRawPrice(s.target)}</strong></div>
             <div>風報比：<strong>${fmtNum(s.riskReward, 2)}x</strong></div>
             <div>20D均成：<strong>${fmtNum(s.avgTo20M, 1)}M</strong></div>
@@ -673,7 +712,7 @@
     applyAndRender();
   });
 
-  for (const el of [els.fltSearch, els.fltGrade, els.fltAge, els.fltStatus, els.fltGeom, els.fltConf, els.mbRsiBand, els.mbDivFlag]) {
+  for (const el of [els.fltSearch, els.fltGrade, els.fltZone, els.fltRsiMode, els.fltAge, els.fltConf, els.mbRsiBand, els.mbDivFlag]) {
     el.addEventListener("input", () => { state.mbPage = 1; applyAndRender(); });
     el.addEventListener("change", () => { state.mbPage = 1; applyAndRender(); });
   }
@@ -681,9 +720,9 @@
   els.btnReset.addEventListener("click", () => {
     els.fltSearch.value = "";
     els.fltGrade.value = "ALL";
+    els.fltZone.value = "ALL";
+    els.fltRsiMode.value = "ALL";
     els.fltAge.value = "999";
-    els.fltStatus.value = "ALL";
-    els.fltGeom.value = "ALL";
     els.fltConf.value = "ALL";
     state.minToM = 1;
     for (const b of els.liqPills.querySelectorAll(".liq-pill")) {
@@ -761,14 +800,18 @@
       const rows = list.map((r) => [r.code + ".HK", r.name, r.price, r.chg1d, r.avgTo20M, r.mcapYi, r.rsi14, r.rsi6, r.wRsi14, r.distMa200, r.shortSell ? "Y" : "N", r.divMask].map(csvCell).join(","));
       csv = [hdr.join(","), ...rows].join("\n");
     } else {
-      const hdr = ["代號", "名稱", "形態", "週期", "方向", "評級", "評分", "狀態", "第3點年齡", "幾何", "現價", "1日%", "P1日期", "P1價", "P1_RSI", "P2日期", "P2價", "P2_RSI", "P3日期", "P3價", "P3_RSI", "價變%", "ΔRSI", "頸線", "距頸線%", "失效價", "目標價", "風報比", "MACD共振", "量能衰竭", "日週共振", "20D均成(M)", "市值(億)", "可賣空"];
+      const hdr = ["代號", "名稱", "形態", "週期", "RSI週期", "14+9雙速共振", "價位基準", "起爆階段", "距P3波動%", "方向", "評級", "評分", "狀態", "第3點年齡", "幾何", "現價", "1日%", "P1日期", "P1價", "P1_RSI", "P2日期", "P2價", "P2_RSI", "P3日期", "P3價", "P3_RSI", "價變%", "ΔRSI", "頸線", "距頸線%", "失效價", "目標價", "風報比", "MACD共振", "量能衰竭", "日週共振", "20D均成(M)", "市值(億)", "可賣空"];
       const rows = list.map((s) => {
         const eff = getEffPrice(s.code, s.price, s.chg1d);
+        const mv = getLiveMovePct(s, eff);
         const p1 = s.pivots[0] || {};
         const p2 = s.pivots[1] || {};
         const p3 = s.pivots[2] || s.pivots[1] || {};
         return [
-          `${s.code}.HK`, s.name, s.pattern, s.tf, s.direction, s.grade, s.divScore,
+          `${s.code}.HK`, s.name, s.pattern, s.tf, s.rsiPeriod || 14,
+          s.fastRsiConfirm ? "Y" : "N", s.priceBasis === "close" ? "close" : "wick",
+          entryZoneLabel(s.entryZone), mv != null ? mv.toFixed(2) : "",
+          s.direction, s.grade, s.divScore,
           statusInfo(s).label, s.age, s.geometry, eff.price, eff.chg1d,
           p1.date, p1.price, p1.rsi, p2.date, p2.price, p2.rsi, p3.date, p3.price, p3.rsi,
           s.priceDeltaPct, s.rsiSpread, s.neckline, s.distNecklinePct, s.invalidation, s.target, s.riskReward,
@@ -810,9 +853,10 @@
   function updateDialogSub() {
     const d = state.dialog;
     const sig = d.activeSignal;
+    const modeTxt = d.antiChase ? "防追價" : "歷史回看";
     const sigTxt = sig
-      ? `${sig.tf === "week" ? "週線" : "日線"} ${sig.pattern === "triple_top" ? "三頂看跌" : sig.pattern === "triple_bottom" ? "三底看漲" : sig.pattern === "double_top" ? "雙頂觀察" : "雙底觀察"} · 評級 ${sig.grade} (${sig.divScore}分)`
-      : `目前參數（${d.tf === "week" ? "週線" : "日線"} RSI(${d.rsiPeriod}) / L=${d.pivotWindow} / Δ≥${d.minRsiSpread}）下無符合三頂/三底訊號`;
+      ? `${sig.tf === "week" ? "週線" : "日線"} ${sig.pattern === "triple_top" ? "三頂看跌" : sig.pattern === "triple_bottom" ? "三底看漲" : sig.pattern === "double_top" ? "雙頂觀察" : "雙底觀察"} · RSI(${sig.rsiPeriod || d.rsiPeriod}) · 評級 ${sig.grade} (${sig.divScore}分)`
+      : `目前參數（${d.tf === "week" ? "週線" : "日線"} RSI(${d.rsiPeriod}) / L=${d.pivotWindow} / Δ≥${d.minRsiSpread} / ${modeTxt}）下無符合三頂/三底訊號`;
     els.dlgTitle.textContent = `${d.code}.HK ${d.name}`;
     els.dlgSub.innerHTML = `
       <span>${esc(sigTxt)}</span>
@@ -826,7 +870,7 @@
     const d = state.dialog;
     const sig = d.activeSignal;
     if (!sig) {
-      els.dlgDiagGrid.innerHTML = `<div class="diag-box" style="grid-column:1/-1;"><h3>當前參數下未偵測到嚴格三頂／三底背馳</h3><p style="margin:0;font-size:12.5px;color:var(--text-sec);">可嘗試放寬「擺動窗口（L=3）」、「最小背馳差（≥5.0）」或調整 RSI 週期（如 9 或 21），或切換「日線 / 週線」檢視其他級別結構。</p></div>`;
+      els.dlgDiagGrid.innerHTML = `<div class="diag-box" style="grid-column:1/-1;"><h3>當前參數下未偵測到符合條件的三頂／三底背馳</h3><p style="margin:0;font-size:12.5px;color:var(--text-sec);">若該股已反彈超過 ATR 防追價限幅或超過 6 個交易日，可將上方「模式」切換為<strong>「歷史回看（20根）」</strong>檢視過去結構；或嘗試切換 RSI(9)、L2/R1、最小背馳差 ≥4.5 與日線／週線。</p></div>`;
       return;
     }
     const st = statusInfo(sig);
@@ -857,9 +901,12 @@
       .join("");
 
     const bd = sig.scoreBreakdown || {};
+    const engTxt = `RSI(${sig.rsiPeriod || 14})${sig.fastRsiConfirm ? " · 14+9雙速共振" : ""}`;
+    const basisTxt = sig.priceBasis === "close" ? "收盤價基準" : "影線高低基準";
+    const zoneTxt = entryZoneLabel(sig.entryZone);
     els.dlgDiagGrid.innerHTML = `
       <div class="diag-box">
-        <h3>三浪關鍵點位明細（${sig.tf === "week" ? "週線" : "日線"}）</h3>
+        <h3>三浪關鍵點位明細（${sig.tf === "week" ? "週線" : "日線"} · ${esc(basisTxt)}）</h3>
         <div style="overflow-x:auto;">
           <table class="wave-table">
             <thead><tr><th>點位</th><th>日期</th><th>價位</th><th>RSI</th><th>MACD DIF</th><th>均量</th></tr></thead>
@@ -870,7 +917,11 @@
       <div class="diag-box">
         <h3>交易計劃與確認訊號</h3>
         <div class="kv-grid">
-          <div class="kv-row"><span>狀態</span><span class="status-chip ${st.cls}">${st.label}</span></div>
+          <div class="kv-row"><span>確認狀態</span><span class="status-chip ${st.cls}">${st.label}</span></div>
+          <div class="kv-row"><span>起爆階段</span><span style="color:${sig.entryZone === "sweet_spot" ? "#0f766e" : "var(--text)"};">${esc(zoneTxt)}</span></div>
+          <div class="kv-row"><span>偵測引擎</span><span>${esc(engTxt)}</span></div>
+          <div class="kv-row"><span>價位基準</span><span>${esc(basisTxt)}</span></div>
+          <div class="kv-row"><span>距 P3 波動</span><span>${formatMoveLabel(sig, sig.moveFromP3Pct) || "—"}</span></div>
           <div class="kv-row"><span>形態幾何</span><span>${sig.geometry === "strict" ? "嚴格遞增/遞減" : sig.geometry === "plateau" ? "平台三頂/三底" : "雙頂/雙底"}</span></div>
           <div class="kv-row"><span>頸線位</span><span style="color:var(--amber);">${fmtRawPrice(sig.neckline)} (${fmtSigned(sig.distNecklinePct, 1)})</span></div>
           <div class="kv-row"><span>失效止損 (±1.5%)</span><span class="down">${fmtRawPrice(sig.invalidation)}</span></div>
@@ -879,7 +930,7 @@
           <div class="kv-row"><span>MACD 同步背馳</span><span class="${sig.macdCoDiv ? "up" : "flat"}">${sig.macdCoDiv ? "✓ 成立" : "—"}</span></div>
           <div class="kv-row"><span>量能衰竭 (P3&lt;P1)</span><span class="${sig.volExhaustion ? "up" : "flat"}">${sig.volExhaustion ? "✓ 成立" : "—"}</span></div>
           <div class="kv-row"><span>日週跨週期共振</span><span class="${sig.mtfResonance ? "up" : "flat"}">${sig.mtfResonance ? "✓ 共振" : "—"}</span></div>
-          <div class="kv-row"><span>評分拆解</span><span>幅度 ${bd.rsiSpread ?? 0} / 源 ${bd.origin ?? 0} / 構 ${bd.structure ?? 0} / 證 ${bd.confirm ?? 0} / 流 ${bd.liqFresh ?? 0}</span></div>
+          <div class="kv-row" style="grid-column:1/-1;"><span>評分拆解</span><span>幅 ${bd.rsiSpread ?? 0} / 源 ${bd.origin ?? 0} / 時機 ${bd.freshEntry ?? 0} / 構 ${bd.structure ?? 0} / 證 ${bd.confirm ?? 0} / 流 ${bd.liq ?? 0}</span></div>
         </div>
       </div>
     `;
@@ -1227,7 +1278,18 @@
   function recomputeDialogView(forceEngine = false) {
     const d = state.dialog;
     if (!d.rawDailyBars || !d.rawDailyBars.length) return;
-    const isDefault = d.rsiPeriod === 14 && d.pivotWindow === (d.tf === "day" ? 5 : 3) && d.minRsiSpread === 7.5 && !forceEngine && d.baseSignal && d.baseSignal.tf === d.tf;
+    const base = d.baseSignal;
+    const defRsi = base ? (base.rsiPeriod || 14) : 14;
+    const defWin = (base && Array.isArray(base.pivotWindow) && base.pivotWindow[0]) || (d.tf === "week" ? 2 : 3);
+    const defSpread = defRsi <= 9 ? 6.5 : 5.5;
+    const isDefault =
+      d.rsiPeriod === defRsi &&
+      d.pivotWindow === defWin &&
+      d.minRsiSpread === defSpread &&
+      d.antiChase === true &&
+      !forceEngine &&
+      base &&
+      base.tf === d.tf;
 
     const res = window.RsiDivergenceEngine.analyzeBars(d.rawDailyBars, {
       tf: d.tf,
@@ -1235,17 +1297,18 @@
       pivotWindow: d.pivotWindow,
       minRsiSpread: d.minRsiSpread,
       avgTo20M: d.avgTo20M,
+      antiChase: d.antiChase,
     });
     d.bars = res.bars;
     d.series = { rsi: res.rsi, macd: res.macd, sma20: res.sma20, sma50: res.sma50, sma200: res.sma200 };
 
-    if (isDefault && d.baseSignal) {
-      d.activeSignal = d.baseSignal;
+    if (isDefault && base) {
+      d.activeSignal = base;
     } else {
       const candTop = res.top;
       const candBot = res.bottom;
-      if (d.baseSignal && d.baseSignal.direction === "bearish" && candTop) d.activeSignal = candTop;
-      else if (d.baseSignal && d.baseSignal.direction === "bullish" && candBot) d.activeSignal = candBot;
+      if (base && base.direction === "bearish" && candTop) d.activeSignal = candTop;
+      else if (base && base.direction === "bullish" && candBot) d.activeSignal = candBot;
       else if (candTop && candBot) d.activeSignal = candTop.divScore >= candBot.divScore ? candTop : candBot;
       else d.activeSignal = candTop || candBot || null;
     }
@@ -1287,12 +1350,14 @@
     d.baseSignal = sig;
     d.activeSignal = sig;
     d.tf = sig.tf || "day";
-    d.rsiPeriod = 14;
-    d.pivotWindow = d.tf === "week" ? 3 : 5;
-    d.minRsiSpread = 7.5;
-    els.dlgRsiPeriod.value = "14";
+    d.rsiPeriod = sig.rsiPeriod || 14;
+    d.pivotWindow = (Array.isArray(sig.pivotWindow) && sig.pivotWindow[0]) || (d.tf === "week" ? 2 : 3);
+    d.minRsiSpread = d.rsiPeriod <= 9 ? 6.5 : 5.5;
+    d.antiChase = true;
+    els.dlgRsiPeriod.value = String(d.rsiPeriod);
     els.dlgPivotWin.value = String(d.pivotWindow);
-    els.dlgMinSpread.value = "7.5";
+    els.dlgMinSpread.value = String(d.minRsiSpread);
+    els.dlgAntiChase.value = "strict";
     syncDlgTfBtns();
     els.dlgTvLink.href = tvUrl(sig.code);
     els.dlgModelLink.hidden = !sig.modelLink;
@@ -1300,7 +1365,7 @@
 
     els.btnLoadLive.disabled = false;
     els.btnLoadLive.textContent = state.liveBarsCache.has(sig.code) ? "已載入 400 日即時" : "載入 400 日即時 K 線";
-    els.dlgLiveBadge.textContent = "快照模式（可切換參數或載入 400 日即時）";
+    els.dlgLiveBadge.textContent = "快照模式（可切換參數 / 歷史回看或載入 400 日即時）";
 
     // Use cached live bars if available, else embedded daily bars, else fetch live
     if (state.liveBarsCache.has(sig.code)) {
@@ -1317,7 +1382,7 @@
       const wCloses = sig.ohlcv.map((b) => b[4]);
       d.bars = sig.ohlcv;
       d.series = {
-        rsi: window.RsiDivergenceEngine.calcRsi(wCloses, 14),
+        rsi: window.RsiDivergenceEngine.calcRsi(wCloses, d.rsiPeriod),
         macd: window.RsiDivergenceEngine.calcMacd(wCloses),
         sma20: window.RsiDivergenceEngine.calcSma(wCloses, 20),
         sma50: window.RsiDivergenceEngine.calcSma(wCloses, 50),
@@ -1362,17 +1427,19 @@
     d.activeSignal = null;
     d.tf = "day";
     d.rsiPeriod = 14;
-    d.pivotWindow = 5;
-    d.minRsiSpread = 7.5;
+    d.pivotWindow = 3;
+    d.minRsiSpread = 5.5;
+    d.antiChase = true;
     els.dlgRsiPeriod.value = "14";
-    els.dlgPivotWin.value = "5";
-    els.dlgMinSpread.value = "7.5";
+    els.dlgPivotWin.value = "3";
+    els.dlgMinSpread.value = "5.5";
+    els.dlgAntiChase.value = "strict";
     syncDlgTfBtns();
     els.dlgTvLink.href = tvUrl(row.code);
     els.dlgModelLink.hidden = !row.modelLink;
     if (row.modelLink) els.dlgModelLink.href = row.modelLink;
     els.dlgTitle.textContent = `${row.code}.HK ${row.name}`;
-    els.dlgSub.textContent = "正在即時拉取 400 日前復權 K 線並執行三頂／三底背馳偵測…";
+    els.dlgSub.textContent = "正在即時拉取 400 日前復權 K 線並執行 v2 三頂／三底背馳偵測…";
     els.dlgDiagGrid.innerHTML = "";
     els.dialog.showModal();
     const bars = await ensureLive400(row.code);
@@ -1392,11 +1459,24 @@
   });
 
   // Dialog parameter changes
-  for (const sel of [els.dlgRsiPeriod, els.dlgPivotWin, els.dlgMinSpread]) {
+  for (const sel of [els.dlgRsiPeriod, els.dlgPivotWin, els.dlgMinSpread, els.dlgAntiChase]) {
     sel.addEventListener("change", async () => {
-      state.dialog.rsiPeriod = parseInt(els.dlgRsiPeriod.value, 10) || 14;
-      state.dialog.pivotWindow = parseInt(els.dlgPivotWin.value, 10) || 5;
-      state.dialog.minRsiSpread = parseFloat(els.dlgMinSpread.value) || 7.5;
+      const prevRsi = state.dialog.rsiPeriod;
+      const nextRsi = parseInt(els.dlgRsiPeriod.value, 10) || 14;
+      state.dialog.rsiPeriod = nextRsi;
+      state.dialog.pivotWindow = parseInt(els.dlgPivotWin.value, 10) || (state.dialog.tf === "week" ? 2 : 3);
+      if (sel === els.dlgRsiPeriod && nextRsi !== prevRsi) {
+        if (state.dialog.minRsiSpread === 5.5 && nextRsi <= 9) {
+          state.dialog.minRsiSpread = 6.5;
+          els.dlgMinSpread.value = "6.5";
+        } else if (state.dialog.minRsiSpread === 6.5 && nextRsi >= 14) {
+          state.dialog.minRsiSpread = 5.5;
+          els.dlgMinSpread.value = "5.5";
+        }
+      } else {
+        state.dialog.minRsiSpread = parseFloat(els.dlgMinSpread.value) || (nextRsi <= 9 ? 6.5 : 5.5);
+      }
+      state.dialog.antiChase = els.dlgAntiChase.value !== "history";
       if (!state.dialog.rawDailyBars && state.dialog.code) {
         const bars = await ensureLive400(state.dialog.code);
         if (bars) state.dialog.rawDailyBars = bars;
@@ -1421,7 +1501,7 @@
     const tfBtn = e.target.closest("[data-tf]");
     if (tfBtn && els.dialog.open) {
       state.dialog.tf = tfBtn.dataset.tf;
-      state.dialog.pivotWindow = state.dialog.tf === "week" ? 3 : 5;
+      state.dialog.pivotWindow = state.dialog.tf === "week" ? 2 : 3;
       els.dlgPivotWin.value = String(state.dialog.pivotWindow);
       syncDlgTfBtns();
       if (!state.dialog.rawDailyBars && state.dialog.code) {

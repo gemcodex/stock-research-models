@@ -225,7 +225,7 @@
   min-inline-size: 100%;
   border-collapse: separate;
   border-spacing: 0;
-  font-size: 12px;
+  font-size: 11.5px;
 }
 
 .div-table thead {
@@ -241,7 +241,7 @@
   border-bottom: 2px solid var(--border);
   white-space: nowrap;
   text-align: right;
-  padding: 8px 6px;
+  padding: 7px 4px;
 }
 
 .div-table th:has(> button) {
@@ -257,18 +257,18 @@
   border: none;
   width: 100%;
   min-height: 34px;
-  padding: 7px 6px;
+  padding: 6px 4px;
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 3px;
+  gap: 2px;
   cursor: pointer;
   white-space: nowrap;
 }
 
 .div-table th:first-child > button {
   justify-content: flex-start;
-  padding-inline: 10px;
+  padding-inline: 8px;
 }
 
 .div-table th > button:hover {
@@ -313,12 +313,12 @@
   z-index: 1;
   background: var(--surface);
   text-align: left;
-  padding: 8px 10px;
+  padding: 7px 8px;
   border-bottom: 1px solid var(--border);
   border-right: 1px solid var(--border);
   font-weight: 400;
-  min-width: 190px;
-  max-width: 230px;
+  min-width: 176px;
+  max-width: 212px;
 }
 
 .div-table tbody tr:hover th[scope="row"],
@@ -327,7 +327,7 @@
 }
 
 .div-table td {
-  padding: 7px 6px;
+  padding: 6px 4px;
   border-bottom: 1px solid var(--border);
   text-align: right;
   vertical-align: middle;
@@ -383,6 +383,27 @@
 .dtag.short { background: rgba(15, 23, 42, 0.08); color: #334155; }
 .dtag.brk { background: #dc2626; color: #ffffff; }
 .dtag.brk-bot { background: #15803d; color: #ffffff; }
+.dtag.sweet { background: #ccfbf1; color: #0f766e; border: 1px solid #5eead4; }
+.dtag.dual { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+.dtag.fast { background: #e0e7ff; color: #3730a3; }
+.dtag.close-basis { background: rgba(71, 85, 105, 0.14); color: #334155; }
+
+.move-sub {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+  line-height: 1.25;
+}
+
+.move-sub.sweet {
+  color: #0f766e;
+  font-weight: 700;
+}
+
+.move-sub.warn {
+  color: #b45309;
+  font-weight: 600;
+}
 
 .grade-pill {
   display: inline-flex;

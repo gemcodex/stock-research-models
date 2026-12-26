@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>港股全主板 RSI 三頂／三底背馳分析器｜HKEX 2,466 股每日掃描</title>
-  <meta name="description" content="每日自動掃描港交所全部主板股票（約 2,466 隻港元普通股與 REIT），採用分形擺動點與視線包絡演算法偵測日線與週線 Wilder RSI(14) 三頂背馳（看跌）與三底背馳（看漲），附 MACD 共振、量能衰竭、頸線破位、風報比與三窗同步趨勢線 K 線圖。" />
+  <title>港股全主板 RSI 三頂／三底背馳分析器 v2｜早段起爆・雙速防追價</title>
+  <meta name="description" content="每日自動掃描港交所全部主板股票（約 2,467 隻港元普通股與 REIT），採用 v2 非對稱早觸發窗口（日線 L=3/R=2、週線 L=2/R=1）、RSI(14)+RSI(9) 雙速共振、影線／收盤雙基準與 ATR 防追價機制，即時篩選三頂／三底背馳黃金起爆點，附 MACD 共振、量能衰竭、頸線破位、風報比與三窗同步趨勢線 K 線圖。" />
   <meta name="theme-color" content="#0f2942" />
   <link rel="icon" type="image/svg+xml" href="../icon.svg" />
   <link rel="stylesheet" href="../assets/research-ui.css" />
@@ -79,29 +79,29 @@
           </select>
         </div>
         <div class="flt-field">
-          <label for="flt-age">第 3 頂／底新鮮度</label>
+          <label for="flt-zone">起爆時機</label>
+          <select id="flt-zone" class="ctrl-select">
+            <option value="ALL">全部防追價訊號</option>
+            <option value="sweet_spot">黃金起爆點（剛拐頭）</option>
+            <option value="early_plus">早段以上（未追高）</option>
+          </select>
+        </div>
+        <div class="flt-field">
+          <label for="flt-rsi-mode">偵測引擎</label>
+          <select id="flt-rsi-mode" class="ctrl-select">
+            <option value="ALL">雙速全部（14 + 9）</option>
+            <option value="dual">14+9 雙速共振</option>
+            <option value="14">標準 RSI(14)</option>
+            <option value="9">靈敏搶先 RSI(9)</option>
+          </select>
+        </div>
+        <div class="flt-field">
+          <label for="flt-age">第 3 點新鮮度</label>
           <select id="flt-age" class="ctrl-select">
-            <option value="999">不限（日線 ≤ 15 日）</option>
+            <option value="999">不限（日 ≤ 6 / 週 ≤ 2）</option>
+            <option value="1">當日～昨日（0–1 根）</option>
+            <option value="2">近 2 根 K 線內</option>
             <option value="3">近 3 根 K 線內</option>
-            <option value="5">近 5 根 K 線內</option>
-            <option value="10">近 10 根 K 線內</option>
-          </select>
-        </div>
-        <div class="flt-field">
-          <label for="flt-status">確認狀態</label>
-          <select id="flt-status" class="ctrl-select">
-            <option value="ALL">全部狀態</option>
-            <option value="neckline_broken">已破頸線（最強觸發）</option>
-            <option value="confirmed">已確認轉折</option>
-            <option value="forming">構築第 3 頂／底</option>
-          </select>
-        </div>
-        <div class="flt-field">
-          <label for="flt-geom">價格形態</label>
-          <select id="flt-geom" class="ctrl-select">
-            <option value="ALL">全部形態</option>
-            <option value="strict">嚴格遞增／遞減</option>
-            <option value="plateau">平台三頂／三底</option>
           </select>
         </div>
         <div class="flt-field">
@@ -111,6 +111,7 @@
             <option value="macd">MACD 同步背馳</option>
             <option value="vol">量能衰竭（P3 &lt; P1）</option>
             <option value="mtf">日週跨週期共振</option>
+            <option value="strict">嚴格遞增／遞減</option>
             <option value="short">可賣空指定證券</option>
             <option value="model">站內估值模型連動</option>
           </select>
@@ -163,7 +164,7 @@
               <th scope="col" data-type="number" data-key="price"><button type="button" commandfor="div-table" command="--sort" aria-description="Sortable">現價 / 1日 <span class="sort-icon" aria-hidden="true"></span></button></th>
               <th scope="col" data-type="number" data-key="priceDeltaPct"><button type="button" commandfor="div-table" command="--sort" aria-description="Sortable">價格三點 P1→P2→P3 <span class="sort-icon" aria-hidden="true"></span></button></th>
               <th scope="col" data-type="number" data-key="absRsiSpread"><button type="button" commandfor="div-table" command="--sort" aria-description="Sortable">RSI 三點 &amp; Δ <span class="sort-icon" aria-hidden="true"></span></button></th>
-              <th scope="col" data-type="number" data-key="age"><button type="button" commandfor="div-table" command="--sort" aria-description="Sortable">狀態 / 天數 <span class="sort-icon" aria-hidden="true"></span></button></th>
+              <th scope="col" data-type="number" data-key="age"><button type="button" commandfor="div-table" command="--sort" aria-description="Sortable">時機 / 距P3 <span class="sort-icon" aria-hidden="true"></span></button></th>
               <th scope="col" data-type="number" data-key="distNecklinePct"><button type="button" commandfor="div-table" command="--sort" aria-description="Sortable">頸線 / 距離 <span class="sort-icon" aria-hidden="true"></span></button></th>
               <th scope="col" data-type="number" data-key="riskReward"><button type="button" commandfor="div-table" command="--sort" aria-description="Sortable">目標 / R:R <span class="sort-icon" aria-hidden="true"></span></button></th>
               <th scope="col" data-type="number" data-key="avgTo20M"><button type="button" commandfor="div-table" command="--sort" aria-description="Sortable">20D均成(M) <span class="sort-icon" aria-hidden="true"></span></button></th>
@@ -220,16 +221,17 @@
 
     <!-- Methodology & Formula Accordion -->
     <details class="meth-card">
-      <summary>RSI 三頂／三底背馳演算法規格、確認條件與免責聲明</summary>
+      <summary>RSI 三頂／三底背馳 v2 早觸發演算法規格、防追價機制與免責聲明</summary>
       <div class="meth-body">
         <ul>
           <li><strong>官方全主板覆蓋</strong>：每日自動解析港交所官方 <a href="https://www.hkex.com.hk/chi/services/trading/securities/securitieslists/ListOfSecurities_c.xlsx" target="_blank" rel="noopener">ListOfSecurities_c.xlsx</a>，納入全部港元普通股（主板）與港元 REIT，排除 8xxxx 雙櫃台與人民幣櫃台，並由 GitHub Actions 每個平日香港時間 <strong>16:45</strong> 全自動掃描更新。</li>
-          <li><strong>分形擺動點與右側成形點</strong>：採用經典 Wilder RSI(14) 與對稱分形窗口（日線 <code>L=R=5</code>、週線 <code>L=R=3</code>），在樞紐左右 2 根內取 RSI 極值；並偵測最右側尚未完全收斂的第 3 頂／底（標記為「構築中」），確保背馳當天即刻發出提示。</li>
-          <li><strong>嚴格視線包絡驗證（Line-of-Sight）</strong>：連接 P1→P2 與 P2→P3 兩段趨勢線期間，中間任何 K 線高／低點不得穿越連線逾 <strong>1.8%</strong>、RSI 不得穿越連線逾 <strong>3.5 點</strong>，且兩段間須有 ≥ 3%（週線 ≥ 4.5%）價格回撤與 ≥ 6 點 RSI 回落／反彈，過濾橫盤雜訊。</li>
-          <li><strong>三頂看跌背馳 / 三底看漲背馳</strong>：
-            三頂要求價格逐步墊高（或平台 ≥ -0.8% 容差且 P3 &gt; P1×1.01）而 RSI 嚴格遞減（<code>R1 ≥ 63</code>、<code>R1 &gt; R2+2 &gt; R3+4</code> 且 <code>R1 - R3 ≥ 7.5</code>）；
-            三底對稱要求價格逐步走低而 RSI 嚴格遞增（<code>R1 ≤ 37</code>、<code>R3 &gt; R2+2 &gt; R1+4</code> 且 <code>R3 - R1 ≥ 7.5</code>），並設 1.5% 失效防線（已突破失效價即自動剔除）。</li>
-          <li><strong>多重確認與評分（0–100，S/A/B/C）</strong>：綜合 RSI 背馳幅度（25 分）、起點超買超賣極值（15 分）、形態嚴格度與頸線破位狀態（20 分）、MACD 同步背馳／量能衰竭／日週共振（25 分）、20 日均成流動性與新鮮度（15 分）。</li>
+          <li><strong>v2 非對稱早觸發窗口</strong>：針對舊版 <code>L=R=5</code> 與過寬過期窗口導致「一個月前轉折反彈後仍排前」的痛點，v2 改用 <strong>日線 <code>L=3 / R=2</code>（最小間距 4 根）</strong>與<strong>週線 <code>L=2 / R=1</code>（精確當週 RSI，無跨週滲透）</strong>，並支援右側未收斂第 3 點於 Day-0 / Day-1 即刻發出預警。</li>
+          <li><strong>RSI(14) + RSI(9) 雙速共振引擎</strong>：同時掃描標準 Wilder RSI(14) 與靈敏型 RSI(9)；若兩者同時成立（標記 <strong>14+9共振</strong>，優先保留較新鮮者並加 +6 分），僅 RSI(9) 提前捕捉者則標記 <strong>RSI(9)靈敏</strong>，提早鎖定拐點。</li>
+          <li><strong>影線 / 收盤價雙基準 + 視線包絡驗證</strong>：優先採用高低影線基準（<code>wick</code>），若個別急插針破位阻擋結構則自動嘗試收盤價遞減／遞增基準（標記 <strong>收盤基準</strong>），並檢查 P1→P2→P3 期間中間 K 線不得突破連線逾 <strong>2.2%</strong>、RSI 不得突破逾 <strong>4.0 點</strong>，確保波動結構清晰（日線 ≥ 2.0%、週線 ≥ 3.5%）。</li>
+          <li><strong>ATR 防追價過濾與「黃金起爆點」</strong>：
+            主清單嚴格限制新鮮度（日線 RSI14 ≤ 6 日、RSI9 ≤ 5 日；週線 ≤ 2 週），並設動態波動率上限（日線距 P3 不得逾 <code>clamp(7%, 10.5%, 2.4×ATR%)</code> 且 RSI14 未越 55/45 過熱線；週線上限 <code>clamp(9%, 13%, 3.2×ATR%)</code>）。
+            符合 <strong>日線 ≤ 2 日且距 P3 ≤ 4.0%</strong>（或週線 ≤ 1 週且 ≤ 5.0%）者標註為 <strong>黃金起爆</strong>。欲檢視已反彈的舊訊號，可從「全主板港股總庫」點開個股圖表，切換為「歷史回看（20根）」。</li>
+          <li><strong>時效品質評分（0–100，S/A/B/C）</strong>：大幅調高新鮮度與未追價權重（<strong>22 分</strong>），搭配 RSI 背馳幅度（24 分）、起點超買超賣（14 分）、幾何與轉折確認（14 分）、MACD／量能／雙速共振／日週共振（最高 26 分）及流動性（8 分），確保<strong>剛拐頭的高品質訊號排在最頂端</strong>。</li>
           <li><strong>免責聲明</strong>：所有背馳訊號、頸線位、理論目標與風報比皆由公開歷史前復權行情自動化運算產生，僅供量化技術研究與篩選參考，不構成任何投資建議或買賣依據。</li>
         </ul>
       </div>
@@ -262,23 +264,31 @@
           <label>RSI 週期
             <select id="dlg-rsi-period" aria-label="RSI 週期">
               <option value="6">6</option>
-              <option value="9">9</option>
-              <option value="14" selected>14</option>
+              <option value="9">9（靈敏）</option>
+              <option value="14" selected>14（標準）</option>
               <option value="21">21</option>
             </select>
           </label>
           <label>擺動窗口
             <select id="dlg-pivot-win" aria-label="擺動窗口">
-              <option value="3">L=3（敏感）</option>
-              <option value="5" selected>L=5（標準）</option>
-              <option value="7">L=7（波段）</option>
+              <option value="2">L2/R1（極速）</option>
+              <option value="3" selected>L3/R2（靈敏）</option>
+              <option value="5">L5/R3（波段）</option>
             </select>
           </label>
           <label>最小背馳差
             <select id="dlg-min-spread" aria-label="最小背馳差">
-              <option value="5">≥ 5.0</option>
-              <option value="7.5" selected>≥ 7.5（標準）</option>
-              <option value="12">≥ 12.0（嚴格）</option>
+              <option value="4.5">≥ 4.5</option>
+              <option value="5.5" selected>≥ 5.5（標準）</option>
+              <option value="6.5">≥ 6.5（RSI9預設）</option>
+              <option value="7.5">≥ 7.5（嚴格）</option>
+              <option value="12">≥ 12.0</option>
+            </select>
+          </label>
+          <label>模式
+            <select id="dlg-antichase" aria-label="防追價或歷史回看模式">
+              <option value="strict" selected>防追價</option>
+              <option value="history">歷史回看（20根）</option>
             </select>
           </label>
         </div>
