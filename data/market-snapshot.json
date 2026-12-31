@@ -1,5 +1,5 @@
 {
-  "updatedAtHkt": "2026-12-31 17:40:31 HKT",
+  "updatedAtHkt": "2026-12-31 18:38:45 HKT",
   "fx": {
     "USD_HKD": 7.841,
     "USD_CNY": 6.6754,
@@ -10,45 +10,45 @@
   },
   "commodities": {
     "hf_OIL": {
-      "price": 88.85,
+      "price": 89.38,
       "prevClose": 84.32,
-      "changePct": 5.37,
-      "time": "2026-12-31 17:40:01",
+      "changePct": 6.0,
+      "time": "2026-12-31 18:38:04",
       "name": "布伦特原油"
     },
     "hf_CL": {
-      "price": 80.53,
+      "price": 80.97,
       "prevClose": 76.36,
-      "changePct": 5.46,
-      "time": "2026-12-31 17:40:02",
+      "changePct": 6.04,
+      "time": "2026-12-31 18:38:04",
       "name": "纽约原油"
     },
     "hf_NG": {
-      "price": 2.12,
+      "price": 2.13,
       "prevClose": 2.14,
-      "changePct": -0.93,
-      "time": "2026-12-31 17:40:02",
+      "changePct": -0.47,
+      "time": "2026-12-31 18:38:00",
       "name": "美国天然气"
     },
     "hf_GC": {
-      "price": 3580.63,
+      "price": 3563.86,
       "prevClose": 3533.6,
-      "changePct": 1.33,
-      "time": "2026-12-31 17:40:00",
+      "changePct": 0.86,
+      "time": "2026-12-31 18:38:03",
       "name": "纽约黄金"
     },
     "hf_SI": {
-      "price": 42.52,
+      "price": 42.24,
       "prevClose": 40.57,
-      "changePct": 4.81,
-      "time": "2026-12-31 17:39:59",
+      "changePct": 4.12,
+      "time": "2026-12-31 18:38:02",
       "name": "纽约白银"
     },
     "hf_HG": {
-      "price": 612.16,
+      "price": 607.82,
       "prevClose": 547.95,
-      "changePct": 11.72,
-      "time": "2026-12-31 17:40:01",
+      "changePct": 10.93,
+      "time": "2026-12-31 18:38:02",
       "name": "美铜"
     }
   },
@@ -548,6 +548,17 @@
       "currency": "USD",
       "time": "2026-12-30 16:04:19"
     },
+    "usGFI": {
+      "name": "金田",
+      "code": "GFI.N",
+      "price": 35.54,
+      "prevClose": 35.98,
+      "changePct": -1.22,
+      "floatMktCapYi": 245.26959,
+      "totalMktCapYi": 309.40189,
+      "currency": "USD",
+      "time": "2026-12-30 16:04:19"
+    },
     "hk00941": {
       "name": "中国移动",
       "code": "00941",
@@ -801,17 +812,6 @@
       "currency": "HKD",
       "time": "2026/12/31 11:59:59"
     },
-    "usGFI": {
-      "name": "金田",
-      "code": "GFI.N",
-      "price": 35.54,
-      "prevClose": 35.98,
-      "changePct": -1.22,
-      "floatMktCapYi": 245.26959,
-      "totalMktCapYi": 309.40189,
-      "currency": "USD",
-      "time": "2026-12-30 16:04:19"
-    },
     "hk01126": {
       "name": "德林国际",
       "code": "01126",
@@ -943,6 +943,17 @@
       "totalMktCapYi": 560.99,
       "currency": "CNY",
       "time": "20261231161454"
+    },
+    "hk01836": {
+      "name": "九兴控股",
+      "code": "01836",
+      "price": 11.45,
+      "prevClose": 11.54,
+      "changePct": -0.78,
+      "floatMktCapYi": 96.7143,
+      "totalMktCapYi": 96.7143,
+      "currency": "HKD",
+      "time": "2026/12/31 11:59:59"
     },
     "hk00168": {
       "name": "青岛啤酒股份",
@@ -1185,17 +1196,6 @@
       "totalMktCapYi": 572.91,
       "currency": "CNY",
       "time": "20261231161438"
-    },
-    "hk01836": {
-      "name": "九兴控股",
-      "code": "01836",
-      "price": 11.45,
-      "prevClose": 11.54,
-      "changePct": -0.78,
-      "floatMktCapYi": 96.7143,
-      "totalMktCapYi": 96.7143,
-      "currency": "HKD",
-      "time": "2026/12/31 11:59:59"
     },
     "hk00536": {
       "name": "贸易通",
