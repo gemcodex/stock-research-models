@@ -1648,7 +1648,8 @@
 
   function fmtPrice(p) {
     if (p == null || !Number.isFinite(p)) return "—";
-    return Math.abs(p) < 1 ? p.toFixed(4) : p.toFixed(2);
+    const absP = Math.abs(p);
+    return absP < 1 ? p.toFixed(4) : (absP <= 10 ? p.toFixed(3) : p.toFixed(2));
   }
 
   function fmtPct(r, dp = 2, signed = true) {

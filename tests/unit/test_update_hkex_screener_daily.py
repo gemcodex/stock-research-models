@@ -33,6 +33,8 @@ REQUIRED_META_KEYS = {
     "staleCount",
     "sub1HkdCount",
     "liquid10mCount",
+    "southboundEligibleCount",
+    "delistedArchiveCount",
     "minAvgTurnover20dHkd",
     "minPriceHkd",
     "priceFloorRemoved",
@@ -55,6 +57,11 @@ REQUIRED_STOCK_KEYS = {
     "tickSize",
     "tickSizePct",
     "shortSell",
+    "sbEligible",
+    "sbHoldingPct",
+    "sbNetInflow1dM",
+    "sbNetInflow5dM",
+    "sbTopActiveNetM",
     "mcapYi",
     "mcapTier",
     "pe",
@@ -447,7 +454,7 @@ def test_generated_daily_json_contract() -> None:
 
     meta = data["meta"]
     assert REQUIRED_META_KEYS.issubset(meta.keys())
-    assert meta["schemaVersion"] == "1.0.0"
+    assert meta["schemaVersion"] == "1.1.0"
     assert meta["dataSource"] == TENCENT_KLINE_URL
     assert meta["minAvgTurnover20dHkd"] == 10_000_000
     assert meta["minPriceHkd"] is None
@@ -526,6 +533,21 @@ def test_workflow_file_requirements() -> None:
     assert "priceFloorRemoved" in txt
     assert "data/hkex-screener-daily.json" in txt
 
+    v2_wf_path = REPO_ROOT / "docs" / "workflow-v2-node24.yml"
+    assert v2_wf_path.exists()
+    v2_txt = v2_wf_path.read_text(encoding="utf-8")
+    assert "actions/checkout@v7" in v2_txt
+    assert "actions/setup-python@v7" in v2_txt
+    assert "python-version: '3.12'" in v2_txt
+    assert "timeout-minutes: 30" in v2_txt
+    assert "--count 420" in v2_txt
+    assert "--archive-out data/hkex-delisted-archive.json" in v2_txt
+    assert "data/hkex-delisted-archive.json" in v2_txt
+    assert "git pull --rebase --autostash origin main" in v2_txt
+    assert "pip install" not in v2_txt
+    assert TENCENT_KLINE_URL in v2_txt
+    assert "ifzq.gtimg.cn" not in v2_txt
+
 
 def test_count_420_cache_loading_and_invariants(tmp_path: Path) -> None:
     cache_dir = tmp_path / "cache_420"
@@ -581,4 +603,189 @@ def test_count_420_cache_loading_and_invariants(tmp_path: Path) -> None:
     for r in data["stocks"]:
         assert set(r.keys()) == REQUIRED_STOCK_KEYS
         assert r["rawClose"] is not None and r["rawClose"] > 0
+
+
+def test_round_price_half_cent_precision() -> None:
+    assert daily._round_price(0.1234) == 0.1234
+    assert daily._round_price(0.385) == 0.385
+    assert daily._round_price(1.005) == 1.005
+    assert daily._round_price(2.065) == 2.065
+    assert daily._round_price(7.405) == 7.405
+    assert daily._round_price(9.015) == 9.015
+    assert daily._round_price(10.0) == 10.0
+    assert daily._round_price(10.014) == 10.01
+    assert daily._round_price(125.678) == 125.68
+
+
+def test_southbound_parsers_and_carryover_guard(tmp_path: Path) -> None:
+    from hkex_backtest import southbound as sb
+
+    js_sample = "tabData = " + json.dumps([
+        {
+            "market": "SSE Southbound",
+            "tradingDay": 1,
+            "date": "2026-12-31",
+            "content": [
+                {"table": {"tr": [{"td": [["12,345.67"]]}, {"td": [["7,000.00"]]}, {"td": [["5,345.67"]]}]}},
+                {"table": {"tr": [{"td": [["1", "700", "TENCENT", "1,200,000,000", "800,000,000", "2,000,000,000"]]}]}},
+            ],
+        },
+        {
+            "market": "SZSE Southbound",
+            "tradingDay": 1,
+            "date": "2026-12-31",
+            "content": [
+                {"table": {"tr": [{"td": [["8,000.00"]]}, {"td": [["4,500.00"]]}, {"td": [["3,500.00"]]}]}},
+                {"table": {"tr": [{"td": [["1", "700", "TENCENT", "300,000,000", "500,000,000", "800,000,000"]]}]}},
+            ],
+        },
+    ]) + ";"
+    parsed_js = sb.parse_csm_daily_stat_js(js_sample)
+    assert parsed_js is not None
+    assert parsed_js["date"] == "2026-12-31"
+    assert parsed_js["sseNetInflowM"] == 1654.33
+    assert parsed_js["szseNetInflowM"] == 1000.0
+    assert parsed_js["totalNetInflowM"] == 2654.33
+    assert parsed_js["topActive"]["00700"]["netM"] == 200.0
+
+    html_sample = """
+    <input name="__VIEWSTATE" value="VS1" />
+    <input name="__VIEWSTATEGENERATOR" value="GEN1" />
+    <input name="today" value="20261231" />
+    <div>Shareholding Date: 2026/12/31</div>
+    <table>
+      <tr><td><div>00700</div></td><td><div>TENCENT</div></td><td><div>1,118,518,212</div></td><td><div>12.34%</div></td></tr>
+      <tr><td><div>00883</div></td><td><div>CNOOC</div></td><td><div>10,000,000,000</div></td><td><div>22.45%</div></td></tr>
+    </table>
+    """
+    parsed_html = sb.parse_mutualmarket_html(html_sample)
+    assert parsed_html["date"] == "2026-12-31"
+    assert parsed_html["byCode"]["00700"]["sbShares"] == 1118518212
+    assert parsed_html["byCode"]["00700"]["sbHoldingPct"] == 12.34
+
+    # Carry-over fingerprint guard in offline mode: 2026-12-30 identical to 2026-12-31 -> prev1dDate must skip to 2026-12-29
+    sb_dir = tmp_path / "southbound"
+    sb_dir.mkdir(parents=True, exist_ok=True)
+    snap_31 = {"date": "2026-12-31", "byCode": {"00700": {"sbShares": 1118518212, "sbHoldingPct": 12.34}}}
+    snap_30 = {"date": "2026-12-30", "byCode": {"00700": {"sbShares": 1118518212, "sbHoldingPct": 12.34}}}
+    snap_29 = {"date": "2026-12-29", "byCode": {"00700": {"sbShares": 1117708239, "sbHoldingPct": 12.33}}}
+    (sb_dir / "ccass_20261231.json").write_text(json.dumps(snap_31), encoding="utf-8")
+    (sb_dir / "ccass_20261230.json").write_text(json.dumps(snap_30), encoding="utf-8")
+    (sb_dir / "ccass_20261229.json").write_text(json.dumps(snap_29), encoding="utf-8")
+    ccass = sb.fetch_hkexnews_southbound_ccass("2026-12-31", cache_dir=str(tmp_path), offline=True)
+    assert ccass["latestDate"] == "2026-12-31"
+    assert ccass["prev1dDate"] == "2026-12-29"
+    assert ccass["byCode"]["00700"]["deltaShares1d"] == 1118518212 - 1117708239
+
+
+def test_delisted_archive_reused_code_diff_and_long_suspended(tmp_path: Path) -> None:
+    from hkex_backtest.delisted_archive import sync_delisted_archive
+
+    cache_dir = tmp_path / "cache"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    (cache_dir / "hkexnews_inactivestock_c.json").write_text(
+        json.dumps([
+            {"i": 100, "c": "00020", "n": "會德豐"},
+            {"i": 18, "c": "00011", "n": "恒生銀行"},
+            {"i": 9278, "c": "03333", "n": "森源國際"},
+            {"i": 39454, "c": "03333", "n": "中國恒大"},
+            {"i": 50000, "c": "08346", "n": "GEM股"},
+        ]),
+        encoding="utf-8",
+    )
+    (cache_dir / "hkexnews_inactivestock_e.json").write_text(
+        json.dumps([
+            {"i": 100, "c": "00020", "n": "WHEELOCK"},
+            {"i": 18, "c": "00011", "n": "HANG SENG BANK"},
+            {"i": 9278, "c": "03333", "n": "SENYUAN INT'L"},
+            {"i": 39454, "c": "03333", "n": "EVERGRANDE"},
+        ]),
+        encoding="utf-8",
+    )
+    archive_path = tmp_path / "archive.json"
+    res = sync_delisted_archive(
+        active_universe_items=[{"code": "00020", "name": "商湯"}, {"code": "00700", "name": "騰訊"}],
+        prev_daily_payload={
+            "stocks": [
+                {"code": "00700", "name": "騰訊", "rawClose": 400.0, "asOfDate": "2026-12-30", "avgTo20M": 5000.0},
+                {"code": "08888", "name": "RemovedCo", "rawClose": 1.255, "asOfDate": "2026-12-30", "avgTo20M": 1.2},
+            ]
+        },
+        current_daily_rows=[
+            {"code": "00999", "name": "LongSusp", "isStale": True, "staleDays": 45, "asOfDate": "2026-11-15", "rawClose": 0.45, "avgTo20M": 0.0},
+            {"code": "00998", "name": "ShortSusp", "isStale": True, "staleDays": 12, "asOfDate": "2026-12-19", "rawClose": 1.2, "avgTo20M": 0.0},
+        ],
+        archive_path=archive_path,
+        cache_dir=str(cache_dir),
+        offline=True,
+        as_of_date="2026-12-31",
+    )
+    assert "00020" in res["reusedCodes"]
+    by_code = {r["code"]: r for r in res["delisted"]}
+    assert "00020" not in by_code
+    assert "08346" not in by_code
+    assert {"00011", "03333"} == set(by_code.keys())
+    assert by_code["03333"]["nameZh"] == "中國恒大"
+    assert by_code["03333"]["nameEn"] == "EVERGRANDE"
+    assert any(r["code"] == "08888" for r in res["dailyRemoved"])
+    assert [r["code"] for r in res["longSuspendedWatch"]] == ["00999"]
+
+
+def test_portfolio_simulator_slot_dedup_same_day_and_overlays() -> None:
+    from hkex_backtest.portfolio import simulate_portfolio_curve
+
+    tape = {
+        "dates": ["2024-04-02", "2024-04-03", "2024-04-04", "2024-04-05"],
+        "codes": ["00001", "00002", "00003"],
+        "hsiRegime": [2, 0, 0, 2],  # bull, bear, bear, bull
+        "strategies": {
+            "S1": {
+                # Same-day exit on day 0 (+10% gross, code 00001), dup code 00001 on day 1, sub-1 code 00002 on day 1, code 00003 on day 1
+                "e": [0, 1, 1, 1],
+                "x": [0, 2, 3, 3],
+                "r": [1000, 500, 200, -300],
+                "p": [1, 1, 0, 2],  # 1_to_5, 1_to_5, lt_1, 5_to_20
+                "g": [2, 0, 0, 0],
+                "c": [0, 0, 1, 2],
+            },
+            "S2": {
+                # Duplicate code 00002 on day 1 (should be skippedDupCode)
+                "e": [1],
+                "x": [2],
+                "r": [400],
+                "p": [0],
+                "g": [0],
+                "c": [1],
+            },
+        },
+    }
+    res_native = simulate_portfolio_curve(
+        tape, strategy_ids=["S1", "S2"], initial_capital_hkd=100_000, max_positions=2, cost_bps=50, bear_overlay="native", price_filter="all"
+    )
+    assert res_native["metrics"]["openAtEnd"] == 0
+    assert res_native["metrics"]["executedTrades"] == 3  # day 0 (00001 realized immediately), day 1 (00001, 00002)
+    assert res_native["metrics"]["skippedDupCode"] == 1  # S2 00002 on day 1
+    assert res_native["metrics"]["skippedFullSlot"] == 1  # S1 00003 on day 1
+
+    res_cash = simulate_portfolio_curve(
+        tape, strategy_ids=["S1", "S2"], initial_capital_hkd=100_000, max_positions=2, cost_bps=50, bear_overlay="cash_100", price_filter="all"
+    )
+    assert res_cash["metrics"]["executedTrades"] == 1  # only bull day 0 trade
+    assert res_cash["metrics"]["skippedBear"] == 4
+
+    res_half = simulate_portfolio_curve(
+        tape, strategy_ids=["S1", "S2"], initial_capital_hkd=100_000, max_positions=2, cost_bps=50, bear_overlay="half_slots", price_filter="all"
+    )
+    assert res_half["metrics"]["executedTrades"] == 2  # day 0 + 1 slot on bear day 1
+
+    res_gte1 = simulate_portfolio_curve(
+        tape, strategy_ids=["S1", "S2"], initial_capital_hkd=100_000, max_positions=2, cost_bps=50, bear_overlay="native", price_filter="gte_1_hkd"
+    )
+    assert res_gte1["metrics"]["executedTrades"] == 3  # 00001 (d0), 00001 (d1), 00003 (d1); sub-1 00002 excluded
+
+    res_lt1 = simulate_portfolio_curve(
+        tape, strategy_ids=["S1", "S2"], initial_capital_hkd=100_000, max_positions=2, cost_bps=50, bear_overlay="native", price_filter="lt_1_hkd"
+    )
+    assert res_lt1["metrics"]["executedTrades"] == 1
+
 

@@ -97,6 +97,7 @@
     tickPctMode: "ALL",
     shortMode: "ALL",
     mcapTier: "ALL",
+    sbMode: "ALL",
     divMode: "ALL",
     ruleSet: null,
     sortKey: "triggeredCount",
@@ -110,6 +111,7 @@
     miniBtHandle: null,
     compareHoverIdx: -1,
     compareLayout: null,
+    southbound: null,
     // Tab 2 Lab state
     costBps: 50,
     labFamily: "ALL",
@@ -117,6 +119,11 @@
     labSortKey: "netExpectancy",
     labSortDir: "desc",
     selectedLabStrategyId: null,
+    portfolioTape: null,
+    portfolioLoading: false,
+    portfolioSimHandle: null,
+    delistedArchive: null,
+    delistedLoading: false,
     searchDebounceTimer: null,
   };
 
@@ -136,6 +143,7 @@
     panelLegacy: document.getElementById("panel-legacy"),
     // Tab 1
     regimeBar: document.getElementById("hkex-regime-bar"),
+    southboundBar: document.getElementById("hkex-southbound-bar"),
     kpis: document.getElementById("hkex-kpis"),
     presetMeta: document.getElementById("hkex-preset-meta"),
     strategyChips: document.getElementById("hkex-strategy-chips"),
@@ -149,6 +157,7 @@
     qTickPct: document.getElementById("q-tick-pct"),
     qShort: document.getElementById("q-short"),
     qMcap: document.getElementById("q-mcap"),
+    qSb: document.getElementById("q-sb"),
     qDiv: document.getElementById("q-div"),
     qReset: document.getElementById("q-reset-filters"),
     rbDetails: document.getElementById("hkex-rb-details"),
@@ -191,6 +200,7 @@
     labSurvivorship: document.getElementById("lab-survivorship-banner"),
     labBaselines: document.getElementById("lab-baselines"),
     labRiskSignals: document.getElementById("lab-risk-signals"),
+    labPortfolioPanel: document.getElementById("lab-portfolio-panel"),
     labCostIndicator: document.getElementById("lab-cost-indicator"),
     labFamilyPills: document.getElementById("lab-family-pills"),
     labTierFilter: document.getElementById("lab-tier-filter"),
@@ -198,6 +208,7 @@
     labTbody: document.getElementById("lab-tbody"),
     labDetailPanel: document.getElementById("lab-detail-panel"),
     labAnomalyPanel: document.getElementById("lab-anomaly-panel"),
+    labDelistedPanel: document.getElementById("lab-delisted-panel"),
   };
 
   /* ===== Formatting & Safety Helpers (ZERO literal dollar signs!) ===== */
@@ -219,13 +230,15 @@
     if (window.HKEXTradeCard && typeof window.HKEXTradeCard.formatHkdPrice === "function") {
       return String(window.HKEXTradeCard.formatHkdPrice(price));
     }
-    const dec = price < 1 ? (price < 0.25 ? 4 : 3) : 2;
+    const absP = Math.abs(price);
+    const dec = absP < 1 ? 4 : (absP <= 10 ? 3 : 2);
     return `${price.toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec })} 港元`;
   }
 
   function fmtHkdRawNum(price) {
     if (!isFiniteNum(price)) return "—";
-    const dec = price < 1 ? 4 : 2;
+    const absP = Math.abs(price);
+    const dec = absP < 1 ? 4 : (absP <= 10 ? 3 : 2);
     return price.toLocaleString("en-US", { minimumFractionDigits: dec, maximumFractionDigits: dec });
   }
 
@@ -430,6 +443,9 @@
     if (s.shortSell) {
       badges.push(`<span class="stag short" title="港交所指定可賣空證券">可賣空</span>`);
     }
+    if (s.sbEligible) {
+      badges.push(`<span class="stag sb" title="港股通（南向）合資格名單">港股通</span>`);
+    }
     if (s.topDivWarning) {
       const gr = s.rsiDivGrade ? `(${s.rsiDivGrade})` : "";
       badges.push(`<span class="stag topdiv" title="rsi-divergence v2 頂背馳避雷警報">頂背馳警告${esc(gr)}</span>`);
@@ -481,6 +497,10 @@
       els.btnExportCsv.textContent = "匯出回測排行 CSV";
       document.title = "策略回測實驗室｜港股 8 年 F1–F7 實證統計";
       els.compareDock.hidden = true;
+      loadLabExtras();
+      if (state.portfolioSimHandle && typeof state.portfolioSimHandle.redraw === "function") {
+        requestAnimationFrame(() => state.portfolioSimHandle.redraw());
+      }
     } else {
       els.mainTitle.textContent = "多市場股票技術分析篩選器";
       els.btnExportCsv.textContent = "匯出篩選 CSV";
@@ -520,7 +540,8 @@
     const headers = [
       "代號", "名稱", "分類", "資料日", "收市價_HKD", "1日升跌%", "20日升跌%",
       "價格分層", "20日均額_百萬港元", "流動性分層", "每手股數", "一手成本_HKD",
-      "最小價差_HKD", "價差%", "可賣空", "市值_億港元", "規模分層",
+      "最小價差_HKD", "價差%", "可賣空", "港股通", "南向持股%", "南向1D淨流入_百萬港元",
+      "南向5D淨流入_百萬港元", "十大活躍淨買賣_百萬港元", "市值_億港元", "規模分層",
       "PE", "PB", "股息率%", "停牌陳舊", "陳舊日數",
       "RSI6", "RSI14", "週線RSI14", "EMA10", "EMA20", "SMA50", "SMA200", "ATR14",
       "60D相對恒指%", "量比20日", "觸發策略", "背馳訊號", "頂背馳警告", "底背馳訊號",
@@ -529,7 +550,7 @@
     const rows = state.filtered.map((s) => {
       const { trigStrats } = normalizeStockArrays(s);
       const t = Array.isArray(s.targets1to3R) ? s.targets1to3R : [];
-      const priceDec = isFiniteNum(s.rawClose) && s.rawClose < 1 ? 4 : 2;
+      const priceDec = isFiniteNum(s.rawClose) ? (s.rawClose < 1 ? 4 : (s.rawClose <= 10 ? 3 : 2)) : 2;
       return [
         s.code,
         s.name,
@@ -546,6 +567,11 @@
         cleanCsvNum(s.tickSize, 4),
         cleanCsvNum(s.tickSizePct, 3),
         s.shortSell ? "是" : "否",
+        s.sbEligible ? "是" : "否",
+        cleanCsvNum(s.sbHoldingPct, 2),
+        cleanCsvNum(s.sbNetInflow1dM, 2),
+        cleanCsvNum(s.sbNetInflow5dM, 2),
+        cleanCsvNum(s.sbTopActiveNetM, 2),
         cleanCsvNum(s.mcapYi, 2),
         MCAP_TIER_LABELS[s.mcapTier] || s.mcapTier || "",
         cleanCsvNum(s.pe, 2),
@@ -728,6 +754,73 @@
         ${renderIndexBox("恒生科技指數 (HSTECH)", reg.hstech)}
       </div>
       ${bearBannerHtml}
+    `;
+  }
+
+  function fmtSbM(val, signed = true) {
+    if (!isFiniteNum(val)) return "—";
+    const absV = Math.abs(val);
+    const prefix = signed && val > 0 ? "+" : (val < 0 ? "-" : "");
+    if (absV >= 100) return `${prefix}${(absV / 100).toFixed(2)} 億`;
+    return `${prefix}${absV.toFixed(1)}M`;
+  }
+
+  function renderSouthboundBar() {
+    if (!els.southboundBar) return;
+    const sb = state.southbound;
+    if (!sb || (sb.status !== "ok" && sb.status !== "ccass_only")) {
+      els.southboundBar.hidden = true;
+      return;
+    }
+    els.southboundBar.hidden = false;
+    const netCls = (v) => (!isFiniteNum(v) ? "" : v >= 0 ? "up" : "down");
+    const hist = Array.isArray(sb.dailyHistory) ? sb.dailyHistory.slice(-20) : [];
+    let sparkSvg = "";
+    if (hist.length >= 2) {
+      const w = 180;
+      const h = 38;
+      const maxAbs = Math.max(...hist.map((d) => Math.abs(Number(d.totalNetM) || 0)), 1);
+      const midY = h / 2;
+      const barW = Math.max(3, Math.floor((w - 8) / hist.length) - 2);
+      const bars = hist.map((d, idx) => {
+        const v = Number(d.totalNetM) || 0;
+        const bh = Math.max(1.5, (Math.abs(v) / maxAbs) * (midY - 3));
+        const x = 4 + idx * ((w - 8) / hist.length);
+        const y = v >= 0 ? midY - bh : midY;
+        const fill = v >= 0 ? "#15803d" : "#b91c1c";
+        return `<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW}" height="${bh.toFixed(1)}" rx="1" fill="${fill}"><title>${esc(d.date)}: ${esc(fmtSbM(v, true))} 港元</title></rect>`;
+      }).join("");
+      sparkSvg = `<svg class="q-sb-spark" viewBox="0 0 ${w} ${h}" role="img" aria-label="近 ${hist.length} 日南向港股通每日淨流入柱狀圖"><line x1="2" y1="${midY}" x2="${w - 2}" y2="${midY}" stroke="#cbd5e1" stroke-width="1"/>${bars}</svg>`;
+    }
+
+    const mkChips = (arr, cls) =>
+      (Array.isArray(arr) ? arr.slice(0, 5) : [])
+        .map((x) => `<button type="button" class="q-sb-chip ${cls}" data-q-sb-code="${esc(x.code)}" title="點擊搜尋 ${esc(x.code)}">${esc(x.code)} ${esc(fmtSbM(x.netM, true))}</button>`)
+        .join("");
+
+    const buyChips = mkChips(sb.topNetBuy, "buy");
+    const sellChips = mkChips(sb.topNetSell, "sell");
+
+    els.southboundBar.innerHTML = `
+      <div class="q-sb-top">
+        <div class="q-sb-title-wrap">
+          <h2 class="q-sb-title">南向港股通資金流雷達</h2>
+          <span class="q-sb-date">市場 T+0：${esc(sb.latestDate || "—")} · 個股 CCASS T+2：${esc(sb.ccassDate || "—")}（覆蓋 ${fmtInt(sb.eligibleCount)} 隻）</span>
+        </div>
+        ${sparkSvg}
+      </div>
+      <div class="q-sb-kpis">
+        <div class="q-sb-kpi"><span>當日總淨流入</span><strong class="${netCls(sb.totalNetInflowM)}">${esc(fmtSbM(sb.totalNetInflowM, true))}</strong></div>
+        <div class="q-sb-kpi"><span>滬市港股通</span><strong class="${netCls(sb.sseNetInflowM)}">${esc(fmtSbM(sb.sseNetInflowM, true))}</strong></div>
+        <div class="q-sb-kpi"><span>深市港股通</span><strong class="${netCls(sb.szseNetInflowM)}">${esc(fmtSbM(sb.szseNetInflowM, true))}</strong></div>
+        <div class="q-sb-kpi"><span>近 5 日累計</span><strong class="${netCls(sb.cum5dNetInflowM)}">${esc(fmtSbM(sb.cum5dNetInflowM, true))}</strong></div>
+        <div class="q-sb-kpi"><span>近 20 日累計</span><strong class="${netCls(sb.cum20dNetInflowM)}">${esc(fmtSbM(sb.cum20dNetInflowM, true))}</strong></div>
+        <div class="q-sb-kpi"><span>當日南向成交額</span><strong>${esc(fmtSbM(sb.totalTurnoverM, false))}</strong></div>
+      </div>
+      ${(buyChips || sellChips) ? `<div class="q-sb-tops">
+        ${buyChips ? `<div class="q-sb-chip-row"><span class="q-sb-row-lbl">十大淨買入：</span>${buyChips}</div>` : ""}
+        ${sellChips ? `<div class="q-sb-chip-row"><span class="q-sb-row-lbl">十大淨賣出：</span>${sellChips}</div>` : ""}
+      </div>` : ""}
     `;
   }
 
@@ -982,8 +1075,13 @@
       if (state.shortMode === "yes" && !s.shortSell) return false;
       if (state.shortMode === "no" && s.shortSell) return false;
 
-      // Layer 5: Cap tier
+      // Layer 5: Cap tier & Southbound Stock Connect
       if (state.mcapTier !== "ALL" && s.mcapTier !== state.mcapTier) return false;
+      if (state.sbMode === "eligible" && !s.sbEligible) return false;
+      if (state.sbMode === "inflow_1d" && !(isFiniteNum(s.sbNetInflow1dM) && s.sbNetInflow1dM > 0)) return false;
+      if (state.sbMode === "inflow_5d" && !(isFiniteNum(s.sbNetInflow5dM) && s.sbNetInflow5dM > 0)) return false;
+      if (state.sbMode === "outflow_1d" && !(isFiniteNum(s.sbNetInflow1dM) && s.sbNetInflow1dM < 0)) return false;
+      if (state.sbMode === "top_active" && !isFiniteNum(s.sbTopActiveNetM)) return false;
 
       // Layer 6: Divergence & Model
       if (state.divMode === "bottom_div" && !s.bottomDivSignal) return false;
@@ -1086,6 +1184,7 @@
           const c1Cls = isFiniteNum(s.chg1dPct) ? (s.chg1dPct > 0 ? "up" : s.chg1dPct < 0 ? "down" : "") : "";
           const c20Cls = isFiniteNum(s.chg20dPct) ? (s.chg20dPct > 0 ? "up" : s.chg20dPct < 0 ? "down" : "") : "";
           const rsCls = isFiniteNum(s.rs60dVsHsi) ? (s.rs60dVsHsi > 0 ? "up" : s.rs60dVsHsi < 0 ? "down" : "") : "";
+          const sbCls = isFiniteNum(s.sbNetInflow1dM) ? (s.sbNetInflow1dM > 0 ? "up" : s.sbNetInflow1dM < 0 ? "down" : "") : "";
           const tickCls = isFiniteNum(s.tickSizePct) && s.tickSizePct >= 1.5 ? "warn" : "";
           const rsiVal = isFiniteNum(s.rsi14) ? s.rsi14 : null;
           const rsiColor = rsiVal == null ? "#94a3b8" : rsiVal >= 70 ? "#b91c1c" : rsiVal <= 35 ? "#15803d" : "#0f4c81";
@@ -1129,6 +1228,9 @@
               </div>
             </td>
             <td class="${rsCls}">${fmtPctDirect(s.rs60dVsHsi, 1, true)}</td>
+            <td>
+              ${s.sbEligible ? `<strong>${isFiniteNum(s.sbHoldingPct) ? `${s.sbHoldingPct.toFixed(2)}%` : "通"}</strong><span class="q-sub-val ${sbCls}">${isFiniteNum(s.sbNetInflow1dM) ? fmtSbM(s.sbNetInflow1dM, true) : (isFiniteNum(s.sbTopActiveNetM) ? `活${fmtSbM(s.sbTopActiveNetM, true)}` : "—")}</span>` : `<span class="q-muted-note">—</span>`}
+            </td>
             <td>
               <strong>${isFiniteNum(s.mcapYi) ? `${s.mcapYi.toFixed(1)} 億` : "—"}</strong>
               <span class="q-sub-val">${esc(MCAP_TIER_LABELS[s.mcapTier] || "—")}</span>
@@ -1181,7 +1283,7 @@
               <div>最小價差：<strong class="${tickCls}">${isFiniteNum(s.tickSizePct) ? `${s.tickSizePct.toFixed(2)}%` : "—"}</strong></div>
               <div>RSI(14)：<strong>${fmtNum(s.rsi14, 1)}</strong></div>
               <div>60D vs 恒指：<strong>${fmtPctDirect(s.rs60dVsHsi, 1, true)}</strong></div>
-              <div>市值：<strong>${isFiniteNum(s.mcapYi) ? `${s.mcapYi.toFixed(1)} 億` : "—"}</strong></div>
+              <div>南向持股：<strong>${s.sbEligible && isFiniteNum(s.sbHoldingPct) ? `${s.sbHoldingPct.toFixed(2)}%` : "—"}</strong></div>
             </div>
             <div class="q-card-footer">
               <button type="button" class="btn-row" data-q-open="${esc(s.code)}">執行卡與 2,000 日回測</button>
@@ -1413,6 +1515,12 @@
       ["市值 / 規模分層", (s) => `${isFiniteNum(s.mcapYi) ? `${s.mcapYi.toFixed(1)} 億港元` : "—"} · ${MCAP_TIER_LABELS[s.mcapTier] || "—"}`],
       ["PE / PB / 股息率", (s) => `${fmtNum(s.pe, 1)} / ${fmtNum(s.pb, 2)} / ${isFiniteNum(s.divYield) ? `${s.divYield.toFixed(2)}%` : "—"}`],
       ["可賣空資格", (s) => (s.shortSell ? "指定可賣空" : "否")],
+      ["南向港股通 / 1D", (s) => {
+        if (!s.sbEligible) return "非港股通";
+        const hold = isFiniteNum(s.sbHoldingPct) ? `${s.sbHoldingPct.toFixed(2)}%` : "合資格";
+        const d1 = isFiniteNum(s.sbNetInflow1dM) ? ` · ${fmtSbM(s.sbNetInflow1dM, true)}` : "";
+        return `${hold}${d1}`;
+      }],
       ["RSI(14) / 週線 RSI", (s) => `${fmtNum(s.rsi14, 1)} / ${fmtNum(s.weeklyRsi14, 1)}`],
       ["背馳 v2 狀態", (s) => {
         const txt = formatRsiDivSignal(s.rsiDivSignal);
@@ -1450,12 +1558,16 @@
     state.activeDrawerCode = code;
 
     const c1Cls = isFiniteNum(stock.chg1dPct) ? (stock.chg1dPct > 0 ? "up" : stock.chg1dPct < 0 ? "down" : "") : "";
+    const sbNote = stock.sbEligible
+      ? `<span>港股通${isFiniteNum(stock.sbHoldingPct) ? ` ${stock.sbHoldingPct.toFixed(2)}%` : ""}${isFiniteNum(stock.sbNetInflow1dM) ? `（1D ${fmtSbM(stock.sbNetInflow1dM, true)}）` : ""}</span>`
+      : "";
     els.drawerTitle.textContent = `${stock.code} ${stock.name}`;
     els.drawerSub.innerHTML = `
       <span>現價 <strong>${fmtHkdPrice(stock.rawClose)}</strong></span>
       <span class="${c1Cls}" style="color:${c1Cls === "up" ? "#86efac" : c1Cls === "down" ? "#fca5a5" : "#e2e8f0"};">${fmtPctDirect(stock.chg1dPct, 2, true)}</span>
       <span>${esc(stock.category || "港股主板")}</span>
       <span>資料日 ${esc(stock.asOfDate || "—")}</span>
+      ${sbNote}
     `;
     els.drawerBadges.innerHTML =
       buildTrapBadges(stock, 8) +
@@ -1517,6 +1629,243 @@
       </div>
       <div class="q-anomaly-grid">${items || `<p class="q-muted-note">無異常摘要資料。</p>`}</div>
     `;
+  }
+
+  /* ===== Tab 2 v2 Extras: Portfolio Simulator & Delisted Archive ===== */
+  function mountPortfolioSimulator() {
+    if (!els.labPortfolioPanel || !state.portfolioTape || !state.summary) return;
+    if (state.portfolioSimHandle && typeof state.portfolioSimHandle.destroy === "function") {
+      try { state.portfolioSimHandle.destroy(); } catch (_) {}
+      state.portfolioSimHandle = null;
+    }
+    if (!window.HKEXPortfolioSim || typeof window.HKEXPortfolioSim.renderPortfolioSimulator !== "function") {
+      els.labPortfolioPanel.innerHTML = `<p class="q-muted-note">組合層模擬器模組（./portfolio-sim.js）尚未載入。</p>`;
+      return;
+    }
+    try {
+      state.portfolioSimHandle = window.HKEXPortfolioSim.renderPortfolioSimulator(
+        els.labPortfolioPanel,
+        state.portfolioTape,
+        state.summary,
+        { costBps: state.costBps }
+      ) || null;
+    } catch (err) {
+      els.labPortfolioPanel.innerHTML = `<p class="q-muted-note">組合層模擬器初始化失敗：${esc(err.message || err)}</p>`;
+    }
+  }
+
+  function renderDelistedRows() {
+    if (!els.labDelistedPanel || !state.delistedArchive) return;
+    const arch = state.delistedArchive;
+    const searchEl = els.labDelistedPanel.querySelector("#q-delisted-search");
+    const winEl = els.labDelistedPanel.querySelector("#q-delisted-window");
+    const tbody = els.labDelistedPanel.querySelector("#q-delisted-tbody");
+    const cntEl = els.labDelistedPanel.querySelector("#q-delisted-match-cnt");
+    if (!tbody) return;
+
+    const q = searchEl ? searchEl.value.trim().toLowerCase() : "";
+    const win = winEl ? winEl.value : "2024_2026";
+    const list = Array.isArray(arch.delisted) ? arch.delisted : [];
+
+    const filtered = list.filter((r) => {
+      if (win === "2024_2026") {
+        if (!r.lastTradingDate || r.lastTradingDate < "2024-01-01") return false;
+      } else if (win === "2018_2026") {
+        if (!r.inBacktestWindow) return false;
+      } else if (win === "with_hist") {
+        if (!r.hasTencentHistory) return false;
+      }
+      if (q) {
+        const hay = `${r.code || ""} ${r.nameZh || ""} ${r.nameEn || ""}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    filtered.sort((a, b) => {
+      const da = a.lastTradingDate || "";
+      const db = b.lastTradingDate || "";
+      if (da !== db) return db.localeCompare(da);
+      return collator.compare(a.code || "", b.code || "");
+    });
+
+    const shown = filtered.slice(0, 120);
+    if (cntEl) {
+      cntEl.textContent = filtered.length > shown.length
+        ? `顯示最近 ${shown.length} / ${fmtInt(filtered.length)} 隻退市股（請輸入代號或名稱縮小範圍）`
+        : `符合條件：${fmtInt(filtered.length)} 隻退市股`;
+    }
+
+    tbody.innerHTML = shown.length
+      ? shown.map((r) => {
+          const histLbl = r.hasTencentHistory === true ? "有" : (r.hasTencentHistory === false ? "無" : "待探測");
+          const closeTxt = isFiniteNum(r.lastClose) ? fmtHkdRawNum(r.lastClose) : "—";
+          return `<tr>
+            <th scope="row">${esc(r.code)}</th>
+            <td>${esc(r.nameZh || r.nameEn || r.code)}</td>
+            <td>${esc(r.lastTradingDate || "—")}</td>
+            <td>${closeTxt}</td>
+            <td>${esc(histLbl)}</td>
+          </tr>`;
+        }).join("")
+      : `<tr><td colspan="5" style="text-align:center;">目前篩選條件下無對應退市股紀錄</td></tr>`;
+  }
+
+  function renderDelistedArchive() {
+    if (!els.labDelistedPanel) return;
+    const arch = state.delistedArchive;
+    if (!arch) {
+      els.labDelistedPanel.innerHTML = `<p class="q-muted-note">退市股歸檔數據暫不可用。</p>`;
+      return;
+    }
+    const meta = arch.meta || {};
+    const reused = Array.isArray(arch.reusedCodes) ? arch.reusedCodes : [];
+    const longSusp = Array.isArray(arch.longSuspendedWatch) ? arch.longSuspendedWatch : [];
+    const dailyRm = Array.isArray(arch.dailyRemoved) ? arch.dailyRemoved : [];
+
+    const reusedHtml = reused.length
+      ? `<div class="q-delisted-note"><strong>代碼重用碰撞防護：</strong>已偵測並排除 ${fmtInt(reused.length)} 個重用代號（${esc(reused.slice(0, 12).join("、"))}${reused.length > 12 ? "…" : ""}），避免誤將現行活躍公司當作退市股納入歷史回測。</div>`
+      : "";
+
+    const longSuspRows = longSusp.slice(0, 60).map((s) => `<tr>
+      <th scope="row">${esc(s.code)}</th>
+      <td>${esc(s.name || s.code)}</td>
+      <td>${esc(s.lastTradingDate || "—")}</td>
+      <td>${fmtInt(s.staleDays)} 日</td>
+      <td>${isFiniteNum(s.lastClose) ? fmtHkdRawNum(s.lastClose) : "—"}</td>
+    </tr>`).join("");
+
+    const dailyRmRows = dailyRm.slice(0, 60).map((s) => `<tr>
+      <th scope="row">${esc(s.code)}</th>
+      <td>${esc(s.lastKnownName || s.code)}</td>
+      <td>${esc(s.firstMissingDate || "—")}</td>
+      <td>${esc(s.lastAsOfDate || "—")}</td>
+      <td>${isFiniteNum(s.lastKnownClose) ? fmtHkdRawNum(s.lastKnownClose) : "—"}</td>
+    </tr>`).join("");
+
+    els.labDelistedPanel.innerHTML = `
+      <div class="q-section-head">
+        <div>
+          <h2>退市股與長期停牌歸檔追蹤（倖存者偏差緩解）</h2>
+          <span class="q-muted-note">官方來源：HKEXnews 除牌及不活躍證券名單（inactivestock_sehk_c.json）· 更新：${esc(meta.updatedAtHkt || "—")}</span>
+        </div>
+        <span class="q-muted-note">防呆機制：排除重用代碼 · 每日增量差異歸檔</span>
+      </div>
+      <div class="q-delisted-stats">
+        <div class="q-anomaly-item"><span>官方除牌名單</span><strong>${fmtInt(meta.totalRegistryDelisted)}</strong></div>
+        <div class="q-anomaly-item"><span>保留歷史 K 線</span><strong>${fmtInt(meta.withTencentHistoryCount)}</strong></div>
+        <div class="q-anomaly-item"><span>落入回測窗口 (2018+)</span><strong>${fmtInt(meta.inBacktestWindowCount)}</strong></div>
+        <div class="q-anomaly-item"><span>排除代碼重用</span><strong>${fmtInt(meta.reusedCodeCount)}</strong></div>
+        <div class="q-anomaly-item"><span>每日新增除牌追蹤</span><strong>${fmtInt(meta.dailyRemovedCount)}</strong></div>
+        <div class="q-anomaly-item"><span>長期停牌警示 (≥30日)</span><strong>${fmtInt(meta.longSuspendedCount)}</strong></div>
+      </div>
+      ${reusedHtml}
+      <div class="q-delisted-toolbar">
+        <div class="q-delisted-search-wrap">
+          <label for="q-delisted-search" class="sr-only">搜尋退市股代號或名稱</label>
+          <input type="search" id="q-delisted-search" class="ctrl-input" placeholder="搜尋退市股代號或名稱（如 00011、03333）" autocomplete="off" />
+        </div>
+        <div class="q-delisted-win-wrap">
+          <label for="q-delisted-window" class="sr-only">退市股時間窗口</label>
+          <select id="q-delisted-window" class="ctrl-select q-compact-select">
+            <option value="2024_2026" selected>近期退市（2024–2026）</option>
+            <option value="2018_2026">回測窗口內（2018–2026）</option>
+            <option value="with_hist">所有保留歷史 K 線</option>
+            <option value="all">全部名單</option>
+          </select>
+        </div>
+        <span class="q-muted-note" id="q-delisted-match-cnt"></span>
+      </div>
+      <div class="table-wrap q-delisted-table-wrap" tabindex="0" role="region" aria-labelledby="q-delisted-caption">
+        <table class="screener-table q-mini-table q-delisted-table">
+          <caption id="q-delisted-caption" class="sr-only">港股官方除牌及不活躍股份歸檔列表。</caption>
+          <thead>
+            <tr>
+              <th scope="col">代號</th>
+              <th scope="col">名稱</th>
+              <th scope="col">最後交易日</th>
+              <th scope="col">最後收市價 (HKD)</th>
+              <th scope="col">歷史 K 線</th>
+            </tr>
+          </thead>
+          <tbody id="q-delisted-tbody"></tbody>
+        </table>
+      </div>
+      ${longSusp.length ? `<details class="q-delisted-sub">
+        <summary>長期停牌／陳舊監察清單（≥30 日，共 ${fmtInt(longSusp.length)} 隻，顯示前 ${Math.min(60, longSusp.length)} 隻）</summary>
+        <div class="table-wrap q-delisted-table-wrap" tabindex="0" role="region" aria-label="長期停牌監察表">
+          <table class="screener-table q-mini-table q-delisted-table">
+            <thead><tr><th scope="col">代號</th><th scope="col">名稱</th><th scope="col">最後成交日</th><th scope="col">停牌/陳舊</th><th scope="col">最後收市價</th></tr></thead>
+            <tbody>${longSuspRows}</tbody>
+          </table>
+        </div>
+      </details>` : ""}
+      ${dailyRm.length ? `<details class="q-delisted-sub">
+        <summary>每日增量除牌／移除差異紀錄（共 ${fmtInt(dailyRm.length)} 隻）</summary>
+        <div class="table-wrap q-delisted-table-wrap" tabindex="0" role="region" aria-label="每日移除差異表">
+          <table class="screener-table q-mini-table q-delisted-table">
+            <thead><tr><th scope="col">代號</th><th scope="col">最後已知名稱</th><th scope="col">首次移除日</th><th scope="col">最後資料日</th><th scope="col">最後收市價</th></tr></thead>
+            <tbody>${dailyRmRows}</tbody>
+          </table>
+        </div>
+      </details>` : ""}
+    `;
+    renderDelistedRows();
+  }
+
+  async function loadLabExtras() {
+    const needTape = !state.portfolioTape && !state.portfolioLoading && els.labPortfolioPanel;
+    const needArch = !state.delistedArchive && !state.delistedLoading && els.labDelistedPanel;
+    if (!needTape && !needArch) return;
+
+    const tasks = [];
+    if (needTape) {
+      state.portfolioLoading = true;
+      els.labPortfolioPanel.innerHTML = `<div class="q-muted-note">正在按需載入 OOS 組合交易磁帶…</div>`;
+      tasks.push(
+        fetch("../data/hkex-portfolio-oos-trades.json", { cache: "no-store" })
+          .then((res) => {
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            return res.json();
+          })
+          .then((data) => {
+            state.portfolioTape = data;
+            mountPortfolioSimulator();
+          })
+          .catch((err) => {
+            if (els.labPortfolioPanel) {
+              els.labPortfolioPanel.innerHTML = `<p class="q-muted-note">組合模擬交易磁帶尚未就緒或載入失敗（${esc(err.message || err)}）。</p>`;
+            }
+          })
+          .finally(() => {
+            state.portfolioLoading = false;
+          })
+      );
+    }
+    if (needArch) {
+      state.delistedLoading = true;
+      els.labDelistedPanel.innerHTML = `<div class="q-muted-note">正在載入退市股與長期停牌歸檔…</div>`;
+      tasks.push(
+        fetch("../data/hkex-delisted-archive.json", { cache: "no-store" })
+          .then((res) => {
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            return res.json();
+          })
+          .then((data) => {
+            state.delistedArchive = data;
+            renderDelistedArchive();
+          })
+          .catch((err) => {
+            if (els.labDelistedPanel) {
+              els.labDelistedPanel.innerHTML = `<p class="q-muted-note">退市股歸檔尚未就緒或載入失敗（${esc(err.message || err)}）。</p>`;
+            }
+          })
+          .finally(() => {
+            state.delistedLoading = false;
+          })
+      );
+    }
+    await Promise.allSettled(tasks);
   }
 
   function renderLabBaselines() {
@@ -1852,6 +2201,24 @@
       announce(`已篩選推薦策略 ${sid}`);
     });
 
+    // Southbound Top 10 net buy/sell chips -> jump to search
+    if (els.southboundBar) {
+      els.southboundBar.addEventListener("click", (e) => {
+        const chip = e.target.closest("[data-q-sb-code]");
+        if (!chip) return;
+        const code = chip.dataset.qSbCode;
+        state.selectedFamily = "ALL";
+        state.selectedStrategyId = "ALL";
+        state.search = code;
+        els.qSearch.value = code;
+        renderStrategyChips();
+        applyQuantFilters(true);
+        const card = document.getElementById("panel-quant").querySelector(".q-results-card");
+        if (card) card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        announce(`已篩選南向資金活躍股份 ${code}`);
+      });
+    }
+
     // F1-F7 chips & sub-variants
     els.strategyChips.addEventListener("click", (e) => {
       const btn = e.target.closest("[data-q-family]");
@@ -1921,6 +2288,12 @@
       state.mcapTier = els.qMcap.value;
       applyQuantFilters(true);
     });
+    if (els.qSb) {
+      els.qSb.addEventListener("change", () => {
+        state.sbMode = els.qSb.value;
+        applyQuantFilters(true);
+      });
+    }
     els.qDiv.addEventListener("change", () => {
       state.divMode = els.qDiv.value;
       applyQuantFilters(true);
@@ -1938,6 +2311,7 @@
       state.tickPctMode = "ALL";
       state.shortMode = "ALL";
       state.mcapTier = "ALL";
+      state.sbMode = "ALL";
       state.divMode = "ALL";
       els.qSearch.value = "";
       els.qStale.value = "all";
@@ -1947,6 +2321,7 @@
       els.qTickPct.value = "ALL";
       els.qShort.value = "ALL";
       els.qMcap.value = "ALL";
+      if (els.qSb) els.qSb.value = "ALL";
       els.qDiv.value = "ALL";
       for (const p of els.pricePills.querySelectorAll("[data-q-price]")) {
         p.classList.toggle("active", p.dataset.qPrice === "ALL");
@@ -2090,7 +2465,24 @@
           b.setAttribute("aria-pressed", active ? "true" : "false");
         }
         renderLabLeaderboard();
+        if (state.portfolioSimHandle && typeof state.portfolioSimHandle.setCostBps === "function") {
+          state.portfolioSimHandle.setCostBps(state.costBps);
+        }
         announce(`已切換雙邊成本壓力測試至 ${state.costBps} bps`);
+      });
+    }
+
+    // Tab 2 Delisted Archive search & window filter (preserves input focus)
+    if (els.labDelistedPanel) {
+      els.labDelistedPanel.addEventListener("input", (e) => {
+        if (e.target && e.target.id === "q-delisted-search") {
+          renderDelistedRows();
+        }
+      });
+      els.labDelistedPanel.addEventListener("change", (e) => {
+        if (e.target && e.target.id === "q-delisted-window") {
+          renderDelistedRows();
+        }
       });
     }
 
@@ -2199,6 +2591,7 @@
       state.daily = await dailyRes.value.json();
       state.stocks = Array.isArray(state.daily.stocks) ? state.daily.stocks : [];
       state.regime = state.daily.regime || null;
+      state.southbound = state.daily.southbound || null;
     } else {
       dailyErr = dailyRes.status === "fulfilled" ? `HTTP ${dailyRes.value.status}` : String(dailyRes.reason);
     }
@@ -2209,6 +2602,7 @@
 
     buildStrategyIndex();
     renderRegimeBar();
+    renderSouthboundBar();
     renderQuantKpis();
     renderStrategyChips();
     mountRuleBuilder();
@@ -2228,8 +2622,15 @@
       renderLabBaselines();
       renderLabRiskSignals();
       renderLabLeaderboard();
+      if (state.portfolioTape) {
+        mountPortfolioSimulator();
+      }
     } else {
       els.labMetaSub.textContent = sumErr ? `回測摘要載入失敗（${sumErr}）` : "無回測摘要數據";
+    }
+
+    if (state.activeTab === "lab") {
+      loadLabExtras();
     }
 
     if (state.daily && state.daily.meta) {

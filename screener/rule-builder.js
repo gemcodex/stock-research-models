@@ -54,6 +54,10 @@
     { key: "pb", label: "市帳率 PB（倍）", type: "number", group: "估值與規模", unit: "倍", step: 0.1, defaultOp: "lte", defaultValue: 1.5 },
     { key: "divYield", label: "股息率（%）", type: "number", group: "估值與規模", unit: "%", step: 0.5, defaultOp: "gte", defaultValue: 4 },
     { key: "isStale", label: "停牌／數據陳舊", type: "boolean", group: "風險盾與資格", defaultOp: "is_false", defaultValue: false },
+    { key: "sbEligible", label: "港股通（南向）名單資格", type: "boolean", group: "南向資金流", defaultOp: "is_true", defaultValue: true },
+    { key: "sbHoldingPct", label: "南向 CCASS 持股佔比（%）", type: "number", group: "南向資金流", unit: "%", step: 0.5, defaultOp: "gte", defaultValue: 5 },
+    { key: "sbNetInflow1dM", label: "南向 1 日淨流入估算（百萬港元）", type: "number", group: "南向資金流", unit: "百萬港元", step: 10, defaultOp: "gt", defaultValue: 0 },
+    { key: "sbNetInflow5dM", label: "南向 5 日淨流入估算（百萬港元）", type: "number", group: "南向資金流", unit: "百萬港元", step: 50, defaultOp: "gt", defaultValue: 0 },
     { key: "triggeredFamilies", label: "觸發策略家族（F1–F7）", type: "array", group: "策略訊號", options: FAMILY_OPTIONS, defaultOp: "contains_any", defaultValue: ["F1", "F7"] },
   ];
 
