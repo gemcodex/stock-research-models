@@ -36,7 +36,7 @@
 | 項目類型 | 現行識別與狀態 |
 | :--- | :--- |
 | 線上生產 `main`（v2） | PR #6 合併 `0948bd59cf9eab7573f412199129a7f2b5f45de9`；Pages Run `53120608268` 成功；Actions 實跑 Run `53121052159` 提交 `a953096`（`feat/hkex-quant-screener-v2` 保留未刪） |
-| v3 開發分支與 PR | 分支 `feat/hkex-quant-screener-v3`（切自 `0948bd5`）；待審閱 PR 連結將於建單後即時補寫（絕不自動合併） |
+| v3 開發分支與 PR | 分支 `feat/hkex-quant-screener-v3`（切自 `0948bd5`）；PR #7 待審閱（`open`、`mergeable: clean`，主提交 `be8dede4e9f6a85c47fa57fac82e32ec0a6f24a5`，絕不自動合併） |
 | v3 數據檔案體積 | `data/hkex-backtest-summary.json`（`309,087` bytes，`survivorshipMitigated: true`）、`data/hkex-portfolio-oos-trades.json`（`2,509,090` bytes = `2.39 MB`，`schemaVersion: "1.1.0"`，`88,381` 筆 OOS 交易） |
 | Node 24 工作流暫存 | `docs/workflow-v2-node24.yml`（因 `GH_WRITE_TOKEN` 缺 `workflow` scope，待 Don 執行 `cp docs/workflow-v2-node24.yml .github/workflows/update-hkex-screener.yml` 啟用 `@v7`） |
 | Drive 交接資料夾與檔案 | 資料夾 `17GGeNXSa3N4bfbhWT3Frf259l7BrFi_t`；`00_`（`1MVfFmlNpklBi2tdK-X5j7OaE6L1Y4ASP`）；`12_` 同步誌（`1Wak1HFQ3gOH8dZ7caZyXxfxGHM2n2uwR`，追加 `**17、**`） |
@@ -91,7 +91,7 @@
 
 ## 七、下一步
 
-**10、待 Don 決策與 v4 候選方向**：第一步，審閱並決定是否合併本 v3 PR 至 `main`（合併後將自動觸發 GitHub Pages 部署 v3）；第二步，於具 `workflow` scope 環境執行 `cp docs/workflow-v2-node24.yml .github/workflows/update-hkex-screener.yml` 啟用 Node.js 24 `@v7` 與每日自動更新退市歸檔；第三步，v4 可評估「RS × 流動性雙因子綜合評分（結合 `liq_desc` 低回撤與 `rs_desc` 高動能）」及動態市場衝擊滑點模型，檢驗能否降低前 5 大盈利股集中度。
+**10、待 Don 決策與 v4 候選方向**：第一步，審閱並決定是否合併v3 PR #7 #7 至 `main`（合併後將自動觸發 GitHub Pages 部署 v3）；第二步，於具 `workflow` scope 環境執行 `cp docs/workflow-v2-node24.yml .github/workflows/update-hkex-screener.yml` 啟用 Node.js 24 `@v7` 與每日自動更新退市歸檔；第三步，v4 可評估「RS × 流動性雙因子綜合評分（結合 `liq_desc` 低回撤與 `rs_desc` 高動能）」及動態市場衝擊滑點模型，檢驗能否降低前 5 大盈利股集中度。
 
 ---
 
@@ -103,12 +103,12 @@
 | :--- | :--- |
 | 日期時間（香港） | 2027-01-01 18:00 HKT |
 | 帳戶與階段 | `anthonylam1031@gmail.com`（1031 角色；`gdrive` CLI 通道為 `anthonylam1030@gmail.com`）｜Phase 1 v2 PR #6 合併上線驗證完畢；Phase 2 v3 分支開發與實證完畢並開 PR（不自動合併） |
-| 現行檔版本 | 線上 `main`：PR #6 Merge `0948bd5`＋Actions `a953096`；v3 分支 `feat/hkex-quant-screener-v3`（待補寫 PR 編號與 SHA） |
+| 現行檔版本 | 線上 `main`：PR #6 Merge `0948bd5`＋Actions `a953096`；v3 分支 `feat/hkex-quant-screener-v3`（切自 `0948bd5`，遠端 `main@a953096`，PR #7 主提交 `be8dede4e9f6a85c47fa57fac82e32ec0a6f24a5`） |
 | 改動分頁及格位 | v3 共 13 檔：`data_loader.py`、`engine.py`、`portfolio.py`、`run_hkex_backtest.py`、`portfolio-sim.js`、`hkex-quant.js`、`screener.css`、`hkex-backtest-summary.json`、`hkex-portfolio-oos-trades.json`、`tests/` 3 檔與本檔；零改動 `.github/workflows/`、`rsi-divergence/`、`models/`、`screener.js`、`indicators.js`、`hkex-screener-daily.json` |
 | 原值／重算值 | 組合排隊（前四強 500,000／10 槽／50 bps）：FIFO `-44.39%` → `liq_desc` `+35.28%`（MDD `18.61%`）→ `rs_desc` `+82.03%`（MDD `26.76%`、+126.41 pp）；含 308 退市股 24 策略中位數拖累 `-0.36 bps`（`F3b_RG` `-19.31 bps`） |
 | 來源 | 授權 `proxy.finance.qq.com`、披露易官方 `inactivestock_sehk_c.json`／`_e.json`、港交所 `DailyStat` JS 及披露易 CCASS |
 | 測試 | v2 線上 5 端點 HTTP 200＋`LIVE_V2_PROD_SMOKE_OK`＋Actions Run `53121052159` 成功；v3 `node --check` 7/7、`pytest` `199 passed, 1 skipped`、Playwright `E2E_SCREENER_PLAYWRIGHT_OK`＋3 張實圖覆核、`verify_drive_handoff.py` `VERIFY_DRIVE_HANDOFF_OK` |
-| 未完成 | v3 PR 待 Don 審閱合併；套用 `docs/workflow-v2-node24.yml`（需 `workflow` scope）；RS×流動性複合評分與衝擊滑點（v4 候選） |
+| 未完成 | v3 PR #7 待 Don 審閱合併；套用 `docs/workflow-v2-node24.yml`（需 `workflow` scope）；RS×流動性複合評分與衝擊滑點（v4 候選） |
 | 驗收結論 | **v2 已穩定上線生產環境**；**v3 代碼、實證數據、集中度披露、測試與視覺覆核全部就緒**，提請 PR 審閱 |
 
 表註：所有數值均來自本輪工具實測與原子寫入 JSON 檔案，無虛構或佔位符。
@@ -117,13 +117,14 @@
 
 ## 九、交回
 
-**12、後續接手指引**：請勿自動合併 v3 PR 至 `main`；任何帳戶後續接手時請先讀本檔 `00_`（`1MVfFmlNpklBi2tdK-X5j7OaE6L1Y4ASP`）、`12_HKEX與跨項目_對話同步誌.md`（`1Wak1HFQ3gOH8dZ7caZyXxfxGHM2n2uwR`）第 `**17、**` 條及 v3 PR 審閱意見，並嚴守 6A 三檔零觸碰。
+**12、後續接手指引**：請勿自動合併 v3 PR #7 至 `main`；任何帳戶後續接手時請先讀本檔 `00_`（`1MVfFmlNpklBi2tdK-X5j7OaE6L1Y4ASP`）、`12_HKEX與跨項目_對話同步誌.md`（`1Wak1HFQ3gOH8dZ7caZyXxfxGHM2n2uwR`）第 `**17、**` 條及 v3 PR #7 審閱意見，並嚴守 6A 三檔零觸碰。
 
 ---
 
 ## 參考來源
 
 線上生產篩選器（v2 已上線）：https://gemcodex.github.io/stock-research-models/screener/
+GitHub Pull Request #7（v3 待審閱）：https://github.com/gemcodex/stock-research-models/pull/7
 GitHub Pull Request #6（v2 已合併）：https://github.com/gemcodex/stock-research-models/pull/6
 GitHub Pages 部署 Run `53120608268`：https://github.com/gemcodex/stock-research-models/actions/runs/53120608268
 GitHub Actions 每日掃描實跑 Run `53121052159`：https://github.com/gemcodex/stock-research-models/actions/runs/53121052159
