@@ -32,7 +32,7 @@ from hkex_backtest.data_loader import (
 )
 from hkex_backtest.engine import BacktestConfig, build_market_context, simulate_strategy
 from hkex_backtest.indicators import sma
-from hkex_backtest.portfolio import build_portfolio_oos_tape
+from hkex_backtest.portfolio import build_portfolio_oos_tape, simulate_portfolio_curve
 from hkex_backtest.stats import (
     compute_baselines,
     deflated_sharpe_ratio,
@@ -127,6 +127,7 @@ def run_backtest(
     output_trades_dir: str | None = None,
     output_portfolio_json: str | None = None,
     include_delisted_archive: str | None = None,
+    baseline_summary_json: str | Path | None = None,
     workers: int = 16,
     refresh: bool = False,
     sample_codes: list[str] | None = None,
@@ -429,6 +430,86 @@ def run_backtest(
         "riskSignals": risk_signals,
     }
 
+    if include_delisted_archive:
+        uni_map = dataset.get("universe") or {}
+        delisted_codes_all = {c for c, info in uni_map.items() if info.get("isDelisted")}
+        delisted_eligible_count = sum(1 for c in filtered_stocks if c in delisted_codes_all)
+        delisted_included_count = int(dataset["meta"].get("delisted_included_count") or len(delisted_codes_all))
+        delisted_loaded_count = int(dataset["meta"].get("delisted_loaded_count") or 0)
+        active_mb_count = int(dataset["meta"].get("active_mainboard_count") or (dataset["meta"]["universe_count"] - delisted_included_count))
+
+        summary["meta"]["activeMainBoardCount"] = active_mb_count
+        summary["meta"]["delistedIncludedCount"] = delisted_included_count
+        summary["meta"]["delistedLoadedCount"] = delisted_loaded_count
+        summary["meta"]["delistedEligibleCount"] = delisted_eligible_count
+        summary["meta"]["survivorshipMitigated"] = True
+        summary["meta"]["survivorshipDisclosureZh"] = (
+            f"本回測已納入披露易官方非重用已除牌主板股共 {delisted_included_count} 隻"
+            f"（成功讀取歷史 K 線 {delisted_loaded_count} 隻、具合格流動性 {delisted_eligible_count} 隻）"
+            "以緩解倖存者偏差（Survivorship Bias）；仍須留意 172 個現役重用代碼未能歸入，"
+            "以及清盤退市對比私有化要約的殘餘偏差（最後交易日平倉記為 delisted_last_bar）。"
+        )
+
+        baseline_e50_by_id: dict[str, float] = {}
+        if baseline_summary_json and Path(baseline_summary_json).is_file():
+            try:
+                base_data = json.loads(Path(baseline_summary_json).read_text(encoding="utf-8"))
+                for br in base_data.get("strategies") or []:
+                    sid_b = str(br.get("id") or "")
+                    oos_m = br.get("oosMetrics") or {}
+                    if sid_b and isinstance(oos_m.get("expectancy"), (int, float)):
+                        baseline_e50_by_id[sid_b] = float(oos_m["expectancy"])
+            except (OSError, ValueError):
+                pass
+
+        res_by_id = {spec.id: res for spec, res in raw_results}
+        total_delisted_is = 0
+        total_delisted_oos = 0
+        total_delisted_last_bar_oos = 0
+        strategy_deltas: list[dict[str, Any]] = []
+        for row in strategy_rows:
+            sid = row["id"]
+            res_obj = res_by_id.get(sid)
+            d_is = 0
+            d_oos = 0
+            d_last_oos = 0
+            if res_obj is not None:
+                for tr in res_obj.trades:
+                    if tr.code in delisted_codes_all:
+                        if tr.split == "IS":
+                            d_is += 1
+                        elif tr.split == "OOS":
+                            d_oos += 1
+                            if tr.exit_reason == "delisted_last_bar":
+                                d_last_oos += 1
+            total_delisted_is += d_is
+            total_delisted_oos += d_oos
+            total_delisted_last_bar_oos += d_last_oos
+            cur_e50 = float(row["oosMetrics"].get("expectancy") or 0.0)
+            base_e50 = baseline_e50_by_id.get(sid)
+            delta_bps = round((cur_e50 - base_e50) * 10_000.0, 2) if base_e50 is not None else None
+            strategy_deltas.append(
+                {
+                    "id": sid,
+                    "nameZh": row["nameZh"],
+                    "activeOosE50": round(base_e50, 6) if base_e50 is not None else None,
+                    "withDelistedOosE50": round(cur_e50, 6),
+                    "deltaBps": delta_bps,
+                    "delistedOosTrades": d_oos,
+                    "delistedLastBarOos": d_last_oos,
+                }
+            )
+
+        summary["survivorshipAudit"] = {
+            "delistedIncludedCount": delisted_included_count,
+            "delistedLoadedCount": delisted_loaded_count,
+            "delistedEligibleCount": delisted_eligible_count,
+            "totalDelistedTradesIs": total_delisted_is,
+            "totalDelistedTradesOos": total_delisted_oos,
+            "totalDelistedLastBarOos": total_delisted_last_bar_oos,
+            "strategyDeltas": strategy_deltas,
+        }
+
     if output_portfolio_json:
         tape = build_portfolio_oos_tape(
             raw_results,
@@ -442,6 +523,36 @@ def run_backtest(
             f"trades={tape['meta']['totalOosTrades']} out={output_portfolio_json}",
             flush=True,
         )
+        top4 = ["F7b_RS_NEW_HIGH", "F1b_MINERVINI_S2_RG", "F7a_XS_RS_MOM", "F6b_MTF_WK_RSI50_SQZ"]
+        rank_audit: dict[str, Any] = {}
+        for r_mode in ("rs_desc", "liq_desc", "fifo_code"):
+            for ov in ("native", "cash_100"):
+                sim = simulate_portfolio_curve(
+                    tape,
+                    strategy_ids=top4,
+                    initial_capital_hkd=500_000.0,
+                    max_positions=10,
+                    cost_bps=50.0,
+                    bear_overlay=ov,
+                    price_filter="all",
+                    rank_mode=r_mode,
+                )
+                sm = sim["metrics"]
+                rank_audit[f"{r_mode}__{ov}"] = {
+                    "rankMode": r_mode,
+                    "bearOverlay": ov,
+                    "finalEquityHkd": sm["finalEquityHkd"],
+                    "totalReturn": sm["totalReturn"],
+                    "cagr": sm["cagr"],
+                    "sharpe": sm["sharpe"],
+                    "maxDrawdown": sm["maxDrawdown"],
+                    "executedTrades": sm["executedTrades"],
+                    "skippedFullSlot": sm["skippedFullSlot"],
+                }
+        if "survivorshipAudit" in summary:
+            summary["survivorshipAudit"]["portfolioRankAudit"] = rank_audit
+        else:
+            summary["portfolioRankAudit"] = rank_audit
 
     _atomic_write_json(Path(output_json), summary)
     return summary
@@ -477,6 +588,11 @@ def main(argv: list[str] | None = None) -> int:
         help="Optional path to hkex-delisted-archive.json to include non-reused delisted stocks",
     )
     parser.add_argument(
+        "--baseline-summary-json",
+        default=None,
+        help="Optional active-only summary JSON path to compute survivorship-bias strategyDeltas",
+    )
+    parser.add_argument(
         "--workers",
         type=int,
         default=16,
@@ -505,6 +621,7 @@ def main(argv: list[str] | None = None) -> int:
         output_trades_dir=args.output_trades_dir,
         output_portfolio_json=args.output_portfolio_json,
         include_delisted_archive=args.include_delisted_archive,
+        baseline_summary_json=args.baseline_summary_json,
         workers=args.workers,
         refresh=args.refresh,
         sample_codes=sample_list,

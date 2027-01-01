@@ -127,6 +127,8 @@ def build_portfolio_oos_tape(
         p_arr: list[int] = []
         g_arr: list[int] = []
         c_arr: list[int] = []
+        rs_arr: list[int] = []
+        l_arr: list[int] = []
 
         oos_trades = [tr for tr in _field(res, "trades", []) if _field(tr, "split") == "OOS"]
         oos_trades.sort(
@@ -151,12 +153,16 @@ def build_portfolio_oos_tape(
             code = str(_field(tr, "code", "")).zfill(5)
             pt = str(_field(tr, "price_tier", "lt_1_hkd"))
             reg = str(_field(tr, "regime", "sideways"))
+            rs_val = max(0, min(1000, int(round(float(_field(tr, "signal_rs_pct", 500))))))
+            liq_val = max(0, int(round(float(_field(tr, "signal_adt20_m", 0.0)))))
             e_arr.append(ei)
             x_arr.append(xi)
             r_arr.append(int(round(gross_ret * 10_000.0)))
             p_arr.append(_PRICE_TIER_INDEX.get(pt, 0))
             g_arr.append(_REGIME_INDEX.get(reg, 1))
             c_arr.append(code_idx_map[code])
+            rs_arr.append(rs_val)
+            l_arr.append(liq_val)
 
         strategies_out[sid] = {
             "e": e_arr,
@@ -165,12 +171,14 @@ def build_portfolio_oos_tape(
             "p": p_arr,
             "g": g_arr,
             "c": c_arr,
+            "rs": rs_arr,
+            "l": l_arr,
         }
         total_oos_trades += len(e_arr)
 
     return {
         "meta": {
-            "schemaVersion": "1.0.0",
+            "schemaVersion": "1.1.0",
             "oosStart": oos_start,
             "oosEnd": oos_end,
             "tradingDays": len(dates),
@@ -178,6 +186,7 @@ def build_portfolio_oos_tape(
             "totalOosTrades": total_oos_trades,
             "priceTierEnum": list(PRICE_TIER_ENUM),
             "regimeEnum": list(REGIME_ENUM),
+            "rankModes": ["rs_desc", "liq_desc", "fifo_code"],
             "returnUnit": "gross_bps",
             "accountingBasis": "realized_on_exit_book_nav",
             "minPriceHkd": None,
@@ -203,6 +212,7 @@ def simulate_portfolio_curve(
     cost_bps: float = 50.0,
     bear_overlay: str = "native",
     price_filter: str = "all",
+    rank_mode: str = "fifo_code",
 ) -> dict[str, Any]:
     """Deterministically simulate a zero-leverage slot-constrained OOS portfolio."""
     dates: list[str] = list(tape.get("dates") or [])
@@ -215,9 +225,10 @@ def simulate_portfolio_curve(
     cost_ratio = float(cost_bps) / 10_000.0
     overlay = bear_overlay if bear_overlay in {"native", "cash_100", "half_slots"} else "native"
     p_flt = price_filter if price_filter in {"all", "gte_1_hkd", "lt_1_hkd"} else "all"
+    r_mode = rank_mode if rank_mode in {"fifo_code", "rs_desc", "liq_desc"} else "fifo_code"
 
-    # Build day-indexed candidate entries preserving (strategyOrderIdx, codeIdx) order
-    entries_by_day: list[list[tuple[int, int, int, float]]] = [[] for _ in range(n_days)]
+    # Build day-indexed candidate entries: (s_order, code_idx, exit_idx, net_ret, rs_val, liq_val)
+    entries_by_day: list[list[tuple[int, int, int, float, int, int]]] = [[] for _ in range(n_days)]
     for s_order, sid in enumerate(strategy_ids):
         col = strategies_map.get(sid)
         if not col:
@@ -227,6 +238,8 @@ def simulate_portfolio_curve(
         r_arr = col.get("r") or []
         p_arr = col.get("p") or []
         c_arr = col.get("c") or []
+        rs_arr = col.get("rs")
+        l_arr = col.get("l")
         for idx in range(len(e_arr)):
             ei = int(e_arr[idx])
             if ei < 0 or ei >= n_days:
@@ -242,12 +255,19 @@ def simulate_portfolio_curve(
             if xi >= n_days:
                 xi = n_days - 1
             ci = int(c_arr[idx])
+            rs_val = int(rs_arr[idx]) if (rs_arr is not None and idx < len(rs_arr)) else 500
+            liq_val = int(l_arr[idx]) if (l_arr is not None and idx < len(l_arr)) else 0
             net_ret = (float(r_arr[idx]) / 10_000.0) - cost_ratio
-            entries_by_day[ei].append((s_order, ci, xi, net_ret))
+            entries_by_day[ei].append((s_order, ci, xi, net_ret, rs_val, liq_val))
 
     for d in range(n_days):
         if len(entries_by_day[d]) > 1:
-            entries_by_day[d].sort(key=lambda t: (t[0], t[1]))
+            if r_mode == "rs_desc":
+                entries_by_day[d].sort(key=lambda t: (-t[4], -t[5], t[0], t[1]))
+            elif r_mode == "liq_desc":
+                entries_by_day[d].sort(key=lambda t: (-t[5], -t[4], t[0], t[1]))
+            else:
+                entries_by_day[d].sort(key=lambda t: (t[0], t[1]))
 
     cash = init_cap
     # open_positions entries: (exit_idx, code_idx, alloc_hkd, net_ret)
@@ -291,7 +311,7 @@ def simulate_portfolio_curve(
             is_bear = hsi_regime[d] == 0
             eff_max_pos = max(1, max_pos // 2) if (overlay == "half_slots" and is_bear) else max_pos
             open_codes = {pos[1] for pos in open_positions}
-            for _, ci, xi, net_ret in cands:
+            for _, ci, xi, net_ret, _, _ in cands:
                 if ci in open_codes:
                     skipped_dup_code += 1
                     continue
@@ -403,6 +423,7 @@ def simulate_portfolio_curve(
             prev_yr_end = end_eq
 
     return {
+        "rankMode": r_mode,
         "equityHkd": [round(v, 2) for v in equity_hkd],
         "drawdownPct": [round(v * 100.0, 4) for v in drawdown_pct],
         "openSlots": open_slots,

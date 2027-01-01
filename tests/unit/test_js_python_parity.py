@@ -701,6 +701,8 @@ def test_portfolio_sim_js_python_parity() -> None:
                 "p": [1, 0, 2, 0, 3],
                 "g": [2, 0, 0, 0, 1],
                 "c": [0, 1, 2, 3, 0],
+                "rs": [500, 300, 950, 400, 600],
+                "l": [20, 800, 100, 50, 300],
             },
             "S2": {
                 "e": [1, 2, 3],
@@ -709,15 +711,19 @@ def test_portfolio_sim_js_python_parity() -> None:
                 "p": [0, 1, 2],
                 "g": [0, 0, 1],
                 "c": [1, 0, 2],
+                "rs": [650, 700, 200],
+                "l": [90, 400, 1200],
             },
         },
     }
 
     combos = [
-        (overlay, pfilter, bps)
+        (overlay, pfilter, bps, rmode)
         for overlay in ("native", "cash_100", "half_slots")
         for pfilter in ("all", "gte_1_hkd", "lt_1_hkd")
         for bps in (50, 75, 100)
+        for rmode in ("fifo_code", "rs_desc", "liq_desc")
+        if (bps == 50 or rmode == "fifo_code")
     ]
 
     def _compare(tape: dict, sids: list[str], init_cap: float, max_pos: int, label: str) -> None:
@@ -725,7 +731,7 @@ def test_portfolio_sim_js_python_parity() -> None:
         const ps = loadBrowserModule("./screener/portfolio-sim.js", "HKEXPortfolioSim");
         const fs = require("fs");
         const input = JSON.parse(fs.readFileSync(0, "utf8"));
-        const out = input.combos.map(([overlay, pfilter, bps]) =>
+        const out = input.combos.map(([overlay, pfilter, bps, rmode]) =>
           ps.simulatePortfolioCurve(input.tape, {
             strategyIds: input.sids,
             initialCapitalHkd: input.initCap,
@@ -733,6 +739,7 @@ def test_portfolio_sim_js_python_parity() -> None:
             costBps: bps,
             bearOverlay: overlay,
             priceFilter: pfilter,
+            rankMode: rmode,
           })
         );
         process.stdout.write(JSON.stringify(out));
@@ -741,7 +748,7 @@ def test_portfolio_sim_js_python_parity() -> None:
             js_script,
             {"tape": tape, "sids": sids, "initCap": init_cap, "maxPos": max_pos, "combos": combos},
         )
-        for (overlay, pfilter, bps), js_res in zip(combos, js_results):
+        for (overlay, pfilter, bps, rmode), js_res in zip(combos, js_results):
             py_res = simulate_portfolio_curve(
                 tape,
                 strategy_ids=sids,
@@ -750,10 +757,12 @@ def test_portfolio_sim_js_python_parity() -> None:
                 cost_bps=bps,
                 bear_overlay=overlay,
                 price_filter=pfilter,
+                rank_mode=rmode,
             )
+            assert js_res["rankMode"] == py_res["rankMode"] == rmode
             jm = js_res["metrics"]
             pm = py_res["metrics"]
-            ctx = f"{label} overlay={overlay} price={pfilter} bps={bps}"
+            ctx = f"{label} rank={rmode} overlay={overlay} price={pfilter} bps={bps}"
             for cnt_k in ("executedTrades", "closedTrades", "openAtEnd", "skippedFullSlot", "skippedDupCode", "skippedBear", "maxDrawdownDays"):
                 assert jm[cnt_k] == pm[cnt_k], f"Count mismatch ({ctx}) {cnt_k}: js={jm[cnt_k]} py={pm[cnt_k]}"
             for ratio_k in ("totalReturn", "cagr", "maxDrawdown", "winRate"):
@@ -773,6 +782,32 @@ def test_portfolio_sim_js_python_parity() -> None:
                 assert math.isclose(jy["returnPct"], py["returnPct"], abs_tol=0.01)
 
     _compare(synth_tape, ["S1", "S2"], 100_000.0, 2, "synth")
+
+    # Explicit 1-slot contention check: rs_desc picks highest RS (code 2, +10%),
+    # liq_desc picks highest ADT20 (code 1, +2%), fifo_code picks lowest code (code 0, -5%)
+    contention_tape = {
+        "dates": ["2024-04-02", "2024-04-03"],
+        "codes": ["00001", "00002", "00003"],
+        "hsiRegime": [2, 2],
+        "strategies": {
+            "S1": {
+                "e": [0, 0, 0],
+                "x": [1, 1, 1],
+                "r": [-500, 200, 1000],
+                "p": [1, 1, 1],
+                "g": [2, 2, 2],
+                "c": [0, 1, 2],
+                "rs": [100, 400, 990],
+                "l": [50, 900, 100],
+            }
+        },
+    }
+    r_fifo = simulate_portfolio_curve(contention_tape, strategy_ids=["S1"], initial_capital_hkd=100_000, max_positions=1, cost_bps=0, rank_mode="fifo_code")
+    r_rs = simulate_portfolio_curve(contention_tape, strategy_ids=["S1"], initial_capital_hkd=100_000, max_positions=1, cost_bps=0, rank_mode="rs_desc")
+    r_liq = simulate_portfolio_curve(contention_tape, strategy_ids=["S1"], initial_capital_hkd=100_000, max_positions=1, cost_bps=0, rank_mode="liq_desc")
+    assert math.isclose(r_fifo["metrics"]["totalReturn"], -0.05, abs_tol=1e-6)
+    assert math.isclose(r_rs["metrics"]["totalReturn"], 0.10, abs_tol=1e-6)
+    assert math.isclose(r_liq["metrics"]["totalReturn"], 0.02, abs_tol=1e-6)
 
     real_tape_path = _REPO_ROOT / "data" / "hkex-portfolio-oos-trades.json"
     if real_tape_path.exists():

@@ -789,3 +789,54 @@ def test_portfolio_simulator_slot_dedup_same_day_and_overlays() -> None:
     assert res_lt1["metrics"]["executedTrades"] == 1
 
 
+def test_engine_delisted_last_bar_and_rank_fields() -> None:
+    from hkex_backtest.corporate_actions import AdjustedBar
+    from hkex_backtest.engine import BacktestConfig, simulate_strategy
+    from hkex_backtest.strategies import StrategySpec
+
+    dates = _trading_dates(30)
+    bars = [
+        AdjustedBar(
+            date=d,
+            open=10.0,
+            high=10.2,
+            low=9.8,
+            close=10.0,
+            raw_open=10.0,
+            raw_high=10.2,
+            raw_low=9.8,
+            raw_close=10.0,
+            volume=2_500_000.0,
+            adj_volume=2_500_000.0,
+            amount_hkd=25_000_000.0,
+            cum_factor=1.0,
+        )
+        for d in dates
+    ]
+    spec = StrategySpec(
+        id="TEST_DELIST",
+        family="T",
+        name_zh="測試強平",
+        horizon="short_3_15d",
+        regime_gated=False,
+        max_hold_days=50,
+        stop_atr_mult=None,
+        target_r_mult=None,
+        trailing_atr_mult=None,
+        generate_signals=lambda ctx, mctx: [{"bar_idx": 25}],
+    )
+    ds = {
+        "stocks": {"03333": bars, "00700": bars},
+        "universe": {
+            "03333": {"code": "03333", "isDelisted": True},
+            "00700": {"code": "00700", "isDelisted": False},
+        },
+        "benchmarks": {"hkHSI": []},
+    }
+    cfg = BacktestConfig(is_start=dates[0], is_end=dates[-1], oos_start="2099-01-01", oos_end="2099-12-31")
+    res = simulate_strategy(spec, ds, cfg)
+    by_code = {t.code: t for t in res.trades}
+    assert by_code["03333"].exit_reason == "delisted_last_bar"
+    assert by_code["00700"].exit_reason == "end_of_data"
+    assert by_code["03333"].signal_adt20_m == pytest.approx(25.0, abs=0.01)
+    assert 0 <= by_code["03333"].signal_rs_pct <= 1000
