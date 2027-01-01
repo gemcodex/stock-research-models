@@ -151,8 +151,13 @@ def _read_json_optional(path: Path | None) -> Any:
         return None
 
 
-def _read_cached_kline(cache_dir: str, symbol: str) -> list[RawBar]:
-    kpath = Path(cache_dir) / "klines" / f"{symbol}_{MAX_KLINE_COUNT}.json"
+def _read_cached_kline(cache_dir: str, symbol: str, count: int = MAX_KLINE_COUNT) -> list[RawBar]:
+    kdir = Path(cache_dir) / "klines"
+    kpath = kdir / f"{symbol}_{count}.json"
+    if not kpath.exists() and count != MAX_KLINE_COUNT:
+        fallback_path = kdir / f"{symbol}_{MAX_KLINE_COUNT}.json"
+        if fallback_path.exists():
+            kpath = fallback_path
     if not kpath.exists():
         return []
     try:
@@ -162,11 +167,18 @@ def _read_cached_kline(cache_dir: str, symbol: str) -> list[RawBar]:
         return []
 
 
-def _load_one_kline(symbol: str, cache_dir: str, *, offline: bool, refresh: bool) -> list[RawBar]:
+def _load_one_kline(
+    symbol: str,
+    cache_dir: str,
+    *,
+    offline: bool,
+    refresh: bool,
+    count: int = MAX_KLINE_COUNT,
+) -> list[RawBar]:
     if offline:
-        return _read_cached_kline(cache_dir, symbol)
+        return _read_cached_kline(cache_dir, symbol, count=count)
     try:
-        return fetch_kline_2000d(symbol, cache_dir=cache_dir, count=MAX_KLINE_COUNT, refresh=refresh)
+        return fetch_kline_2000d(symbol, cache_dir=cache_dir, count=count, refresh=refresh)
     except Exception:
         return []
 
@@ -809,6 +821,7 @@ def build_daily_screener(
     cache_dir: str = DEFAULT_CACHE_DIR,
     out_path: str | Path = DEFAULT_OUT_JSON,
     workers: int = 16,
+    count: int = MAX_KLINE_COUNT,
     refresh: bool = False,
     offline: bool = False,
     summary_json: str | Path | None = DEFAULT_SUMMARY_JSON,
@@ -820,6 +833,7 @@ def build_daily_screener(
     pretty: bool = False,
 ) -> dict[str, Any]:
     t0 = time.time()
+    effective_count = max(260, min(MAX_KLINE_COUNT, int(count)))
     summary_data = _read_json_optional(Path(summary_json)) if summary_json else None
     rsi_div_data = _read_json_optional(Path(rsi_div_json)) if rsi_div_json else None
     mainboard_index_data = _read_json_optional(Path(mainboard_index_json)) if mainboard_index_json else None
@@ -829,7 +843,7 @@ def build_daily_screener(
     raw_benchmarks: dict[str, list[RawBar]] = {}
     benchmarks: dict[str, list[AdjustedBar]] = {}
     for bm in HKEX_BENCHMARKS:
-        raw_bm = _load_one_kline(bm, cache_dir, offline=offline, refresh=refresh)
+        raw_bm = _load_one_kline(bm, cache_dir, offline=offline, refresh=refresh, count=effective_count)
         raw_benchmarks[bm] = raw_bm
         adj_bm, _ = build_multiplicative_adjusted_bars(raw_bm)
         benchmarks[bm] = adj_bm
@@ -863,7 +877,7 @@ def build_daily_screener(
     fetch_codes = [str(item["code"]).zfill(5) for item in universe_items_sorted]
 
     def _pass1_one(code: str) -> tuple[str, str, list[tuple[str, float]]]:
-        raw_bars = _load_one_kline(f"hk{code}", cache_dir, offline=offline, refresh=refresh)
+        raw_bars = _load_one_kline(f"hk{code}", cache_dir, offline=offline, refresh=refresh, count=effective_count)
         if not raw_bars:
             return code, "", []
         adj_bars, _ = build_multiplicative_adjusted_bars(raw_bars)
@@ -907,7 +921,7 @@ def build_daily_screener(
         "hsi_ret60": hsi_ret60_map,
         "xs_top_decile_by_date": xs_top_decile_by_date,
     }
-    print(f"[pass1] universe={len(universe_items_sorted)} xs_dates={len(xs_top_decile_by_date)} elapsed={time.time()-t0:.1f}s", flush=True)
+    print(f"[pass1] universe={len(universe_items_sorted)} count={effective_count} xs_dates={len(xs_top_decile_by_date)} elapsed={time.time()-t0:.1f}s", flush=True)
 
     regime_section = _build_regime_section(benchmarks, summary_data)
     current_hsi_regime = str(regime_section.get("regime") or "sideways")
@@ -926,7 +940,7 @@ def build_daily_screener(
 
     for item in universe_items_sorted:
         code = str(item["code"]).zfill(5)
-        raw_bars = _read_cached_kline(cache_dir, f"hk{code}")
+        raw_bars = _read_cached_kline(cache_dir, f"hk{code}", count=effective_count)
         row, is_stale, is_sub1, is_liq10m = _process_single_stock(
             item,
             raw_bars,
@@ -1008,6 +1022,12 @@ def main(argv: list[str] | None = None) -> int:
         help="Max concurrent threads when fetching live klines on cold cache",
     )
     parser.add_argument(
+        "--count",
+        type=int,
+        default=MAX_KLINE_COUNT,
+        help=f"Trading days per stock to fetch/read (clamped to 260..{MAX_KLINE_COUNT}, default: {MAX_KLINE_COUNT})",
+    )
+    parser.add_argument(
         "--refresh",
         action="store_true",
         help="Bypass disk cache and refresh universe + klines from live endpoints",
@@ -1060,6 +1080,7 @@ def main(argv: list[str] | None = None) -> int:
         cache_dir=args.cache_dir,
         out_path=args.out,
         workers=args.workers,
+        count=args.count,
         refresh=args.refresh,
         offline=args.offline,
         summary_json=args.summary_json,

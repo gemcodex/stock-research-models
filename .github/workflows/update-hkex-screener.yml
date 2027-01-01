@@ -11,7 +11,7 @@ permissions:
 jobs:
   update-hkex-screener:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -26,6 +26,7 @@ jobs:
           python3 scripts/update_hkex_screener_daily.py \
             --cache-dir "${RUNNER_TEMP}/hkex_screener_cache" \
             --out data/hkex-screener-daily.json \
+            --count 420 \
             --workers 20 \
             --min-active 2000 \
             --min-sub1 500
@@ -60,5 +61,13 @@ jobs:
           git add data/hkex-screener-daily.json
           if ! git diff --cached --quiet; then
             git commit -m "chore: refresh HKEX daily quant screener snapshot"
-            git push origin main
+            for attempt in 1 2 3; do
+              if git pull --rebase --autostash origin main && git push origin main; then
+                exit 0
+              fi
+              echo "Push attempt ${attempt} failed; retrying..."
+              sleep 5
+            done
+            echo "ERROR: failed to push after 3 attempts" >&2
+            exit 1
           fi

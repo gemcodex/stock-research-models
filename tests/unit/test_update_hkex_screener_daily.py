@@ -516,9 +516,69 @@ def test_workflow_file_requirements() -> None:
     assert "15 10 * * 1-5" in txt
     assert "workflow_dispatch" in txt
     assert "python-version: '3.12'" in txt
+    assert "timeout-minutes: 30" in txt
+    assert "--count 420" in txt
+    assert "git pull --rebase --autostash origin main" in txt
     assert "pip install" not in txt
     assert "totalMainboardActive" in txt
     assert "sub1HkdCount" in txt
     assert "minPriceHkd" in txt
     assert "priceFloorRemoved" in txt
     assert "data/hkex-screener-daily.json" in txt
+
+
+def test_count_420_cache_loading_and_invariants(tmp_path: Path) -> None:
+    cache_dir = tmp_path / "cache_420"
+    kdir = cache_dir / "klines"
+    kdir.mkdir(parents=True, exist_ok=True)
+    dates = _trading_dates(420)
+    closes_idx = [20000.0 + i * 5.0 for i in range(420)]
+    closes_sub1 = [0.35 + (i % 7) * 0.004 for i in range(420)]
+    closes_ge1 = [25.0 + i * 0.05 for i in range(420)]
+
+    def _write_kline_count(symbol: str, rows: list[list], cnt: int = 420) -> None:
+        payload = {"code": 0, "msg": "", "data": {symbol: {"day": rows}}}
+        (kdir / f"{symbol}_{cnt}.json").write_text(json.dumps(payload), encoding="utf-8")
+
+    for bm in ("hkHSI", "hkHSTECH", "hkHSCEI", "hk02800", "hk03033"):
+        _write_kline_count(bm, _make_series(dates, closes_idx, volume=10_000_000.0, amount_10k=100_000.0))
+    _write_kline_count("hk03800", _make_series(dates, closes_sub1, volume=5_000_000.0, amount_10k=1800.0))
+    _write_kline_count("hk00700", _make_series(dates, closes_ge1, volume=2_000_000.0, amount_10k=5000.0))
+    # Also verify fallback to *_2000.json when *_420.json is absent
+    _write_kline_count("hk00005", _make_series(dates, closes_ge1, volume=1_500_000.0, amount_10k=4000.0), cnt=2000)
+
+    universe = {
+        "listDate": "31/12/2026",
+        "items": [
+            {"code": "03800", "name": "協鑫科技", "category": "EQ", "lot": 1000, "shortSell": True},
+            {"code": "00700", "name": "騰訊控股", "category": "EQ", "lot": 100, "shortSell": True},
+            {"code": "00005", "name": "匯豐控股", "category": "EQ", "lot": 400, "shortSell": True},
+        ],
+    }
+    (cache_dir / "hkex_universe.json").write_text(json.dumps(universe, ensure_ascii=False), encoding="utf-8")
+
+    out_path = tmp_path / "daily_420.json"
+    rc = daily.main([
+        "--cache-dir", str(cache_dir),
+        "--out", str(out_path),
+        "--count", "420",
+        "--offline",
+        "--summary-json", str(tmp_path / "missing_summary.json"),
+        "--rsi-div-json", str(tmp_path / "missing_rsi.json"),
+        "--mainboard-index-json", str(tmp_path / "missing_idx.json"),
+        "--tech-screener-json", str(tmp_path / "missing_tech.json"),
+    ])
+    assert rc == 0
+    data = json.loads(out_path.read_text(encoding="utf-8"), parse_constant=lambda t: (_ for _ in ()).throw(ValueError(t)))
+    assert set(data["meta"].keys()) == REQUIRED_META_KEYS
+    assert data["meta"]["totalMainBoard"] == 3
+    assert data["meta"]["totalMainboardActive"] == 3
+    assert data["meta"]["sub1HkdCount"] == 1
+    assert data["meta"]["minPriceHkd"] is None
+    assert data["meta"]["priceFloorRemoved"] is True
+    by_code = {r["code"]: r for r in data["stocks"]}
+    assert set(by_code.keys()) == {"03800", "00700", "00005"}
+    for r in data["stocks"]:
+        assert set(r.keys()) == REQUIRED_STOCK_KEYS
+        assert r["rawClose"] is not None and r["rawClose"] > 0
+
