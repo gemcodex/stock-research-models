@@ -1,31 +1,31 @@
-# HKEX 港股技術分析 8 年實證回測與「100 倍好用」雙模式篩選器｜1030 與 1031 現行靜態交接書（v2 待合併 PR 版）
+# HKEX 港股技術分析 8 年實證回測與「100 倍好用」雙模式篩選器｜1030 與 1031 現行靜態交接書（v2 已上線＋v3 待合併 PR 版）
 
-**核心結論**：在 v1 已合併上線（PR #4、`main@df230e9`、Merge Commit `c2d4b715a31de86025fd3c2e32d42aa7dc0957f9`）的基礎上，本輪由 `anthonylam1031@gmail.com`（1031 接手 v2 角色）完成 **v2 全部四項優先清單並建立獨立分支 `feat/hkex-quant-screener-v2`（待 Don 審閱後合併，絕不自動合併 `main`）**。實作涵蓋：v1 線上桌面與手機 UX 獨立覆核與 3 項缺陷修復、`[1.00, 10.00]` 港元合法半仙價 `.xx5` 全鏈路 3 位小數對齊、Tab 2 多倉位組合層資金曲線模擬器（87,545 筆 OOS 交易與 JS／Python 雙端精準對齊）、真實每日南向港股通資金流雷達與個股持股／淨流入欄位、港交所官方已除牌股歸檔（404 隻主板股，解決舊代碼重用與 GEM 混入）以及 Node.js 24 GitHub Actions 升級版暫存檔 `docs/workflow-v2-node24.yml`（因 `GH_WRITE_TOKEN` 缺 `workflow` scope，附一鍵套用指令）。全程嚴守 **2A 修訂（`minPriceHkd: null`）** 與 **6A 靜態交接紅線（零觸碰三個自動接力系統檔）**。
+**核心結論**：本輪已完成兩大階段。第一階段，**v2 PR #6 已合併至 `main`（Merge Commit `0948bd59cf9eab7573f412199129a7f2b5f45de9`）並正式上線 GitHub Pages**（部署 Run `53120608268` 成功、5 大生產端點全數 HTTP 200、線上雙視窗 Playwright `LIVE_V2_PROD_SMOKE_OK`、且手動觸發 `Update HKEX Daily Quant Screener` Run `53121052159` 於 3 分 23 秒成功推送 `a953096`，實證同目錄退市歸檔計數回退 `308` 隻正常運作）。第二階段，已於新分支 **`feat/hkex-quant-screener-v3`** 完成兩項量化突破並提交待審閱 PR（不自動合併 `main`）：其一，將 308 隻披露易官方非重用已除牌主板股全數納入 8 年回測消除大部分倖存者偏差（`2,781` 隻股票、`1,060,457` 合格股日、`897` 筆 OOS 退市股交易、`92` 筆 `delisted_last_bar` 強制平倉），發現 24 策略中位數拖累僅 **`-0.36 bps`**（趨勢動能策略幾乎不受影響，深度超賣 `F3b` 承壓 `-11.92` 至 `-19.31 bps`）；其二，於 Tab 2 組合模擬器新增嚴格因果之 **RS 動能／20 日均成交額排隊優先序（對比 FIFO 代碼順序）**，前四強 500,000 港元 10 槽 50 bps 實盤由 FIFO **`-44.39%`（MDD `52.65%`）** 反轉為 RS 優先 **`+82.03%`（MDD `26.76%`、+126.41 pp）** 及 `cash_100` **`+97.56%`**（同時誠實揭露前五大盈利股貢獻 `83.1%` 淨利潤及 `10M–36M` 港元中細價滑點風險）。全程嚴守 **2A 修訂（`minPriceHkd: null`）** 與 **6A 紅線（三個自動接力系統檔零觸碰）**。
 
 ---
 
 ## 一、目標和範圍
 
-**1、v2 交付邊界與未改動區域**：本次僅改動授權公開倉庫 `gemcodex/stock-research-models` 之分支 `feat/hkex-quant-screener-v2`，`rsi-divergence/`、`models/`、`screener/screener.js`、`screener/indicators.js` 及其他 workflows 均維持 **零 diff**。所有數據僅來自授權端點 `proxy.finance.qq.com/ifzqgtimg/appstock/app/newfqkline/get` 及港交所／披露易一級官方來源，後端 `scripts/` 維持純 Python 3.12 stdlib。
+**1、兩階段交付邊界**：第一階段合併已核准的 v2 PR #6 至 `main`（保留 `feat/hkex-quant-screener-v2` 分支）並完成生產端到端覆核；第二階段於 `feat/hkex-quant-screener-v3` 實作因果排序配額與含 308 隻已除牌股的 8 年回測，**不改動** `.github/workflows/`、`rsi-divergence/`、`models/`、`screener/screener.js`、`screener/indicators.js` 及 `data/hkex-screener-daily.json`。所有數據僅來自授權端點 `proxy.finance.qq.com/ifzqgtimg/appstock/app/newfqkline/get` 與港交所／披露易一級官方來源。
 
-**2、六項鎖定決策與 v2 延續狀態**
+**2、六項鎖定決策與現行狀態**
 
 | 決策編號 | 現行落地狀態 |
 | :--- | :--- |
-| 1A 入口方案 | v1 已上線；v2 原地增強 `screener/`（新增 `portfolio-sim.js` 並強化南向、退市歸檔與手機 3 頁籤可見度），保留既有 `screener.js`／`indicators.js` 零修改。 |
-| 2A 修訂股票池 | 持續強制執行：僅設滯後 20 日均成交額 1,000 萬港元流動性門檻，**`minPriceHkd: null`、`priceFloorRemoved: true`**；日常覆蓋 `2,473` 隻主板股（含 `1,193` 隻低於 1 港元活躍股），不預設隱藏。 |
-| 3A 週期與成本 | 維持雙軌週期、恒指熊市現金防守（`RG`）及 50／75／100 bps 雙邊成本壓力測試；組合模擬器亦同步支援 50／75／100 bps 及 `all`／`gte_1_hkd` 等 2A 分層對照。 |
-| 4A 互動功能 | v2 新增南向資金流雷達與篩選器、半仙價 `.xx5` 統一顯示、Tab 2 組合層資金曲線模擬器（8 項 KPI 4×2 卡片、HSI／02800 對照、年度拆解）及已除牌／長期停牌歸檔面板。 |
-| 5A 交付切分 | v1（PR #4）已封存於 `main`；v2 改動集中於 `feat/hkex-quant-screener-v2` 並提交獨立 PR #6 供審閱。 |
+| 1A 入口方案 | v2 已於生產網址 `gemcodex.github.io/stock-research-models/screener/` 運行；v3 於 PR 中新增排隊優先序與倖存者偏差對照面板，`screener.js`／`indicators.js` 零修改。 |
+| 2A 修訂股票池 | 持續強制執行 **`minPriceHkd: null`、`priceFloorRemoved: true`**；實證亦證明於因果 RS 排隊下，包含低於 1 港元股（`+82.03%`、MDD `26.76%`）明顯優於排除版 `gte_1_hkd`（`+64.59%`、MDD `33.03%`），改善 `+17.43 pp`。 |
+| 3A 週期與成本 | 維持雙軌週期、恒指熊市防守（`RG`）及 50／75／100 bps 雙邊成本壓力測試。 |
+| 4A 互動功能 | Tab 2 新增 `#ps-rank-mode`（RS 動能／20 日均成交額／FIFO 基準）、`[data-ps="rank-diff"]` A/B 比較列，以及 `#q-surv-audit-box` 倖存者偏差實證對照表。 |
+| 5A 交付切分 | v2（PR #6）已上線 `main`；v3 已切獨立分支並提交 PR 待 Don 審閱合併。 |
 | 6A 靜態交接紅線 | **嚴禁改動、覆寫或留言於**自動接力狀態機 `1AMeR_Qz5BlTbMn-bqR7UJyOf5u6ADL-m`、執行看板 `1xJlTv2oD3nJCTh27sz5KfDY5ztkWkp9F` 及 Don 派工指令板 `1LtTtwR29pNe9lmtzG_Dj2IC_KyfsTvTx-XAmzHTb5ig`。 |
 
-表註：本文件全篇禁用貨幣符號字元，統一以「港元」或「HKD」標示；`gdrive` CLI 本機通道綁定為 `anthonylam1030@gmail.com`，本次任務屬 `1031` 接手 v2 角色並如實標註。
+表註：全篇禁用貨幣符號字元，統一以「港元」或「HKD」標示；本機 `gdrive` CLI 通道綁定 `anthonylam1030@gmail.com`，並如實標記執行角色。
 
 ---
 
 ## 二、資料截點／更新時間
 
-**3、數據與實測時間基準**：港交所現行主板名單檔期為 `04/01/2027`（最新收市截點 `2026-12-31`）；每日掃描 `data/hkex-screener-daily.json`（`schemaVersion: "1.1.0"`）生成於 `2027-01-01 15:06 HKT`；已除牌歸檔 `data/hkex-delisted-archive.json` 更新於 `2027-01-01 15:08 HKT`；回測摘要 `data/hkex-backtest-summary.json` 重算於 `2027-01-01 15:13 HKT`（IS `2019-11-01` 至 `2023-12-31`、Purge 60 日、OOS `2024-04-01` 至 `2026-12-31`，共 678 交易日）；南向資金市場 `T+0` 與個股 CCASS `T+2` 截點均為 `2026-12-31`（指紋防重複機制自動將 CCASS 前 1 日基準回溯至 `2026-12-29`，前 5 日基準為 `2026-12-21`）。
+**3、數據與部署時間基準**：PR #6 合併時間為 `2027-01-01T09:40:03Z`（`17:40 HKT`）；線上 `data/hkex-screener-daily.json` 由 Actions Run `53121052159` 刷新於 `2027-01-01 17:47 HKT`（收市截點 `2026-12-31`、`southbound.status="ok"`、`ccassPrev1dDate="2026-12-29"`、`totalNetInflowM=11793.65`、`delistedArchiveCount=308`）；v3 含退市股 8 年回測摘要與 OOS 組合磁帶生成於 `2027-01-01 17:56 HKT`（IS `2019-11-01` 至 `2023-12-31`、Purge 60 日、OOS `2024-04-01` 至 `2026-12-31`，共 678 交易日）。
 
 ---
 
@@ -35,99 +35,101 @@
 
 | 項目類型 | 現行識別與狀態 |
 | :--- | :--- |
-| 授權 Git 倉庫與 v2 分支 | `/home/antigravity/gemcodex/stock-research-models`（分支 `feat/hkex-quant-screener-v2`，切自 `origin/main@df230e9`） |
-| 關鍵版本與 PR | v1 已合併 PR #4（Merge `c2d4b715a31de86025fd3c2e32d42aa7dc0957f9`、首輪每日 CI `df230e9`）；v2 PR #6 待審閱（主提交 `946d5bf37907853451d424266d511ecfad98022e`） |
-| v2 新增／升級數據檔 | `data/hkex-screener-daily.json`（`3,643,022` bytes）、`data/hkex-delisted-archive.json`（`111,830` bytes）、`data/hkex-portfolio-oos-trades.json`（`1,834,805` bytes）、`data/hkex-backtest-summary.json`（`298,550` bytes，核心指標與 v1 零差異） |
-| 線上 v1 生產網址 | `gemcodex.github.io/stock-research-models/screener/`（仍服務 v1，待 Don 核准合併 PR #6 後自動部署 v2） |
-| Drive 交接資料夾 | `04_程式網站與驗收工具/HKEX技術分析回測與篩選器_雙活協作`（ID：`17GGeNXSa3N4bfbhWT3Frf259l7BrFi_t`） |
-| 交接書與同步誌 | `00_`（`1MVfFmlNpklBi2tdK-X5j7OaE6L1Y4ASP`，與 `docs/handoff-1030-to-1031.md` 同步）；`12_` 同步誌（`1Wak1HFQ3gOH8dZ7caZyXxfxGHM2n2uwR`，本輪追加 `**16、**`） |
-| 保留歷史快照（未刪改） | `01_` 藍圖（`1hOBFFlKtZtGjaSXtDiV_zdrb8VtkCJm2`）、`02_` 報告（`13ARpuKCF8xMvBV1w7UqERjjtepEuQSVR`）、`03_` 摘要（`1te3pw-DCRHz0zhUx8B0r0ig9g2u2ZoIN`）、`04_` 基線快照（`1Aug12jSDsrP5n-7nEd5eShYx7ODRQAqB`）、`05_` v1 快照（`1Dhgu6xvGCexyE8xpLu3fbL4BKG-wtg9s`） |
+| 線上生產 `main`（v2） | PR #6 合併 `0948bd59cf9eab7573f412199129a7f2b5f45de9`；Pages Run `53120608268` 成功；Actions 實跑 Run `53121052159` 提交 `a953096`（`feat/hkex-quant-screener-v2` 保留未刪） |
+| v3 開發分支與 PR | 分支 `feat/hkex-quant-screener-v3`（切自 `0948bd5`）；PR #7 待審閱（`open`、`mergeable: clean`，主提交 `be8dede4e9f6a85c47fa57fac82e32ec0a6f24a5`，絕不自動合併） |
+| v3 數據檔案體積 | `data/hkex-backtest-summary.json`（`309,087` bytes，`survivorshipMitigated: true`）、`data/hkex-portfolio-oos-trades.json`（`2,509,090` bytes = `2.39 MB`，`schemaVersion: "1.1.0"`，`88,381` 筆 OOS 交易） |
+| Node 24 工作流暫存 | `docs/workflow-v2-node24.yml`（因 `GH_WRITE_TOKEN` 缺 `workflow` scope，待 Don 執行 `cp docs/workflow-v2-node24.yml .github/workflows/update-hkex-screener.yml` 啟用 `@v7`） |
+| Drive 交接資料夾與檔案 | 資料夾 `17GGeNXSa3N4bfbhWT3Frf259l7BrFi_t`；`00_`（`1MVfFmlNpklBi2tdK-X5j7OaE6L1Y4ASP`）；`12_` 同步誌（`1Wak1HFQ3gOH8dZ7caZyXxfxGHM2n2uwR`，追加 `**17、**`） |
 
-表註：未授權倉庫（包括 `gemcodex/aurum-hk` 及 `gemcodex/gemcodex`）全數未觸碰。
+表註：`01_` 至 `05_` 歷史藍圖、報告與快照全數完整保留未刪改；未授權倉庫均未觸碰。
 
 ---
 
-## 四、已完成（v2 核心實作與實證發現）
+## 四、已完成（第一階段 v2 上線＋第二階段 v3 實證）
 
-**5、優先序 1｜v1 線上獨立覆核與介面修復**：於桌面 `1440×900` 與手機 `390×844` 獨立覆核線上 v1 並檢出 3 項瑕疵：半仙價 `.xx5` 顯示與成本不符、手機版 `.wb-tablist` 裁切 Tab 2 徽章與隱藏 Tab 3 且頂欄佔 4 列、桌面抽屜手數框折行。v2 已透過 `screener/screener.css` 全數修復（手機 3 欄網格頁籤全覽＋精簡頂欄、抽屜 `minmax(140px, 1fr)` 單行顯示 `3 手（3,000 股）`、組合模擬器 8 張 KPI 卡片採均衡 4×2 網格）。
+**5、第一階段｜PR #6 合併、Pages 部署與 Actions 實跑驗證**：PR #6 合併進 `main`（`0948bd5`）後，GitHub Pages Run `53120608268` 約 25 秒完成部署；五大生產端點（`screener/`、`daily`、`archive`、`portfolio`、`summary`）全數 HTTP 200 且符合 v2 schema；線上 Playwright 雙視窗冒煙測試 `LIVE_V2_PROD_SMOKE_OK`（桌面 `1440×900` 顯示 `2,473` 股、`BEAR`、南向 `+117.94 億`、`01228` `2.065 港元`／`2,065`、`24` 策略、組合 `283,290 港元`＋畫布 `1216×340`、退市 `404`/`308`＋`03333`「中國恒大」、舊池 `184` 股；手機 `390×844` 三頁籤各寬 `116px` 完整容納且 `sw=cw=bsw=390`）；隨後 `workflow_dispatch` 返回 HTTP 204，Run `53121052159` 於 3 分 23 秒成功刷新並提交 `a953096`。
 
-**6、優先序 2｜合法半仙價 `.xx5` 全鏈路 3 位小數對齊**：於 `scripts/update_hkex_screener_daily.py`（`_round_price()`：低於 1.0 港元 4 位、1.0 至 10.0 港元 3 位、高於 10.0 港元 2 位）、`screener/trade-card.js`（`formatHkdPrice()`）、`screener/mini-backtest.js`（`fmtPrice()`）及 `screener/hkex-quant.js`（列表、抽屜、CSV）統一精度。實盤驗證：`01228` 北海康成－Ｂ `rawClose=2.065`／`suggestedEntry=2.065`／`atrStop=1.745`／`lotEntryCostHkd=2065.0`；`03328` 交通銀行 `rawClose=9.015`／`lotEntryCostHkd=9015.0`；`00003` 香港中華煤氣 `rawClose=7.405`／`lotEntryCostHkd=7405.0`，顯示與入場金額分毫不差。
+**6、第二階段 A｜因果排隊優先序實證（`rs_desc` vs `liq_desc` vs `fifo_code`）**：`engine.py` 於 `build_market_context()` 以嚴格因果 `t` 計算全市場 RS 動能百分位（`1000` 至 `0`，進場仍為次日 `Open_{t+1}`）並於 `TradeRecord` 寫入 `signal_rs_pct` 與 `signal_adt20_m`；`portfolio.py` 與 `portfolio-sim.js` 同步支援三種確定性排序，且與 Python 端誤差 `< 1e-6`。以下為 **500,000 港元、10 槽、50 bps、前四強策略、`price_filter="all"`**（含 308 隻已除牌股、`2024-04-01` 至 `2026-12-31`）實盤對照：
 
-**7、優先序 3A｜真實每日南向港股通數據與雷達（`southbound.py`）**：直連港交所官方 `DailyStat` JS 及披露易 CCASS `mutualmarket.aspx?t=hk`（無任何非官方爬蟲或登入繞過），並設指紋防重複回溯守衛。截至 `2026-12-31` 實盤：`eligibleCount=1028`（主板交集 `983` 隻）、滬港通淨流入 `+5,885.63` 百萬港元、深港通 `+5,908.02` 百萬港元、總淨流入 `+11,793.65` 百萬港元（總成交 `51,778.05` 百萬、買入 `31,785.85` 百萬、賣出 `19,992.20` 百萬）、5 日累計 `+11,466.03` 百萬、20 日累計 `+32,071.30` 百萬（20 日歷史序列）；五大淨買入含 `01398`（`+1,662.8M`）、`01288`（`+1,553.76M`）、`02800`（`+1,243.72M`）、`00939`（`+1,035.42M`）、`02899`（`+915.32M`）；三大淨賣出為 `00100`（`-48.74M`）、`02723`（`-3.3M`）、`03690`（`-0.24M`）。個股抽檢：`00700` 持股 `12.3%`／1D `+283.98M`／5D `-1,183.63M`／活躍成交淨額 `+52.2M`；`00883` 持股 `22.25%`／1D `+269.85M`／5D `-833.89M`／活躍 `+145.31M`；`03328` 持股 `8.58%`／1D `+331.72M`／5D `+1,338.93M`。Tab 1 規則建立器亦新增 4 項南向欄位（預設空白維持 2A）。
-
-**8、優先序 3B｜Tab 2 多倉位組合層資金曲線模擬器（`portfolio.py`＋`portfolio-sim.js`）**：由 8 年回測引擎輸出緊湊列式交易帶 `data/hkex-portfolio-oos-trades.json`（`1.75 MB`，`87,545` 筆 OOS 交易、678 交易日），採零槓桿、槽位上限、同日平倉即時入帳、無日內插值（`realized_on_exit_book_nav`）及與 Python 端 `< 1e-6` 精度對齊。**關鍵實證發現（執行摩擦與槽位分配警告）**：儘管前四強策略（`F7b_RS_NEW_HIGH`、`F1b_MINERVINI_S2_RG`、`F7a_XS_RS_MOM`、`F6b_MTF_WK_RSI50_SQZ`）於無約束單筆口徑下 E50 均為 `+1.13%` 至 `+1.88%`，惟於 **500,000 港元、10 槽上限、50 bps、按代碼順序 FIFO 配額**之真實組合約束下表現顯著轉負（大量訊號因滿槽被跳過）。
-
-| 模擬設定（前四強／50 bps） | 關鍵實測結果 |
+| 排隊機制 × 熊市覆蓋 | 實盤模擬結果 |
 | :--- | :--- |
-| `native / all`（含低於 1 港元預設） | 期末 `283,290.37` 港元（總回報 `-43.34%`、CAGR `-18.69%`、Sharpe `-0.6401`、MDD `52.66%`／551 日、槽位使用率 `81.58%`、勝率 `32.68%`、執行 `306` 筆／滿槽跳過 `7,446` 筆／同代碼跳過 `255` 筆）。 |
-| `cash_100 / all`（熊市空倉防守） | 期末 `336,848.74` 港元（總回報 `-32.63%`、CAGR `-13.40%`、Sharpe `-0.4199`、MDD `41.14%`、執行 `290` 筆／熊市跳過 `137` 筆；MDD 大幅收窄 `11.52 pp`）。 |
-| `half_slots / all`（熊市減半槽位） | 期末 `306,317.40` 港元（總回報 `-38.74%`、CAGR `-16.34%`、Sharpe `-0.5465`、MDD `46.17%`、執行 `295` 筆）。 |
-| `native / gte_1_hkd`（排除低於 1 港元對照） | 期末 `305,170.71` 港元（總回報 `-38.97%`、CAGR `-16.46%`、Sharpe `-0.4913`、MDD `52.64%`、執行 `313` 筆／滿槽跳過 `7,186` 筆；較 `all` 改善 `+4.38 pp`）。 |
-| `cash_100 / gte_1_hkd`（雙重防守對照） | 期末 `364,274.86` 港元（總回報 `-27.15%`、CAGR `-10.89%`、Sharpe `-0.2705`、MDD `40.81%`、執行 `297` 筆／熊市跳過 `133` 筆）。 |
+| `fifo_code / native`（v2 基準） | 期末 `278,071.41` 港元（`-44.39%`、CAGR `-19.24%`、Sharpe `-0.6796`、MDD `52.65%`、`300` 執行／`7,544` 滿槽跳過） |
+| `fifo_code / cash_100` | 期末 `325,035.07` 港元（`-34.99%`、MDD `46.11%`、`284` 執行） |
+| `liq_desc / native`（20 日成交額優先） | 期末 `676,417.65` 港元（`+35.28%`、CAGR `+11.63%`、Sharpe `+0.7428`、MDD `18.61%`、`245` 執行／`7,617` 跳過） |
+| `liq_desc / cash_100` | 期末 `694,581.63` 港元（`+38.92%`、Sharpe `+0.8157`、MDD `18.61%`、`233` 執行） |
+| `rs_desc / native`（因果 RS 動能優先） | 期末 `910,128.03` 港元（`+82.03%`、CAGR `+24.37%`、Sharpe `+0.8784`、MDD `26.76%`、`266` 執行／`7,604` 跳過；較 FIFO `+126.41 pp`） |
+| `rs_desc / cash_100`（RS＋熊市空倉） | 期末 `987,779.32` 港元（`+97.56%`、CAGR `+28.14%`、Sharpe `+0.9885`、MDD `26.76%`、`259` 執行） |
 
-表註：全部數字均直接由 `hkex_backtest.portfolio.simulate_portfolio_curve` 基於實盤交易帶重算；此結果揭示「單筆等權正期望值 ≠ 槽位受限 FIFO 組合正回報」，後續 v3 可進一步實作訊號品質排序配額（如 RS 排名優先）。
+表註：**集中度與流動性風險誠實披露**：`rs_desc / native` 淨利潤 `+410,125` 港元（266 筆／104 勝）中，**前 5 大盈利股貢獻 `+340,645` 港元（佔淨利潤 `83.1%`）**，且皆屬日均成交 `10M–36M` 港元中細價股（`01723` `+273.94%`、`02225` `+104.26%`、`09963` `+73.23%`、`01228` `+70.37%`、`01716` `+68.28%`）；剔除單一極值 `01723` 後仍獲利 `+303,172` 港元，惟大資金實盤宜同步參考低回撤高流動性版本 `liq_desc`（MDD 僅 `18.61%`）。同場對照 `gte_1_hkd` 下 `rs_desc / native` 為 `+64.59%`（MDD `33.03%`），驗證保留低於 1 港元股具顯著正向貢獻。
 
-**9、優先序 3C｜已除牌股歸檔防倖存者偏差（`delisted_archive.py`）**：整合披露易官方 `inactivestock_sehk_c.json`／`_e.json`，嚴格排除 GEM `08xxx`（`8000 <= code_num < 9000`），遇歷史重複代碼時取最大發行人編號 `i`（確保 `03333` 映射至「中國恒大／EVERGRANDE」而非舊發行人「森源國際」，`00708` 映射「恒大汽車」），並設現役重用代碼碰撞守衛（如 `00020` 列入 `reusedCodes` 而不誤判為除牌）。實盤統計：主板退市名錄 `404` 隻、重用代碼 `172` 隻、取得騰訊 K 線 `359` 隻、落入 2018 年以來回測窗口 `308` 隻、未探測 `0` 隻、每日新增除牌 `0` 隻、長期停牌觀察（陳舊逾 30 日）`92` 隻。抽檢：`00011` 恒生銀行（`2026-01-14`、`154.3`）、`03333` 中國恒大（`2024-01-29`、`0.163`）、`00708` 恒大汽車（`2025-03-31`、`0.17`）、`02479` 天聚地合（`2025-03-31`、`65.0`）。
+**7、第二階段 B｜納入 308 隻已除牌股之倖存者偏差實證稽核**：全量母體擴充至 **`2,781` 隻**（現役主板 `2,473`＋非重用已除牌 **`308` 隻**，成功讀取 `308/308` 條歷史 K 線、`2,778` 隻載入、具合格流動性退市股 `247` 隻），總合格股日達 `1,060,457` 筆，累計產生退市股 IS 交易 `3,233` 筆、OOS 交易 **`897` 筆**（其中 **`92` 筆**以 `delisted_last_bar` 於最後交易日收市強平）。24 策略推廣分級維持 `17` 個 `watch`、`7` 個 `ineffective`，中位數 E50 拖累僅 **`-0.36 bps`**（介乎 `-19.31` 至 `+3.72 bps`）：
 
-**10、優先序 4｜GitHub Actions 升級 Node.js 24（暫存於 `docs/workflow-v2-node24.yml`）**：已備妥升級至 `actions/checkout@v7` 與 `actions/setup-python@v7`、加入 `--archive-out data/hkex-delisted-archive.json` 參數、維持 `timeout-minutes: 30` 與 3 次 rebase 推送重試並更新 Sanity Gate 及 git staging 之完整版本。因本機環境 `GH_WRITE_TOKEN` 僅有 `repo` scope 而無 `workflow` scope（`github` plugin 於本對話無 push 權限），PR #6 維持 `.github/workflows/update-hkex-screener.yml` 與 `main` 相同以免阻擋推送，並於 `scripts/update_hkex_screener_daily.py` 加入無 `--archive-out` 時自動讀取同目錄 `hkex-delisted-archive.json` 之 `inBacktestWindowCount` 回退；請 Don 於本機或具 `workflow` 權限環境執行 `cp docs/workflow-v2-node24.yml .github/workflows/update-hkex-screener.yml` 一鍵啟用。
+| 核心／拖累策略 | 僅現役 vs 含 308 退市股 E50（OOS） |
+| :--- | :--- |
+| `F7b_RS_NEW_HIGH` | `+1.13%` → `+1.12%`（`-1.19 bps`；退市 `32` 筆／強平 `4` 筆） |
+| `F1b_MINERVINI_S2_RG` | `+1.70%` → `+1.71%`（`+0.68 bps`；退市 `24` 筆／強平 `4` 筆） |
+| `F7a_XS_RS_MOM` | `+1.74%` → `+1.74%`（`-0.15 bps`；退市 `38` 筆／強平 `5` 筆） |
+| `F6b_MTF_WK_RSI50_SQZ` | `+1.88%` → `+1.81%`（`-6.94 bps`；退市 `21` 筆／強平 `5` 筆） |
+| `F3b_DEEP_OVERSOLD_BB_RG`（最大拖累） | 較僅現役下降 **`-19.31 bps`**（僅 1 筆退市交易，反映抄底極端超賣易踩雷） |
+| `F3b_DEEP_OVERSOLD_BB`（次大拖累） | 較僅現役下降 **`-11.92 bps`**（僅 1 筆退市交易） |
+
+表註：仍須保留兩項殘餘限制聲明：172 個現役重用代碼未能歸入退市回測，且清盤退市與私有化溢價退市均統一按最後交易日收市價（`delisted_last_bar`）結算。
 
 ---
 
 ## 五、已驗證
 
-**11、自動化測試、一致性校驗與視覺截圖**：`node --check` 通過 `screener/` 全部 **7／7** 支 JS 檔；單元測試 `/opt/pipx/bin/pytest tests/unit -q` 通過 **`198 passed, 1 skipped in 3.80s`**（涵蓋真實 27 組 JS／Python 組合模擬精準對齊、同日平倉案例、南向解析與指紋防重複、退市歸檔重複代碼／GEM／重用守衛、半仙價位四捨五入、現行 workflow 及暫存 `docs/workflow-v2-node24.yml` `@v7`、schema `1.1.0`、零貨幣符號與零禁用網域）；Playwright E2E `tests/e2e_screener_playwright.py` 回傳 **`E2E_SCREENER_PLAYWRIGHT_OK`**（`tab1CsvRows: 2473`、`tab1CsvCols: 47`、`legacyPoolRows: 184`、迷你回測畫布 `678×360` 32 色、手機 4 視圖全數 `sw=cw=bsw=390`、零 Console／Page／本機 4xx–5xx 錯誤）；視覺覆核 `tab1_desktop.png`（體制雷達＋南向雷達完整呈現）、`tab2_desktop_portfolio.png`（4×2 KPI 卡片均衡銳利）、`tab1_desktop_drawer_01228.png`（`2.065 港元`／`2,065 港元`／單行 `3 手（3,000 股）`）、`tab2_desktop_delisted.png`、`tab1_mobile.png` 與 `tab2_mobile.png` 全數達標。回測引擎亦透過重用預計算陣列與 Linux `fork` 平行處理將全量暖快取重算縮至約 4.5 分鐘，且 `data/hkex-backtest-summary.json` 僅時間戳更新、全部策略數值與 v1 完全一致。
+**8、全套自動化與視覺覆核紀錄**：JS 語法 `node --check` 通過 `7/7`；單元測試 `/opt/pipx/bin/pytest tests/unit -q` 通過 **`199 passed, 1 skipped in 4.42s`**（含真實 v3 OOS 交易帶跨 `rs_desc`／`liq_desc`／`fifo_code` 全數 JS／Python `< 1e-6` 對齊、單槽競爭優先序測試及 `delisted_last_bar` 單元測試）；Playwright E2E `tests/e2e_screener_playwright.py` 回傳 **`E2E_SCREENER_PLAYWRIGHT_OK`**（覆蓋 `#ps-rank-mode` 切換、`[data-ps="rank-diff"]` 更新、`#q-surv-audit-box` 顯示及手機 4 視圖全數 `sw=cw=bsw=390`、零錯誤）；已目視覆核 `tab2_desktop_portfolio.png`（`910,128 港元` 曲線跑贏 HSI 及 02800、4×2 KPI 銳利、A/B 列清晰）、`tab2_desktop_delisted.png`（倖存者偏差對照表完整）及 `tab2_mobile.png`（更新版聲明零溢位）。
 
 ---
 
 ## 六、待核實／阻塞
 
-**12、現階段限制與後續觀察項**：第一，已除牌股歸檔已建立索引與前端展示，惟尚未取得退市股完整歷史逐日復權 K 線重跑 8 年全母體回測（`--include-delisted-archive` 介面已預留），因此現行回測指標仍存在一定倖存者偏差；第二，組合模擬器採代碼順序 FIFO 配額且為收市平倉記帳口徑（`realized_on_exit_book_nav`），尚未含訊號評分排序或盤中盯市淨值插值；第三，PR #6 合併至 `main` 後，仍須於首次每日 `18:15 HKT` Actions 排程實跑時觀察南向 `DailyStat`／CCASS 與退市名錄在 GitHub runner 環境的穩定度與連線耗時。
+**9、殘餘風險與工程限制**：第一，`rs_desc` 策略雖在實證中大勝 FIFO，但前 5 筆盈利佔 `83.1%` 且偏中細價（`10M–36M` 港元成交額），未加入動態市場衝擊成本模型，實盤應搭配最大單股成交參與率與風險預算；第二，本機 `GH_WRITE_TOKEN` 缺 `workflow` scope，故 `docs/workflow-v2-node24.yml`（`@v7` Node.js 24＋每日自動提交退市歸檔）仍待 Don 套用；第三，退市回測尚未涵蓋 172 個重用代碼歷史分段，且全量 2,781 股冷快取重算耗時約 10 分鐘（暖快取大幅縮短）。
 
 ---
 
 ## 七、下一步
 
-**13、待 Don 審閱與 v3 候選路線**：第一步，由 Don 審閱並決定是否合併 PR #6 至 `main`（合併後將自動觸發 GitHub Pages 部署 v2）；第二步，於具 `workflow` scope 環境套用 `cp docs/workflow-v2-node24.yml .github/workflows/update-hkex-screener.yml` 並觀察首輪每日 Actions `@v7` 實跑南向及歸檔欄位輸出；第三步，v3 可優先評估「依 RS／指標評分排序分配槽位（取代 FIFO 代碼順序）」以實證能否扭轉組合層拖累，並分批將 `308` 隻窗口內退市股完整日線納入 `--include-delisted-archive` 回測消弭倖存者偏差；第四步，可依需要補充 `gemcodex/gemcodex` 首頁連入連結及每季自動重算。
+**10、待 Don 決策與 v4 候選方向**：第一步，審閱並決定是否合併 v3 PR #7 至 `main`（合併後將自動觸發 GitHub Pages 部署 v3）；第二步，於具 `workflow` scope 環境執行 `cp docs/workflow-v2-node24.yml .github/workflows/update-hkex-screener.yml` 啟用 Node.js 24 `@v7` 與每日自動更新退市歸檔；第三步，v4 可評估「RS × 流動性雙因子綜合評分（結合 `liq_desc` 低回撤與 `rs_desc` 高動能）」及動態市場衝擊滑點模型，檢驗能否降低前 5 大盈利股集中度。
 
 ---
 
 ## 八、驗收
 
-**14、九項標準交付摘要表**
+**11、九項標準交付摘要表**
 
 | 交付欄位 | 本輪實況紀錄 |
 | :--- | :--- |
-| 日期時間（香港） | 2027-01-01 15:23 HKT |
-| 帳戶與階段 | `anthonylam1031@gmail.com`（1031 接手 v2 角色；`gdrive` CLI 通道為 `anthonylam1030@gmail.com`）｜v2 四項優先清單全部實作完成並提交 PR #6（不合併 `main`） |
-| 現行檔版本 | 分支 `feat/hkex-quant-screener-v2`（切自 `df230e9`，遠端 `main@c3a8f27`，PR #6 `mergeable: clean`、主提交 `946d5bf37907853451d424266d511ecfad98022e`）；Drive `00_` 現行交接與 `12_` 第 `**16、**` 條同步更新 |
-| 改動分頁及格位 | 新增 `scripts/hkex_backtest/{portfolio,southbound,delisted_archive}.py`、`screener/portfolio-sim.js`、`data/{hkex-delisted-archive,hkex-portfolio-oos-trades}.json`、`docs/workflow-v2-node24.yml`；修改 `data_loader.py`、`engine.py`、`run_hkex_backtest.py`、`update_hkex_screener_daily.py`、`verify_drive_handoff.py`、`screener/{index.html,screener.css,hkex-quant.js,trade-card.js,mini-backtest.js,rule-builder.js}`、`data/{hkex-screener-daily,hkex-backtest-summary}.json`、`tests/` 及本交接檔；**零改動** `.github/workflows/`、`rsi-divergence/`、`models/`、`screener.js`、`indicators.js` |
-| 原值／重算值 | 半仙價 `01228` `rawClose` 由 2 位 `2.06` 統一為 3 位 `2.065`（對齊 `lotEntryCostHkd=2065.0`）；組合模擬器揭露前四強 10 槽 FIFO 實盤 `-43.34%`（`native/all`）對比 `cash_100/all` `-32.63%`（MDD 收窄 `11.52 pp`）；退市歸檔修正 `03333` 由「森源國際」校正為「中國恒大」並排除 GEM `08xxx`（主板 `404` 隻、未探測 `0` 隻）；摘要 JSON 核心數值與 v1 零差異 |
-| 來源 | 授權 `proxy.finance.qq.com`、港交所官方 `DailyStat` JS、披露易 CCASS `mutualmarket.aspx` 與 `inactivestock_sehk_c.json`／`_e.json` |
-| 測試 | `node --check` 7/7；`pytest tests/unit -q` `198 passed, 1 skipped`；Playwright `E2E_SCREENER_PLAYWRIGHT_OK`＋6 張實圖覆核通過；`verify_drive_handoff.py` 確認 6A 三檔零改動 |
-| 未完成 | PR #6 待 Don 審閱合併；套用 `docs/workflow-v2-node24.yml` 至 `.github/workflows/update-hkex-screener.yml`（需 `workflow` scope）並觀察首輪 Actions `@v7` 實跑；退市股全歷史 K 線回測與非 FIFO 排序配額（列為 v3 候選） |
-| 驗收結論 | **v2 代碼、實盤數據、測試與視覺覆核全部就緒**，維持嚴格 2A 與 6A 紅線，提請 PR #6 審閱 |
+| 日期時間（香港） | 2027-01-01 18:00 HKT |
+| 帳戶與階段 | `anthonylam1031@gmail.com`（1031 角色；`gdrive` CLI 通道為 `anthonylam1030@gmail.com`）｜Phase 1 v2 PR #6 合併上線驗證完畢；Phase 2 v3 分支開發與實證完畢並開 PR（不自動合併） |
+| 現行檔版本 | 線上 `main`：PR #6 Merge `0948bd5`＋Actions `a953096`；v3 分支 `feat/hkex-quant-screener-v3`（切自 `0948bd5`，遠端 `main@a953096`，PR #7 主提交 `be8dede4e9f6a85c47fa57fac82e32ec0a6f24a5`） |
+| 改動分頁及格位 | v3 共 13 檔：`data_loader.py`、`engine.py`、`portfolio.py`、`run_hkex_backtest.py`、`portfolio-sim.js`、`hkex-quant.js`、`screener.css`、`hkex-backtest-summary.json`、`hkex-portfolio-oos-trades.json`、`tests/` 3 檔與本檔；零改動 `.github/workflows/`、`rsi-divergence/`、`models/`、`screener.js`、`indicators.js`、`hkex-screener-daily.json` |
+| 原值／重算值 | 組合排隊（前四強 500,000／10 槽／50 bps）：FIFO `-44.39%` → `liq_desc` `+35.28%`（MDD `18.61%`）→ `rs_desc` `+82.03%`（MDD `26.76%`、+126.41 pp）；含 308 退市股 24 策略中位數拖累 `-0.36 bps`（`F3b_RG` `-19.31 bps`） |
+| 來源 | 授權 `proxy.finance.qq.com`、披露易官方 `inactivestock_sehk_c.json`／`_e.json`、港交所 `DailyStat` JS 及披露易 CCASS |
+| 測試 | v2 線上 5 端點 HTTP 200＋`LIVE_V2_PROD_SMOKE_OK`＋Actions Run `53121052159` 成功；v3 `node --check` 7/7、`pytest` `199 passed, 1 skipped`、Playwright `E2E_SCREENER_PLAYWRIGHT_OK`＋3 張實圖覆核、`verify_drive_handoff.py` `VERIFY_DRIVE_HANDOFF_OK` |
+| 未完成 | v3 PR #7 待 Don 審閱合併；套用 `docs/workflow-v2-node24.yml`（需 `workflow` scope）；RS×流動性複合評分與衝擊滑點（v4 候選） |
+| 驗收結論 | **v2 已穩定上線生產環境**；**v3 代碼、實證數據、集中度披露、測試與視覺覆核全部就緒**，提請 PR 審閱 |
 
-表註：所有數值、檔案大小與測試輸出均源自本輪工具實測結果，無虛構或佔位符。
+表註：所有數值均來自本輪工具實測與原子寫入 JSON 檔案，無虛構或佔位符。
 
 ---
 
 ## 九、交回
 
-**15、後續接手指引**：合併前請勿直接覆寫 `main`；任何帳戶後續接手時請先讀本檔 `00_`（`1MVfFmlNpklBi2tdK-X5j7OaE6L1Y4ASP`）、`12_HKEX與跨項目_對話同步誌.md`（`1Wak1HFQ3gOH8dZ7caZyXxfxGHM2n2uwR`）末尾及 PR #6 審閱意見，於 `12_` 以「只追加、不刪改」原則記錄下一條，並嚴格遵守 6A 三個受保護自動接力檔零觸碰。
+**12、後續接手指引**：請勿自動合併 v3 PR #7 至 `main`；任何帳戶後續接手時請先讀本檔 `00_`（`1MVfFmlNpklBi2tdK-X5j7OaE6L1Y4ASP`）、`12_HKEX與跨項目_對話同步誌.md`（`1Wak1HFQ3gOH8dZ7caZyXxfxGHM2n2uwR`）第 `**17、**` 條及 v3 PR #7 審閱意見，並嚴守 6A 三檔零觸碰。
 
 ---
 
 ## 參考來源
 
-線上生產篩選器（v1 GitHub Pages）：https://gemcodex.github.io/stock-research-models/screener/
-GitHub Pull Request #6（v2 待審閱）：https://github.com/gemcodex/stock-research-models/pull/6
+線上生產篩選器（v2 已上線）：https://gemcodex.github.io/stock-research-models/screener/
+GitHub Pull Request #7（v3 待審閱）：https://github.com/gemcodex/stock-research-models/pull/7
+GitHub Pull Request #6（v2 已合併）：https://github.com/gemcodex/stock-research-models/pull/6
+GitHub Pages 部署 Run `53120608268`：https://github.com/gemcodex/stock-research-models/actions/runs/53120608268
+GitHub Actions 每日掃描實跑 Run `53121052159`：https://github.com/gemcodex/stock-research-models/actions/runs/53121052159
 GitHub Pull Request #4（v1 已合併）：https://github.com/gemcodex/stock-research-models/pull/4
-授權倉庫 `gemcodex/stock-research-models`：https://github.com/gemcodex/stock-research-models
-港交所官方南向每日統計（DailyStat JS）：https://www.hkex.com.hk/eng/csm/DailyStat/data_tab_daily_20261231e.js
-披露易港股通持股紀錄（CCASS）：https://www3.hkexnews.hk/sdw/search/mutualmarket.aspx?t=hk
 披露易已除牌股份名錄（中文）：https://www1.hkexnews.hk/ncms/script/eds/inactivestock_sehk_c.json
-披露易已除牌股份名錄（英文）：https://www1.hkexnews.hk/ncms/script/eds/inactivestock_sehk_e.json
 Drive 專案交接資料夾：https://drive.google.com/drive/folders/17GGeNXSa3N4bfbhWT3Frf259l7BrFi_t
-`00_HKEX技術分析回測與篩選器_1030與1031現行交接.md`：https://drive.google.com/file/d/1MVfFmlNpklBi2tdK-X5j7OaE6L1Y4ASP/view
-`05_hkex_100x_screener_and_pipeline_snapshot.tar.gz`（v1 快照）：https://drive.google.com/file/d/1Dhgu6xvGCexyE8xpLu3fbL4BKG-wtg9s/view
-`12_HKEX與跨項目_對話同步誌.md`：https://drive.google.com/file/d/1Wak1HFQ3gOH8dZ7caZyXxfxGHM2n2uwR/view
+現行交接書 `00_`：https://drive.google.com/file/d/1MVfFmlNpklBi2tdK-X5j7OaE6L1Y4ASP/view
+對話同步誌 `12_`：https://drive.google.com/file/d/1Wak1HFQ3gOH8dZ7caZyXxfxGHM2n2uwR/view

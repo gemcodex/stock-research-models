@@ -548,11 +548,27 @@ def verify_desktop(base_url: str, summary: dict[str, Any]) -> list[str]:
         assert page.locator('#lab-portfolio-panel [data-ps="yearly-tbody"] tr').count() > 0, (
             "Portfolio Simulator yearly breakdown table should have rows"
         )
+        # v3 rankMode switching (rs_desc -> liq_desc -> fifo_code) and A/B diff bar
+        assert page.locator("#ps-rank-mode").count() == 1, "Missing #ps-rank-mode selector"
+        rank_diff_rs = page.locator('[data-ps="rank-diff"]').inner_text()
+        assert "RS 動能排名優先" in rank_diff_rs or "FIFO" in rank_diff_rs, f"Unexpected rank-diff: {rank_diff_rs}"
+        kpi_rs = page.locator('#lab-portfolio-panel [data-ps="kpis"]').inner_text()
+        page.select_option("#ps-rank-mode", "liq_desc")
+        page.wait_for_timeout(200)
+        kpi_liq = page.locator('#lab-portfolio-panel [data-ps="kpis"]').inner_text()
+        assert kpi_rs != kpi_liq, "Switching #ps-rank-mode rs_desc -> liq_desc should update KPIs"
+        page.select_option("#ps-rank-mode", "fifo_code")
+        page.wait_for_timeout(200)
         kpi_native = page.locator('#lab-portfolio-panel [data-ps="kpis"]').inner_text()
+        assert kpi_liq != kpi_native, "Switching #ps-rank-mode liq_desc -> fifo_code should update KPIs"
+        assert "v2 基準" in page.locator('[data-ps="rank-diff"]').inner_text()
+        page.select_option("#ps-rank-mode", "rs_desc")
+        page.wait_for_timeout(200)
+        kpi_rs2 = page.locator('#lab-portfolio-panel [data-ps="kpis"]').inner_text()
         page.select_option("#ps-bear", "cash_100")
         page.wait_for_timeout(200)
         kpi_cash = page.locator('#lab-portfolio-panel [data-ps="kpis"]').inner_text()
-        assert kpi_native != kpi_cash, "Changing #ps-bear native -> cash_100 should update KPIs"
+        assert kpi_rs2 != kpi_cash, "Changing #ps-bear native -> cash_100 should update KPIs"
         page.select_option("#ps-price", "gte_1_hkd")
         page.wait_for_timeout(200)
         kpi_gte1 = page.locator('#lab-portfolio-panel [data-ps="kpis"]').inner_text()
@@ -569,6 +585,8 @@ def verify_desktop(base_url: str, summary: dict[str, Any]) -> list[str]:
         page.wait_for_selector("#q-delisted-tbody tr", timeout=15000)
         delisted_panel = page.locator("#lab-delisted-panel")
         check_no_banned_host_or_dollar(delisted_panel.inner_text(), "desktop #lab-delisted-panel")
+        assert page.locator("#q-surv-audit-box").is_visible(), "Expected #q-surv-audit-box survivorship comparison section"
+        assert "倖存者偏差實證對照" in delisted_panel.inner_text()
         page.locator("#q-delisted-search").fill("00011")
         page.wait_for_timeout(150)
         delisted_row_txt = page.locator("#q-delisted-tbody").inner_text()

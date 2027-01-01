@@ -1743,6 +1743,50 @@
       <td>${isFiniteNum(s.lastKnownClose) ? fmtHkdRawNum(s.lastKnownClose) : "—"}</td>
     </tr>`).join("");
 
+    const survAudit = state.summary && state.summary.survivorshipAudit ? state.summary.survivorshipAudit : null;
+    let survHtml = "";
+    if (survAudit) {
+      const deltas = Array.isArray(survAudit.strategyDeltas) ? survAudit.strategyDeltas : [];
+      const top4Ids = ["F7b_RS_NEW_HIGH", "F1b_MINERVINI_S2_RG", "F7a_XS_RS_MOM", "F6b_MTF_WK_RSI50_SQZ"];
+      const picked = top4Ids.map((id) => deltas.find((d) => d.id === id)).filter(Boolean);
+      const rows = (picked.length ? picked : deltas.slice(0, 4)).map((d) => {
+        const baseStr = isFiniteNum(d.activeOosE50) ? `${(d.activeOosE50 * 100 >= 0 ? "+" : "")}${(d.activeOosE50 * 100).toFixed(2)}%` : "—";
+        const curStr = isFiniteNum(d.withDelistedOosE50) ? `${(d.withDelistedOosE50 * 100 >= 0 ? "+" : "")}${(d.withDelistedOosE50 * 100).toFixed(2)}%` : "—";
+        const deltaStr = isFiniteNum(d.deltaBps) ? `${d.deltaBps > 0 ? "+" : ""}${d.deltaBps.toFixed(1)} bps` : "—";
+        const dCls = isFiniteNum(d.deltaBps) ? (d.deltaBps >= 0 ? "up" : "down") : "";
+        return `<tr>
+          <th scope="row">${esc(d.id)}</th>
+          <td>${esc(baseStr)}</td>
+          <td>${esc(curStr)}</td>
+          <td class="${dCls}"><strong>${esc(deltaStr)}</strong></td>
+          <td>${fmtInt(d.delistedOosTrades)} / ${fmtInt(d.delistedLastBarOos)}</td>
+        </tr>`;
+      }).join("");
+
+      survHtml = `
+        <div class="q-surv-audit-box" id="q-surv-audit-box">
+          <div class="q-surv-audit-head">
+            <h3>倖存者偏差實證對照（僅現役 vs 含已除牌主板股）</h3>
+            <span class="q-muted-note">已納入非重用除牌股 ${fmtInt(survAudit.delistedLoadedCount)} 隻 · 合格流動性 ${fmtInt(survAudit.delistedEligibleCount)} 隻 · OOS 退市股交易 ${fmtInt(survAudit.totalDelistedTradesOos)} 筆（delisted_last_bar 強制平倉 ${fmtInt(survAudit.totalDelistedLastBarOos)} 筆）</span>
+          </div>
+          ${rows ? `<div class="table-wrap q-delisted-table-wrap" tabindex="0" role="region" aria-label="倖存者偏差實證對照表">
+            <table class="screener-table q-mini-table q-delisted-table q-surv-audit-table">
+              <thead>
+                <tr>
+                  <th scope="col">核心策略</th>
+                  <th scope="col">僅現役 E50</th>
+                  <th scope="col">含退市股 E50</th>
+                  <th scope="col">差額 (bps)</th>
+                  <th scope="col">OOS 退市 / 強平</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>` : ""}
+        </div>
+      `;
+    }
+
     els.labDelistedPanel.innerHTML = `
       <div class="q-section-head">
         <div>
@@ -1759,6 +1803,7 @@
         <div class="q-anomaly-item"><span>每日新增除牌追蹤</span><strong>${fmtInt(meta.dailyRemovedCount)}</strong></div>
         <div class="q-anomaly-item"><span>長期停牌警示 (≥30日)</span><strong>${fmtInt(meta.longSuspendedCount)}</strong></div>
       </div>
+      ${survHtml}
       ${reusedHtml}
       <div class="q-delisted-toolbar">
         <div class="q-delisted-search-wrap">
@@ -2624,6 +2669,9 @@
       renderLabLeaderboard();
       if (state.portfolioTape) {
         mountPortfolioSimulator();
+      }
+      if (state.delistedArchive) {
+        renderDelistedArchive();
       }
     } else {
       els.labMetaSub.textContent = sumErr ? `回測摘要載入失敗（${sumErr}）` : "無回測摘要數據";

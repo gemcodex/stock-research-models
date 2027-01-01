@@ -79,8 +79,11 @@
     const priceFilter = options.priceFilter === "gte_1_hkd" || options.priceFilter === "lt_1_hkd"
       ? options.priceFilter
       : "all";
+    const rankMode = options.rankMode === "rs_desc" || options.rankMode === "liq_desc"
+      ? options.rankMode
+      : "fifo_code";
 
-    // Build day-indexed candidate entries: [sOrder, codeIdx, exitIdx, netRet]
+    // Build day-indexed candidate entries: [sOrder, codeIdx, exitIdx, netRet, rsVal, liqVal]
     const entriesByDay = new Array(nDays);
     for (let d = 0; d < nDays; d += 1) entriesByDay[d] = [];
 
@@ -93,6 +96,8 @@
       const rArr = col.r || [];
       const pArr = col.p || [];
       const cArr = col.c || [];
+      const rsArr = Array.isArray(col.rs) ? col.rs : null;
+      const lArr = Array.isArray(col.l) ? col.l : null;
       for (let i = 0; i < eArr.length; i += 1) {
         const ei = Number(eArr[i]);
         if (!Number.isInteger(ei) || ei < 0 || ei >= nDays) continue;
@@ -103,15 +108,33 @@
         if (!Number.isInteger(xi) || xi < ei) xi = ei;
         if (xi >= nDays) xi = nDays - 1;
         const ci = Number(cArr[i]);
+        const rsVal = rsArr && i < rsArr.length ? Number(rsArr[i]) : 500;
+        const liqVal = lArr && i < lArr.length ? Number(lArr[i]) : 0;
         const netRet = (Number(rArr[i]) / 10000) - costRatio;
-        entriesByDay[ei].push([sOrder, ci, xi, netRet]);
+        entriesByDay[ei].push([sOrder, ci, xi, netRet, rsVal, liqVal]);
       }
     }
 
     for (let d = 0; d < nDays; d += 1) {
       const list = entriesByDay[d];
       if (list.length > 1) {
-        list.sort((a, b) => (a[0] !== b[0] ? a[0] - b[0] : a[1] - b[1]));
+        if (rankMode === "rs_desc") {
+          list.sort((a, b) => (
+            a[4] !== b[4] ? b[4] - a[4]
+              : a[5] !== b[5] ? b[5] - a[5]
+                : a[0] !== b[0] ? a[0] - b[0]
+                  : a[1] - b[1]
+          ));
+        } else if (rankMode === "liq_desc") {
+          list.sort((a, b) => (
+            a[5] !== b[5] ? b[5] - a[5]
+              : a[4] !== b[4] ? b[4] - a[4]
+                : a[0] !== b[0] ? a[0] - b[0]
+                  : a[1] - b[1]
+          ));
+        } else {
+          list.sort((a, b) => (a[0] !== b[0] ? a[0] - b[0] : a[1] - b[1]));
+        }
       }
     }
 
@@ -294,6 +317,7 @@
     }
 
     return {
+      rankMode,
       equityHkd: equityHkd.map((v) => roundTo(v, 2)),
       drawdownPct,
       openSlots,
@@ -334,6 +358,11 @@
     const defaultTop4 = DEFAULT_ALPHA_TOP4.filter((id) => availIds.includes(id));
     const initSelected = defaultTop4.length ? defaultTop4 : availIds.slice(0, 4);
 
+    const hasRankCols = availIds.some((id) => {
+      const col = tape && tape.strategies && tape.strategies[id];
+      return Boolean(col && Array.isArray(col.rs) && col.rs.length > 0);
+    });
+
     const state = {
       selected: new Set(initSelected),
       initialCapitalHkd: 500000,
@@ -341,6 +370,7 @@
       costBps: Number(options.costBps) === 75 || Number(options.costBps) === 100 ? Number(options.costBps) : 50,
       bearOverlay: "native",
       priceFilter: "all", // Strict 2A default: includes < 1 HKD
+      rankMode: hasRankCols ? "rs_desc" : "fifo_code",
       showHsi: true,
       show02800: true,
       hoverIdx: -1,
@@ -413,6 +443,14 @@
                 <option value="lt_1_hkd">僅低於 1 港元股份</option>
               </select>
             </div>
+            <div class="hkex-ps-field">
+              <label for="ps-rank-mode">滿槽排隊優先序（v3）</label>
+              <select id="ps-rank-mode" name="rankMode" class="ctrl-select">
+                <option value="rs_desc"${state.rankMode === "rs_desc" ? " selected" : ""}>RS 動能排名優先（v3 推薦）</option>
+                <option value="liq_desc"${state.rankMode === "liq_desc" ? " selected" : ""}>20 日均成交額優先</option>
+                <option value="fifo_code"${state.rankMode === "fifo_code" ? " selected" : ""}>代碼順序 FIFO（v2 基準）</option>
+              </select>
+            </div>
           </div>
           <div class="hkex-ps-bench-row">
             <span class="q-inline-label">基準曲線對照：</span>
@@ -429,6 +467,7 @@
       </form>
 
       <div class="hkex-ps-kpis" data-ps="kpis" role="status" aria-live="polite"></div>
+      <div class="hkex-ps-rank-diff" data-ps="rank-diff" role="status" aria-live="polite"></div>
 
       <div class="chart-hud hkex-ps-hud" data-ps="hud">移動滑鼠或輕觸曲線圖檢視逐日組合淨值、基準對照與回撤</div>
       <div class="canvas-wrap hkex-ps-canvas-wrap">
@@ -457,10 +496,12 @@
     const elCost = containerEl.querySelector("#ps-cost");
     const elBear = containerEl.querySelector("#ps-bear");
     const elPrice = containerEl.querySelector("#ps-price");
+    const elRankMode = containerEl.querySelector("#ps-rank-mode");
     const elShowHsi = containerEl.querySelector("#ps-show-hsi");
     const elShow2800 = containerEl.querySelector("#ps-show-2800");
     const elSelCnt = containerEl.querySelector('[data-ps="sel-cnt"]');
     const elKpis = containerEl.querySelector('[data-ps="kpis"]');
+    const elRankDiff = containerEl.querySelector('[data-ps="rank-diff"]');
     const elHud = containerEl.querySelector('[data-ps="hud"]');
     const elCanvas = containerEl.querySelector('[data-ps="canvas"]');
     const elYearly = containerEl.querySelector('[data-ps="yearly-tbody"]');
@@ -711,18 +752,20 @@
       state.costBps = bps;
       state.bearOverlay = elBear.value;
       state.priceFilter = elPrice.value;
+      state.rankMode = elRankMode ? elRankMode.value : (hasRankCols ? "rs_desc" : "fifo_code");
       state.showHsi = Boolean(elShowHsi.checked);
       state.show02800 = Boolean(elShow2800.checked);
       elSelCnt.textContent = String(state.selected.size);
 
-      const sim = simulatePortfolioCurve(tape, {
+      const simOpts = {
         strategyIds: Array.from(state.selected),
         initialCapitalHkd: cap,
         maxPositions: slots,
         costBps: bps,
         bearOverlay: state.bearOverlay,
         priceFilter: state.priceFilter,
-      });
+      };
+      const sim = simulatePortfolioCurve(tape, { ...simOpts, rankMode: state.rankMode });
       state.lastSim = sim;
       const m = sim.metrics;
       const retCls = m.totalReturn >= 0 ? "up" : "down";
@@ -737,6 +780,25 @@
         <div class="hkex-ps-kpi"><span>執行 / 滿槽跳過</span><strong>${m.executedTrades.toLocaleString("en-US")} / ${m.skippedFullSlot.toLocaleString("en-US")} 筆</strong></div>
         <div class="hkex-ps-kpi"><span>平倉勝率</span><strong>${(m.winRate * 100).toFixed(1)}%</strong></div>
       `;
+
+      if (elRankDiff) {
+        const modeLabels = {
+          rs_desc: "RS 動能排名優先",
+          liq_desc: "20 日均成交額優先",
+          fifo_code: "代碼順序 FIFO（v2 基準）",
+        };
+        if (state.rankMode === "fifo_code") {
+          elRankDiff.innerHTML = `<span><strong>排隊機制對照：</strong>目前採用 <strong>代碼順序 FIFO（v2 基準）</strong>（累積總回報 ${fmtPct(m.totalReturn, 2, true)} · 最大回撤 -${(m.maxDrawdown * 100).toFixed(2)}%）。切換至 RS 或成交額優先可即時比較與 FIFO 基準差異。</span>`;
+        } else {
+          const fifoSim = simulatePortfolioCurve(tape, { ...simOpts, rankMode: "fifo_code" });
+          const fm = fifoSim.metrics;
+          const dRetPp = (m.totalReturn - fm.totalReturn) * 100;
+          const dMddPp = (m.maxDrawdown - fm.maxDrawdown) * 100; // negative = narrower MDD (better)
+          const retDCls = dRetPp >= 0 ? "up" : "down";
+          const mddDCls = dMddPp <= 0 ? "up" : "down";
+          elRankDiff.innerHTML = `<span><strong>排隊機制 A/B 對照（${escHtml(modeLabels[state.rankMode] || state.rankMode)} vs FIFO 基準）：</strong>總回報差異 <strong class="${retDCls}">${dRetPp > 0 ? "+" : ""}${dRetPp.toFixed(2)} pp</strong>（FIFO ${fmtPct(fm.totalReturn, 2, true)}）· 最大回撤差異 <strong class="${mddDCls}">${dMddPp > 0 ? "+" : ""}${dMddPp.toFixed(2)} pp</strong>（負值代表回撤收窄，FIFO -${(fm.maxDrawdown * 100).toFixed(2)}%）</span>`;
+        }
+      }
 
       elYearly.innerHTML = sim.yearlyReturns
         .map((y) => {
@@ -781,7 +843,7 @@
     }
 
     [elCap, elSlots].forEach((el) => el.addEventListener("change", recomputeAndRender));
-    [elCost, elBear, elPrice, elShowHsi, elShow2800].forEach((el) => el.addEventListener("change", recomputeAndRender));
+    [elCost, elBear, elPrice, elRankMode, elShowHsi, elShow2800].filter(Boolean).forEach((el) => el.addEventListener("change", recomputeAndRender));
 
     elCanvas.addEventListener("pointermove", (e) => {
       const lay = state.layout;

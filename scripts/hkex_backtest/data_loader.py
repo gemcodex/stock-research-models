@@ -758,6 +758,7 @@ def load_full_dataset_with_delisted(
         target_codes = [item["code"] for item in full_universe]
 
     # Step 2b: Optionally include archived non-reused delisted stocks (survivorship mitigation)
+    delisted_codes: set[str] = set()
     if delisted_archive_path is not None:
         arch_p = Path(delisted_archive_path)
         if arch_p.exists():
@@ -792,8 +793,12 @@ def load_full_dataset_with_delisted(
                     uni_by_code[c5] = stub
                     target_codes.append(c5)
                     active_set.add(c5)
+                    delisted_codes.add(c5)
             except (OSError, ValueError):
                 pass
+
+    delisted_included_count = len(delisted_codes)
+    active_mainboard_count = len(full_universe) if limit_codes is None else (len(target_codes) - delisted_included_count)
 
     # Step 3: Fetch up to 2,000 daily raw bars concurrently across target stocks
     raw_stocks: dict[str, list[RawBar]] = {}
@@ -820,6 +825,7 @@ def load_full_dataset_with_delisted(
     universe_out: dict[str, dict[str, Any]] = {}
     stocks_out: dict[str, list[AdjustedBar]] = {}
     stocks_loaded = 0
+    delisted_loaded_count = 0
     active_stocks_count = 0
     stale_stocks_count = 0
     sub1_hkd_count = 0
@@ -837,6 +843,8 @@ def load_full_dataset_with_delisted(
 
         if raw_bars:
             stocks_loaded += 1
+            if code in delisted_codes:
+                delisted_loaded_count += 1
         if staleness["is_stale"]:
             stale_stocks_count += 1
         else:
@@ -857,6 +865,9 @@ def load_full_dataset_with_delisted(
             "adjustment_method": "multiplicative_total_return",
             "market_latest_date": market_latest_date,
             "universe_count": len(target_codes),
+            "active_mainboard_count": active_mainboard_count,
+            "delisted_included_count": delisted_included_count,
+            "delisted_loaded_count": delisted_loaded_count,
             "stocks_loaded": stocks_loaded,
             "active_stocks_count": active_stocks_count,
             "stale_stocks_count": stale_stocks_count,

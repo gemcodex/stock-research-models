@@ -85,6 +85,8 @@ class TradeRecord:
     split: str
     gross_return: float
     net_returns: dict[str, float]
+    signal_rs_pct: int = 500
+    signal_adt20_m: float = 0.0
 
 
 @dataclass
@@ -139,10 +141,13 @@ def build_market_context(
             closes = ind["closes"] if ind else [float(_field(b, "close")) for b in bars]
             dates = ind["dates"] if ind else [str(_field(b, "date")) for b in bars]
             vols = ind["vols"] if ind else [float(_field(b, "volume")) for b in bars]
-            amounts = [float(_field(b, "amount_hkd", 0.0)) for b in bars]
-            prefix = [0.0]
-            for a in amounts:
-                prefix.append(prefix[-1] + a)
+            amounts = ind["amounts"] if (ind and "amounts" in ind) else [float(_field(b, "amount_hkd", 0.0)) for b in bars]
+            if ind and "prefix_amt" in ind:
+                prefix = ind["prefix_amt"]
+            else:
+                prefix = [0.0]
+                for a in amounts:
+                    prefix.append(prefix[-1] + a)
             prefix_abs = [0.0] * len(bars)
             for j in range(1, len(bars)):
                 if closes[j - 1] > 0.0:
@@ -167,18 +172,26 @@ def build_market_context(
                 rs_scores_by_date.setdefault(dates[i], []).append((score, code))
 
     xs_top_decile_by_date: dict[str, set[str]] = {}
+    rs_pct_by_date: dict[str, dict[str, int]] = {}
     for dt, scored in rs_scores_by_date.items():
         if len(scored) < 5:
             continue
         scored.sort(key=lambda x: (-x[0], x[1]))
-        top_k = max(1, int(math.ceil(0.10 * len(scored))))
+        n_scored = len(scored)
+        top_k = max(1, int(math.ceil(0.10 * n_scored)))
         xs_top_decile_by_date[dt] = {code for _, code in scored[:top_k]}
+        denom = n_scored - 1
+        rs_pct_by_date[dt] = {
+            code: (int(round((denom - rank_idx) * 1000.0 / denom)) if denom > 0 else 500)
+            for rank_idx, (_, code) in enumerate(scored)
+        }
 
     return {
         "hsi_regime_map": hsi_regime_map,
         "hsi_close_map": hsi_close_map,
         "hsi_ret60": hsi_ret60,
         "xs_top_decile_by_date": xs_top_decile_by_date,
+        "rs_pct_by_date": rs_pct_by_date,
     }
 
 
@@ -360,6 +373,7 @@ def simulate_strategy(
         mctx = build_market_context(dataset, cfg, precomputed_ind=dict(precomputed_ind) if precomputed_ind else None)
     else:
         mctx = market_ctx
+    rs_pct_by_date = mctx.get("rs_pct_by_date") or {}
 
     hsi_regime_map: dict[str, str] = mctx.get("hsi_regime_map") or {}
     stress_bps = tuple(cfg.cost_stress_bps) if cfg.cost_stress_bps else (50.0, 75.0, 100.0)
@@ -412,6 +426,7 @@ def simulate_strategy(
             eligible_stock_days += 1
 
         meta_info = universe.get(code) or {}
+        is_delisted = bool(meta_info.get("isDelisted"))
         mcap_tier = classify_mcap_tier(meta_info.get("mcapYi"))
 
         stock_ctx = {"code": code, "bars": bars, "ind": ind, "universe": meta_info}
@@ -542,7 +557,7 @@ def simulate_strategy(
                     last_active -= 1
                 exit_idx = last_active
                 exit_price = closes[last_active]
-                exit_reason = "end_of_data"
+                exit_reason = "delisted_last_bar" if is_delisted else "end_of_data"
 
             gross_ret = exit_price / entry_price - 1.0
             net_returns = {
@@ -569,6 +584,8 @@ def simulate_strategy(
                     split=split_label,
                     gross_return=round(gross_ret, 8),
                     net_returns=net_returns,
+                    signal_rs_pct=int(rs_pct_by_date.get(dates[t], {}).get(code, 500)),
+                    signal_adt20_m=round(adt20 / 1_000_000.0, 2),
                 )
             )
             if split_label == "PURGE" and dates[exit_idx] >= cfg.oos_start:
