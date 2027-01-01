@@ -15,6 +15,7 @@ import functools
 import http.server
 import io
 import json
+import os
 from pathlib import Path
 import re
 import socketserver
@@ -27,9 +28,7 @@ from playwright.sync_api import Page, Response, sync_playwright
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SCREENSHOT_DIR = Path(
-    "/home/antigravity/.gemini/jetski/brain/"
-    "v1/default/jetski_remote_agents_3p_devbox/"
-    "84734245-296c-48d2-acfb-c94831791dc0/scratch/qa_screenshots"
+    os.environ.get("QA_SCREENSHOT_DIR", "/tmp/hkex_screener_qa_screenshots")
 )
 BANNED_HOST = "".join(["web", ".ifzq", ".gtimg.cn"])
 RULE_STORAGE_KEY = "gemcodex_hkex_quant_rules_v1"
@@ -204,7 +203,7 @@ def verify_desktop(base_url: str, summary: dict[str, Any]) -> list[str]:
         assert not page.locator("#panel-legacy").is_visible(), "Tab 3 (#panel-legacy) should be hidden by default"
         check_no_horizontal_overflow(page, "desktop tab1")
 
-        # 2. Verify Regime Radar displays bear regime accurately
+        # 2. Verify Regime Radar & Southbound Stock Connect Radar
         regime_text = page.locator("#hkex-regime-bar").inner_text()
         assert "bear" in regime_text.lower() or "熊市" in regime_text, (
             f"Expected bear regime in radar bar, got: {regime_text[:200]}"
@@ -213,10 +212,25 @@ def verify_desktop(base_url: str, summary: dict[str, Any]) -> list[str]:
         assert "3,528" in regime_text or "3528" in regime_text, "HSTECH close missing from regime bar"
         check_no_banned_host_or_dollar(page.locator("#panel-quant").inner_text(), "desktop #panel-quant")
 
+        sb_bar = page.locator("#hkex-southbound-bar")
+        assert sb_bar.is_visible(), "Expected #hkex-southbound-bar visible on Tab 1"
+        sb_text = sb_bar.inner_text()
+        assert "南向港股通" in sb_text and "2026-12-" in sb_text, f"Unexpected Southbound bar text: {sb_text[:200]}"
+        check_no_banned_host_or_dollar(sb_text, "desktop #hkex-southbound-bar")
+
         # 3. Verify 2A Amended: sub-1 HKD active stocks visible immediately on default load with 3-4dp
         total_match_text = page.locator("#q-match-summary").inner_text()
         total_default = parse_match_count(total_match_text)
         assert total_default >= 2400, f"Expected full Main Board (~2473) on default load, got {total_default}"
+
+        # Test Layer 5 Southbound filter narrows rows and reset restores total
+        page.select_option("#q-sb", "eligible")
+        page.wait_for_timeout(150)
+        sb_elig_cnt = parse_match_count(page.locator("#q-match-summary").inner_text())
+        assert 500 <= sb_elig_cnt < total_default, f"Unexpected Southbound eligible count: {sb_elig_cnt}"
+        page.locator("#q-reset-filters").click()
+        page.wait_for_timeout(150)
+        assert parse_match_count(page.locator("#q-match-summary").inner_text()) == total_default
 
         table_text = page.locator("#q-tbody").inner_text()
         assert "01728" in table_text, "Expected sub-1 HKD stock 01728 on default page 1"
@@ -224,7 +238,9 @@ def verify_desktop(base_url: str, summary: dict[str, Any]) -> list[str]:
         sub1_summary = page.locator("#q-sub1-summary").inner_text()
         assert "1,19" in sub1_summary or "119" in sub1_summary, f"Expected sub-1 HKD count summary, got: {sub1_summary}"
 
-        # Save Tab 1 desktop screenshot
+        # Save Tab 1 desktop screenshot (from top so Regime + Southbound radar bars are captured)
+        page.evaluate("window.scrollTo(0, 0)")
+        page.wait_for_timeout(150)
         shot = SCREENSHOT_DIR / "tab1_desktop.png"
         page.screenshot(path=str(shot), full_page=False)
         saved.append(shot.name)
@@ -355,6 +371,29 @@ def verify_desktop(base_url: str, summary: dict[str, Any]) -> list[str]:
         page.locator("#hkex-drawer-dialog button.close").click()
         page.wait_for_timeout(200)
         assert not page.locator("#hkex-drawer-dialog").evaluate("el => el.open"), "Drawer should close"
+
+        # 7b. Verify half-cent .xx5 3dp precision on 01228 (table + Trade Card drawer)
+        page.locator("#q-search").fill("01228")
+        page.wait_for_timeout(300)
+        row_1228_txt = page.locator('#q-tbody tr[data-q-open="01228"]').inner_text()
+        assert "2.065" in row_1228_txt, f"Expected 2.065 in 01228 table row, got: {row_1228_txt}"
+        page.locator('#q-tbody tr[data-q-open="01228"] button[data-q-open="01228"]').click()
+        page.wait_for_selector("#hkex-drawer-dialog[open]", timeout=10000)
+        page.wait_for_selector(".hkex-tc-card", timeout=10000)
+        page.wait_for_timeout(500)
+        d1228_sub = page.locator("#drawer-sub").inner_text()
+        d1228_tc = page.locator("#drawer-trade-card-mount").inner_text()
+        assert "2.065 港元" in d1228_sub, f"Expected '2.065 港元' in 01228 drawer subtitle, got: {d1228_sub}"
+        assert "2.065 港元" in d1228_tc and ("2,065" in d1228_tc), (
+            f"Expected 2.065 港元 and 2,065 lot cost in 01228 Trade Card, got: {d1228_tc[:400]}"
+        )
+        shot_1228 = SCREENSHOT_DIR / "tab1_desktop_drawer_01228.png"
+        page.screenshot(path=str(shot_1228), full_page=False)
+        saved.append(shot_1228.name)
+        page.locator("#hkex-drawer-dialog button.close").click()
+        page.wait_for_timeout(150)
+        page.locator("#q-reset-filters").click()
+        page.wait_for_timeout(200)
 
         # 8. Visual AND/OR Rule Builder + localStorage persistence + reload + clean reset
         page.locator("#hkex-rb-details > summary").click()
@@ -499,6 +538,49 @@ def verify_desktop(base_url: str, summary: dict[str, Any]) -> list[str]:
         page.screenshot(path=str(shot_lab), full_page=False)
         saved.append(shot_lab.name)
 
+        # 11b. Tab 2 v2 Portfolio Simulator & Delisted Archive
+        page.wait_for_selector('#lab-portfolio-panel [data-ps="canvas"]', timeout=20000)
+        page.wait_for_timeout(500)
+        ps_stats = canvas_stats(page, '#lab-portfolio-panel [data-ps="canvas"]')
+        assert ps_stats["nonZeroPixels"] > 100 and ps_stats["uniqueColors"] >= 4, (
+            f"Portfolio Simulator canvas appears blank or flat: {ps_stats}"
+        )
+        assert page.locator('#lab-portfolio-panel [data-ps="yearly-tbody"] tr').count() > 0, (
+            "Portfolio Simulator yearly breakdown table should have rows"
+        )
+        kpi_native = page.locator('#lab-portfolio-panel [data-ps="kpis"]').inner_text()
+        page.select_option("#ps-bear", "cash_100")
+        page.wait_for_timeout(200)
+        kpi_cash = page.locator('#lab-portfolio-panel [data-ps="kpis"]').inner_text()
+        assert kpi_native != kpi_cash, "Changing #ps-bear native -> cash_100 should update KPIs"
+        page.select_option("#ps-price", "gte_1_hkd")
+        page.wait_for_timeout(200)
+        kpi_gte1 = page.locator('#lab-portfolio-panel [data-ps="kpis"]').inner_text()
+        assert kpi_cash != kpi_gte1, "Changing #ps-price all -> gte_1_hkd should update KPIs"
+        page.select_option("#ps-bear", "native")
+        page.select_option("#ps-price", "all")
+        page.wait_for_timeout(200)
+        page.locator("#lab-portfolio-panel").scroll_into_view_if_needed()
+        page.wait_for_timeout(250)
+        shot_ps = SCREENSHOT_DIR / "tab2_desktop_portfolio.png"
+        page.screenshot(path=str(shot_ps), full_page=False)
+        saved.append(shot_ps.name)
+
+        page.wait_for_selector("#q-delisted-tbody tr", timeout=15000)
+        delisted_panel = page.locator("#lab-delisted-panel")
+        check_no_banned_host_or_dollar(delisted_panel.inner_text(), "desktop #lab-delisted-panel")
+        page.locator("#q-delisted-search").fill("00011")
+        page.wait_for_timeout(150)
+        delisted_row_txt = page.locator("#q-delisted-tbody").inner_text()
+        assert "00011" in delisted_row_txt, f"Expected 00011 in delisted search results, got: {delisted_row_txt}"
+        page.locator("#q-delisted-search").fill("")
+        page.wait_for_timeout(150)
+        delisted_panel.scroll_into_view_if_needed()
+        page.wait_for_timeout(250)
+        shot_del = SCREENSHOT_DIR / "tab2_desktop_delisted.png"
+        page.screenshot(path=str(shot_del), full_page=False)
+        saved.append(shot_del.name)
+
         # 12. Tab 3: Legacy 184-stock pool intact
         page.locator("#tab-legacy").click()
         page.wait_for_timeout(500)
@@ -557,6 +639,14 @@ def verify_mobile(base_url: str, summary: dict[str, Any]) -> list[str]:
         page.wait_for_selector("#q-tbody tr", timeout=20000)
         page.wait_for_timeout(400)
 
+        # Verify ALL 3 workbench tabs fit completely inside 390px viewport with zero clipping
+        for tid in ("#tab-quant", "#tab-lab", "#tab-legacy"):
+            box = page.locator(tid).bounding_box()
+            assert box is not None, f"Missing bounding box for {tid}"
+            assert box["x"] >= -0.5 and box["x"] + box["width"] <= 390.5, (
+                f"Mobile tab {tid} clips outside 390px viewport: {box}"
+            )
+
         m1 = check_no_horizontal_overflow(page, "mobile 390x844 tab1")
         shot_m1 = SCREENSHOT_DIR / "tab1_mobile.png"
         page.screenshot(path=str(shot_m1), full_page=False)
@@ -576,8 +666,12 @@ def verify_mobile(base_url: str, summary: dict[str, Any]) -> list[str]:
 
         # Tab 2 on mobile
         page.locator("#tab-lab").click()
-        page.wait_for_timeout(300)
+        page.wait_for_selector('#lab-portfolio-panel [data-ps="canvas"]', timeout=20000)
+        page.wait_for_timeout(400)
         m2 = check_no_horizontal_overflow(page, "mobile 390x844 tab2")
+        shot_m2 = SCREENSHOT_DIR / "tab2_mobile.png"
+        page.screenshot(path=str(shot_m2), full_page=False)
+        saved.append(shot_m2.name)
 
         # Tab 3 on mobile
         page.locator("#tab-legacy").click()

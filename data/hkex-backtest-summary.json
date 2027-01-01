@@ -1,6 +1,6 @@
 {
   "meta": {
-    "generatedAtHkt": "2027-01-01 08:36 HKT",
+    "generatedAtHkt": "2027-01-01 15:13 HKT",
     "schemaVersion": "1.0.0",
     "dataSource": "https://proxy.finance.qq.com/ifzqgtimg/appstock/app/newfqkline/get",
     "adjustmentMethod": "multiplicative_total_return",

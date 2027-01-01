@@ -24,9 +24,15 @@ _SCRIPTS_DIR = str(Path(__file__).resolve().parent)
 if _SCRIPTS_DIR not in sys.path:
     sys.path.insert(0, _SCRIPTS_DIR)
 
-from hkex_backtest.data_loader import DEFAULT_CACHE_DIR, TENCENT_KLINE_URL, load_full_dataset
+from hkex_backtest.data_loader import (
+    DEFAULT_CACHE_DIR,
+    TENCENT_KLINE_URL,
+    load_full_dataset,
+    load_full_dataset_with_delisted,
+)
 from hkex_backtest.engine import BacktestConfig, build_market_context, simulate_strategy
 from hkex_backtest.indicators import sma
+from hkex_backtest.portfolio import build_portfolio_oos_tape
 from hkex_backtest.stats import (
     compute_baselines,
     deflated_sharpe_ratio,
@@ -42,14 +48,32 @@ from hkex_backtest.strategies import (
 
 HKT = datetime.timezone(datetime.timedelta(hours=8))
 
+_FORK_CTX: dict[str, Any] = {}
 
-def _atomic_write_json(path: Path, data: Any) -> None:
+
+def _run_strategy_fork_worker(idx: int) -> tuple[int, Any]:
+    spec = STRATEGY_REGISTRY[idx]
+    res = simulate_strategy(
+        spec,
+        _FORK_CTX["eval_dataset"],
+        _FORK_CTX["config"],
+        market_ctx=_FORK_CTX["market_ctx"],
+        precomputed_ind=_FORK_CTX["precomputed_ind"],
+    )
+    return idx, res
+
+
+def _atomic_write_json(path: Path, data: Any, *, compact: bool = False) -> None:
+    import os
+
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(
-        json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False, sort_keys=False) + "\n",
-        encoding="utf-8",
-    )
+    if compact:
+        encoded = json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n"
+    else:
+        encoded = json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False, sort_keys=False) + "\n"
+    tmp.write_text(encoded, encoding="utf-8")
+    os.chmod(tmp, 0o644)
     tmp.replace(path)
 
 
@@ -101,17 +125,28 @@ def run_backtest(
     cache_dir: str,
     output_json: str,
     output_trades_dir: str | None = None,
+    output_portfolio_json: str | None = None,
+    include_delisted_archive: str | None = None,
     workers: int = 16,
     refresh: bool = False,
     sample_codes: list[str] | None = None,
 ) -> dict[str, Any]:
     config = BacktestConfig()
-    dataset = load_full_dataset(
-        cache_dir=cache_dir,
-        max_workers=workers,
-        refresh=refresh,
-        limit_codes=sample_codes,
-    )
+    if include_delisted_archive:
+        dataset = load_full_dataset_with_delisted(
+            cache_dir=cache_dir,
+            max_workers=workers,
+            refresh=refresh,
+            limit_codes=sample_codes,
+            delisted_archive_path=include_delisted_archive,
+        )
+    else:
+        dataset = load_full_dataset(
+            cache_dir=cache_dir,
+            max_workers=workers,
+            refresh=refresh,
+            limit_codes=sample_codes,
+        )
 
     stocks = dataset["stocks"]
     benchmarks = dataset["benchmarks"]
@@ -119,7 +154,11 @@ def run_backtest(
 
     # Precompute causal indicator arrays once per stock that ever reaches lagged 20D ADT >= threshold
     # (mathematically lossless: stocks with 0 eligible days can never trigger trades or risk alerts).
+    import multiprocessing as _mp
+    import os as _os
+    import threading as _threading
     import time as _time
+
     t_start = _time.time()
     precomputed_ind: dict[str, dict[str, Any]] = {}
     filtered_stocks: dict[str, list[Any]] = {}
@@ -136,7 +175,12 @@ def run_backtest(
         )
         if ever_eligible:
             filtered_stocks[code] = bars
-            precomputed_ind[code] = build_stock_indicators(bars)
+            ind = build_stock_indicators(bars)
+            ind["amounts"] = amounts
+            ind["prefix_amt"] = prefix
+            ind["raw_closes"] = [float(b.raw_close) for b in bars]
+            ind["raw_opens"] = [float(b.raw_open) for b in bars]
+            precomputed_ind[code] = ind
 
     print(
         f"[stage] precomputed {len(precomputed_ind)}/{len(stocks)} ever-eligible stocks in {_time.time() - t_start:.1f}s",
@@ -153,14 +197,57 @@ def run_backtest(
     per_strategy_per_period_sr: list[float] = []
     max_eligible_stock_days = 0
 
-    for spec in STRATEGY_REGISTRY:
-        res = simulate_strategy(
-            spec,
-            eval_dataset,
-            config,
-            market_ctx=market_ctx,
-            precomputed_ind=precomputed_ind,
+    n_strats = len(STRATEGY_REGISTRY)
+    use_fork_pool = (
+        _os.name == "posix"
+        and len(filtered_stocks) > 50
+        and _threading.active_count() == 1
+        and n_strats >= 4
+    )
+    sim_by_idx: dict[int, Any] = {}
+    if use_fork_pool:
+        n_procs = max(2, min(_os.cpu_count() or 2, 4))
+        _FORK_CTX.clear()
+        _FORK_CTX.update(
+            {
+                "eval_dataset": eval_dataset,
+                "config": config,
+                "market_ctx": market_ctx,
+                "precomputed_ind": precomputed_ind,
+            }
         )
+        try:
+            ctx = _mp.get_context("fork")
+            with ctx.Pool(processes=n_procs) as pool:
+                for done, (idx, res) in enumerate(
+                    pool.imap_unordered(_run_strategy_fork_worker, range(n_strats)),
+                    start=1,
+                ):
+                    sim_by_idx[idx] = res
+                    spec = STRATEGY_REGISTRY[idx]
+                    print(
+                        f"[stage] simulated {done}/{n_strats} {spec.id} trades={len(res.trades)} elapsed={_time.time() - t_start:.1f}s",
+                        flush=True,
+                    )
+        finally:
+            _FORK_CTX.clear()
+    else:
+        for idx, spec in enumerate(STRATEGY_REGISTRY):
+            res = simulate_strategy(
+                spec,
+                eval_dataset,
+                config,
+                market_ctx=market_ctx,
+                precomputed_ind=precomputed_ind,
+            )
+            sim_by_idx[idx] = res
+            print(
+                f"[stage] simulated {idx + 1}/{n_strats} {spec.id} trades={len(res.trades)} elapsed={_time.time() - t_start:.1f}s",
+                flush=True,
+            )
+
+    for idx, spec in enumerate(STRATEGY_REGISTRY):
+        res = sim_by_idx[idx]
         raw_results.append((spec, res))
         if res.eligible_stock_days > max_eligible_stock_days:
             max_eligible_stock_days = res.eligible_stock_days
@@ -342,6 +429,20 @@ def run_backtest(
         "riskSignals": risk_signals,
     }
 
+    if output_portfolio_json:
+        tape = build_portfolio_oos_tape(
+            raw_results,
+            benchmarks,
+            config,
+            hsi_regime_map=market_ctx.get("hsi_regime_map"),
+        )
+        _atomic_write_json(Path(output_portfolio_json), tape, compact=True)
+        print(
+            f"[stage] portfolio_oos_tape days={tape['meta']['tradingDays']} "
+            f"trades={tape['meta']['totalOosTrades']} out={output_portfolio_json}",
+            flush=True,
+        )
+
     _atomic_write_json(Path(output_json), summary)
     return summary
 
@@ -364,6 +465,16 @@ def main(argv: list[str] | None = None) -> int:
         "--output-trades-dir",
         default=None,
         help="Optional directory to write per-strategy detailed trade JSON files (keep outside git)",
+    )
+    parser.add_argument(
+        "--output-portfolio-json",
+        default=None,
+        help="Optional output path for compact columnar OOS portfolio tape JSON",
+    )
+    parser.add_argument(
+        "--include-delisted-archive",
+        default=None,
+        help="Optional path to hkex-delisted-archive.json to include non-reused delisted stocks",
     )
     parser.add_argument(
         "--workers",
@@ -392,6 +503,8 @@ def main(argv: list[str] | None = None) -> int:
         cache_dir=args.cache_dir,
         output_json=args.output_json,
         output_trades_dir=args.output_trades_dir,
+        output_portfolio_json=args.output_portfolio_json,
+        include_delisted_archive=args.include_delisted_archive,
         workers=args.workers,
         refresh=args.refresh,
         sample_codes=sample_list,

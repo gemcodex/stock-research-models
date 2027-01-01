@@ -85,14 +85,14 @@ def main() -> int:
     ):
         errors.extend(_check_doc(REPO_ROOT / doc_name))
 
-    # 3. Git safety check (must be on feat/hkex-quant-backtest-engine, zero banned host in hkex_backtest)
+    # 3. Git safety check (must be on authorized feat/hkex-quant-* branch or main)
     branch_proc = subprocess.run(
         ["git", "-C", str(REPO_ROOT), "rev-parse", "--abbrev-ref", "HEAD"],
         capture_output=True,
         text=True,
     )
     branch = branch_proc.stdout.strip()
-    if branch != "feat/hkex-quant-backtest-engine":
+    if not (branch.startswith("feat/hkex-quant-") or branch == "main"):
         errors.append(f"Unexpected git branch: {branch}")
 
     # 4. Live read-only 6A Google Drive immutability check

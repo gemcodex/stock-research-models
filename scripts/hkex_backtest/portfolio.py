@@ -1,0 +1,429 @@
+"""Portfolio-Level OOS Equity Curve Tape Builder & Slot-Constrained Simulator.
+
+Pure Python 3.12 standard library implementation mirroring ``screener/portfolio-sim.js``
+deterministically (< 1e-6 numerical tolerance). Zero leverage, realized-on-exit book
+NAV (no synthetic intratrade interpolation), strict 2A default (includes < 1 HKD).
+"""
+
+from __future__ import annotations
+
+import datetime
+import math
+from typing import Any, Mapping, Sequence
+
+PRICE_TIER_ENUM: tuple[str, ...] = ("lt_1_hkd", "1_to_5_hkd", "5_to_20_hkd", "gte_20_hkd")
+REGIME_ENUM: tuple[str, ...] = ("bear", "sideways", "bull")
+
+_PRICE_TIER_INDEX: dict[str, int] = {k: i for i, k in enumerate(PRICE_TIER_ENUM)}
+_REGIME_INDEX: dict[str, int] = {k: i for i, k in enumerate(REGIME_ENUM)}
+
+
+def _field(obj: Any, name: str, default: Any = None) -> Any:
+    if isinstance(obj, Mapping):
+        return obj.get(name, default)
+    return getattr(obj, name, default)
+
+
+def _norm_benchmark_nav(bars: Sequence[Any], dates: Sequence[str]) -> list[float]:
+    if not dates:
+        return []
+    close_by_date: dict[str, float] = {}
+    for b in bars:
+        dt = str(_field(b, "date", ""))
+        c = _field(b, "close")
+        if dt and isinstance(c, (int, float)) and math.isfinite(c) and c > 0:
+            close_by_date[dt] = float(c)
+
+    last_close: float | None = None
+    first_close: float | None = None
+    nav: list[float] = []
+    for dt in dates:
+        c = close_by_date.get(dt)
+        if c is not None:
+            last_close = c
+        if last_close is None:
+            nav.append(1.0)
+            continue
+        if first_close is None:
+            first_close = last_close
+        nav.append(round(last_close / first_close, 6) if first_close > 0 else 1.0)
+    return nav
+
+
+def build_portfolio_oos_tape(
+    raw_results: Sequence[tuple[Any, Any]],
+    benchmarks: Mapping[str, Sequence[Any]],
+    config: Any,
+    *,
+    hsi_regime_map: Mapping[str, str] | None = None,
+) -> dict[str, Any]:
+    """Build a compact columnar RFC 8259 OOS closed-trade tape for all strategies."""
+    oos_start = str(_field(config, "oos_start", "2024-04-01"))
+    oos_end = str(_field(config, "oos_end", "2026-12-31"))
+
+    hsi_bars = list(benchmarks.get("hkHSI") or [])
+    tracker_bars = list(benchmarks.get("hk02800") or [])
+
+    dates = sorted(
+        {
+            str(_field(b, "date", ""))
+            for b in hsi_bars
+            if oos_start <= str(_field(b, "date", "")) <= oos_end
+        }
+    )
+    if not dates:
+        # Fallback to trade dates if benchmark series is empty (e.g. tiny synthetic test)
+        dt_set: set[str] = set()
+        for _, res in raw_results:
+            for tr in _field(res, "trades", []):
+                if _field(tr, "split") == "OOS":
+                    ed = str(_field(tr, "entry_date", ""))
+                    xd = str(_field(tr, "exit_date", ""))
+                    if ed:
+                        dt_set.add(ed)
+                    if xd:
+                        dt_set.add(xd)
+        dates = sorted(dt_set)
+
+    date_idx_map = {d: i for i, d in enumerate(dates)}
+
+    # Build HSI regime integer series aligned to dates
+    if hsi_regime_map is None:
+        from .strategies import classify_hsi_regime
+
+        reg_map: dict[str, str] = {}
+        if hsi_bars:
+            regimes = classify_hsi_regime(hsi_bars)
+            for b, reg in zip(hsi_bars, regimes):
+                reg_map[str(_field(b, "date", ""))] = str(reg)
+    else:
+        reg_map = {str(k): str(v) for k, v in hsi_regime_map.items()}
+
+    hsi_regime: list[int] = []
+    last_reg_idx = 1  # sideways default
+    for d in dates:
+        if d in reg_map:
+            last_reg_idx = _REGIME_INDEX.get(reg_map[d], 1)
+        hsi_regime.append(last_reg_idx)
+
+    # Collect codes deterministically
+    codes_set: set[str] = set()
+    for _, res in raw_results:
+        for tr in _field(res, "trades", []):
+            if _field(tr, "split") == "OOS":
+                c = str(_field(tr, "code", "")).zfill(5)
+                codes_set.add(c)
+    codes = sorted(codes_set)
+    code_idx_map = {c: i for i, c in enumerate(codes)}
+
+    strategies_out: dict[str, dict[str, list[int]]] = {}
+    total_oos_trades = 0
+
+    for spec, res in raw_results:
+        sid = str(_field(spec, "id", _field(res, "strategy_id", "")))
+        e_arr: list[int] = []
+        x_arr: list[int] = []
+        r_arr: list[int] = []
+        p_arr: list[int] = []
+        g_arr: list[int] = []
+        c_arr: list[int] = []
+
+        oos_trades = [tr for tr in _field(res, "trades", []) if _field(tr, "split") == "OOS"]
+        oos_trades.sort(
+            key=lambda tr: (
+                str(_field(tr, "entry_date", "")),
+                str(_field(tr, "exit_date", "")),
+                str(_field(tr, "code", "")),
+            )
+        )
+        for tr in oos_trades:
+            ed = str(_field(tr, "entry_date", ""))
+            xd = str(_field(tr, "exit_date", ""))
+            if ed not in date_idx_map or xd not in date_idx_map:
+                continue
+            ei = date_idx_map[ed]
+            xi = date_idx_map[xd]
+            if xi < ei:
+                xi = ei
+            gross_ret = float(_field(tr, "gross_return", 0.0))
+            if not math.isfinite(gross_ret):
+                continue
+            code = str(_field(tr, "code", "")).zfill(5)
+            pt = str(_field(tr, "price_tier", "lt_1_hkd"))
+            reg = str(_field(tr, "regime", "sideways"))
+            e_arr.append(ei)
+            x_arr.append(xi)
+            r_arr.append(int(round(gross_ret * 10_000.0)))
+            p_arr.append(_PRICE_TIER_INDEX.get(pt, 0))
+            g_arr.append(_REGIME_INDEX.get(reg, 1))
+            c_arr.append(code_idx_map[code])
+
+        strategies_out[sid] = {
+            "e": e_arr,
+            "x": x_arr,
+            "r": r_arr,
+            "p": p_arr,
+            "g": g_arr,
+            "c": c_arr,
+        }
+        total_oos_trades += len(e_arr)
+
+    return {
+        "meta": {
+            "schemaVersion": "1.0.0",
+            "oosStart": oos_start,
+            "oosEnd": oos_end,
+            "tradingDays": len(dates),
+            "strategyCount": len(strategies_out),
+            "totalOosTrades": total_oos_trades,
+            "priceTierEnum": list(PRICE_TIER_ENUM),
+            "regimeEnum": list(REGIME_ENUM),
+            "returnUnit": "gross_bps",
+            "accountingBasis": "realized_on_exit_book_nav",
+            "minPriceHkd": None,
+            "priceFloorRemoved": True,
+        },
+        "dates": dates,
+        "codes": codes,
+        "benchmarks": {
+            "hsi": _norm_benchmark_nav(hsi_bars, dates),
+            "tracker02800": _norm_benchmark_nav(tracker_bars, dates),
+        },
+        "hsiRegime": hsi_regime,
+        "strategies": strategies_out,
+    }
+
+
+def simulate_portfolio_curve(
+    tape: Mapping[str, Any],
+    *,
+    strategy_ids: Sequence[str],
+    initial_capital_hkd: float = 500_000.0,
+    max_positions: int = 10,
+    cost_bps: float = 50.0,
+    bear_overlay: str = "native",
+    price_filter: str = "all",
+) -> dict[str, Any]:
+    """Deterministically simulate a zero-leverage slot-constrained OOS portfolio."""
+    dates: list[str] = list(tape.get("dates") or [])
+    n_days = len(dates)
+    hsi_regime: list[int] = list(tape.get("hsiRegime") or [1] * n_days)
+    strategies_map: Mapping[str, Mapping[str, Sequence[int]]] = tape.get("strategies") or {}
+
+    init_cap = max(1.0, float(initial_capital_hkd))
+    max_pos = max(1, int(max_positions))
+    cost_ratio = float(cost_bps) / 10_000.0
+    overlay = bear_overlay if bear_overlay in {"native", "cash_100", "half_slots"} else "native"
+    p_flt = price_filter if price_filter in {"all", "gte_1_hkd", "lt_1_hkd"} else "all"
+
+    # Build day-indexed candidate entries preserving (strategyOrderIdx, codeIdx) order
+    entries_by_day: list[list[tuple[int, int, int, float]]] = [[] for _ in range(n_days)]
+    for s_order, sid in enumerate(strategy_ids):
+        col = strategies_map.get(sid)
+        if not col:
+            continue
+        e_arr = col.get("e") or []
+        x_arr = col.get("x") or []
+        r_arr = col.get("r") or []
+        p_arr = col.get("p") or []
+        c_arr = col.get("c") or []
+        for idx in range(len(e_arr)):
+            ei = int(e_arr[idx])
+            if ei < 0 or ei >= n_days:
+                continue
+            pi = int(p_arr[idx])
+            if p_flt == "gte_1_hkd" and pi == 0:
+                continue
+            if p_flt == "lt_1_hkd" and pi != 0:
+                continue
+            xi = int(x_arr[idx])
+            if xi < ei:
+                xi = ei
+            if xi >= n_days:
+                xi = n_days - 1
+            ci = int(c_arr[idx])
+            net_ret = (float(r_arr[idx]) / 10_000.0) - cost_ratio
+            entries_by_day[ei].append((s_order, ci, xi, net_ret))
+
+    for d in range(n_days):
+        if len(entries_by_day[d]) > 1:
+            entries_by_day[d].sort(key=lambda t: (t[0], t[1]))
+
+    cash = init_cap
+    # open_positions entries: (exit_idx, code_idx, alloc_hkd, net_ret)
+    open_positions: list[tuple[int, int, float, float]] = []
+
+    equity_hkd: list[float] = []
+    drawdown_pct: list[float] = []
+    open_slots: list[int] = []
+    trades_closed_per_day: list[int] = [0] * n_days
+
+    peak = init_cap
+    max_dd = 0.0
+    cur_dd_days = 0
+    max_dd_days = 0
+
+    executed_trades = 0
+    winning_trades = 0
+    skipped_full_slot = 0
+    skipped_dup_code = 0
+    skipped_bear = 0
+
+    for d in range(n_days):
+        # (a) Close maturing positions on exit day d
+        if open_positions:
+            still_open: list[tuple[int, int, float, float]] = []
+            for pos in open_positions:
+                xi, ci, alloc, net_ret = pos
+                if xi == d:
+                    proceeds = alloc * max(0.0, 1.0 + net_ret)
+                    cash += proceeds
+                    trades_closed_per_day[d] += 1
+                    if net_ret > 0.0:
+                        winning_trades += 1
+                else:
+                    still_open.append(pos)
+            open_positions = still_open
+
+        # (b)-(e) Process day d candidates
+        cands = entries_by_day[d]
+        if cands:
+            is_bear = hsi_regime[d] == 0
+            eff_max_pos = max(1, max_pos // 2) if (overlay == "half_slots" and is_bear) else max_pos
+            open_codes = {pos[1] for pos in open_positions}
+            for _, ci, xi, net_ret in cands:
+                if ci in open_codes:
+                    skipped_dup_code += 1
+                    continue
+                if overlay == "cash_100" and is_bear:
+                    skipped_bear += 1
+                    continue
+                if len(open_positions) >= eff_max_pos:
+                    skipped_full_slot += 1
+                    continue
+                book_eq = cash + sum(pos[2] for pos in open_positions)
+                alloc = min(cash, book_eq / max_pos)
+                if alloc <= 0.0:
+                    skipped_full_slot += 1
+                    continue
+                cash -= alloc
+                open_codes.add(ci)
+                executed_trades += 1
+                if xi <= d:
+                    proceeds = alloc * max(0.0, 1.0 + net_ret)
+                    cash += proceeds
+                    trades_closed_per_day[d] += 1
+                    if net_ret > 0.0:
+                        winning_trades += 1
+                else:
+                    open_positions.append((xi, ci, alloc, net_ret))
+
+        book_eq_eod = cash + sum(pos[2] for pos in open_positions)
+        equity_hkd.append(book_eq_eod)
+        open_slots.append(len(open_positions))
+        if book_eq_eod > peak:
+            peak = book_eq_eod
+            cur_dd_days = 0
+        else:
+            if peak > 0.0 and book_eq_eod < peak:
+                cur_dd_days += 1
+                if cur_dd_days > max_dd_days:
+                    max_dd_days = cur_dd_days
+        dd = (peak - book_eq_eod) / peak if peak > 0.0 else 0.0
+        if dd > max_dd:
+            max_dd = dd
+        drawdown_pct.append(dd)
+
+    final_eq = equity_hkd[-1] if equity_hkd else init_cap
+    total_return = (final_eq / init_cap) - 1.0
+
+    # Daily return series for Sharpe / Sortino
+    daily_rets: list[float] = []
+    for i in range(1, n_days):
+        prev_e = equity_hkd[i - 1]
+        daily_rets.append((equity_hkd[i] / prev_e - 1.0) if prev_e > 0.0 else 0.0)
+
+    if n_days >= 2:
+        try:
+            span_days = (datetime.date.fromisoformat(dates[-1]) - datetime.date.fromisoformat(dates[0])).days
+            years = max(span_days / 365.25, 0.25)
+        except ValueError:
+            years = max(n_days / 252.0, 0.25)
+    else:
+        years = 1.0
+    cagr = (final_eq / init_cap) ** (1.0 / years) - 1.0 if (final_eq > 0.0 and init_cap > 0.0) else -1.0
+
+    if len(daily_rets) >= 2:
+        mean_r = sum(daily_rets) / len(daily_rets)
+        var_r = sum((r - mean_r) ** 2 for r in daily_rets) / (len(daily_rets) - 1)
+        sd_r = math.sqrt(var_r)
+        sharpe = (mean_r / sd_r) * math.sqrt(252.0) if sd_r > 0.0 else 0.0
+        downside_sq = sum(r * r for r in daily_rets if r < 0.0) / len(daily_rets)
+        down_sd = math.sqrt(downside_sq)
+        sortino = (mean_r / down_sd) * math.sqrt(252.0) if down_sd > 0.0 else 0.0
+    else:
+        sharpe = 0.0
+        sortino = 0.0
+
+    calmar = (cagr / max_dd) if max_dd > 0.0 else 0.0
+    avg_slot_util_pct = (
+        (sum(open_slots) / (n_days * max_pos)) * 100.0 if n_days > 0 else 0.0
+    )
+
+    closed_trades = sum(trades_closed_per_day)
+    win_rate = (winning_trades / closed_trades) if closed_trades > 0 else 0.0
+
+    # Yearly breakdown
+    yearly_returns: list[dict[str, Any]] = []
+    if n_days > 0:
+        years_order: list[str] = []
+        year_indices: dict[str, list[int]] = {}
+        for i, d in enumerate(dates):
+            yr = d[:4]
+            if yr not in year_indices:
+                years_order.append(yr)
+                year_indices[yr] = []
+            year_indices[yr].append(i)
+        prev_yr_end = init_cap
+        for yr in years_order:
+            idxs = year_indices[yr]
+            start_eq = prev_yr_end
+            end_eq = equity_hkd[idxs[-1]]
+            yr_ret = (end_eq / start_eq - 1.0) if start_eq > 0.0 else 0.0
+            yr_closed = sum(trades_closed_per_day[i] for i in idxs)
+            yearly_returns.append(
+                {
+                    "year": yr,
+                    "startEquityHkd": round(start_eq, 2),
+                    "endEquityHkd": round(end_eq, 2),
+                    "returnPct": round(yr_ret * 100.0, 2),
+                    "tradesClosed": yr_closed,
+                }
+            )
+            prev_yr_end = end_eq
+
+    return {
+        "equityHkd": [round(v, 2) for v in equity_hkd],
+        "drawdownPct": [round(v * 100.0, 4) for v in drawdown_pct],
+        "openSlots": open_slots,
+        "metrics": {
+            "initialCapitalHkd": round(init_cap, 2),
+            "finalEquityHkd": round(final_eq, 2),
+            "totalReturn": round(total_return, 6),
+            "cagr": round(cagr, 6),
+            "sharpe": round(sharpe, 4),
+            "sortino": round(sortino, 4),
+            "calmar": round(calmar, 4),
+            "maxDrawdown": round(max_dd, 6),
+            "maxDrawdownDays": int(max_dd_days),
+            "avgSlotUtilPct": round(avg_slot_util_pct, 2),
+            "winRate": round(win_rate, 6),
+            "executedTrades": int(executed_trades),
+            "closedTrades": int(closed_trades),
+            "openAtEnd": int(len(open_positions)),
+            "skippedFullSlot": int(skipped_full_slot),
+            "skippedDupCode": int(skipped_dup_code),
+            "skippedBear": int(skipped_bear),
+        },
+        "yearlyReturns": yearly_returns,
+    }

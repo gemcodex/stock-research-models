@@ -1,0 +1,89 @@
+name: Update HKEX Daily Quant Screener
+
+on:
+  schedule:
+    - cron: '15 10 * * 1-5'   # HKT 18:15 Mon-Fri after HKEX Main Board close & RSI divergence scan
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-hkex-screener:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Run daily HKEX Main Board quantitative screener pipeline
+        run: |
+          python3 scripts/update_hkex_screener_daily.py \
+            --cache-dir "${RUNNER_TEMP}/hkex_screener_cache" \
+            --out data/hkex-screener-daily.json \
+            --archive-out data/hkex-delisted-archive.json \
+            --count 420 \
+            --workers 20 \
+            --min-active 2000 \
+            --min-sub1 500
+
+      - name: Sanity gate (strict RFC 8259, 2A invariants & delisted archive)
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          def reject_non_rfc8259(token: str):
+              raise AssertionError(f"Non-RFC-8259 constant detected: {token}")
+
+          raw = Path("data/hkex-screener-daily.json").read_text(encoding="utf-8")
+          data = json.loads(raw, parse_constant=reject_non_rfc8259)
+          meta = data["meta"]
+          assert meta["totalMainboardActive"] > 2000, f"totalMainboardActive={meta['totalMainboardActive']}"
+          assert meta["sub1HkdCount"] > 500, f"sub1HkdCount={meta['sub1HkdCount']}"
+          assert meta["minPriceHkd"] is None, f"minPriceHkd={meta['minPriceHkd']}"
+          assert meta["priceFloorRemoved"] is True, f"priceFloorRemoved={meta['priceFloorRemoved']}"
+          assert meta["dataSource"] == "https://proxy.finance.qq.com/ifzqgtimg/appstock/app/newfqkline/get"
+
+          arch_path = Path("data/hkex-delisted-archive.json")
+          arch_info = ""
+          if arch_path.exists():
+              arch_raw = arch_path.read_text(encoding="utf-8")
+              arch = json.loads(arch_raw, parse_constant=reject_non_rfc8259)
+              am = arch["meta"]
+              arch_info = f" delistedReg={am['totalRegistryDelisted']} inWin={am['inBacktestWindowCount']}"
+
+          sb = data.get("southbound") or {}
+          print(
+              f"OK active={meta['totalMainboardActive']} stale={meta['staleCount']} "
+              f"sub1={meta['sub1HkdCount']} liquid10m={meta['liquid10mCount']} "
+              f"sbStatus={sb.get('status')} sbEligible={meta.get('southboundEligibleCount')} "
+              f"bytes={len(raw.encode('utf-8'))}{arch_info}"
+          )
+          PY
+
+      - name: Commit and push updated screener & archive JSON
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/hkex-screener-daily.json
+          if [ -f data/hkex-delisted-archive.json ]; then
+            git add data/hkex-delisted-archive.json
+          fi
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: refresh HKEX daily quant screener & delisted archive"
+            for attempt in 1 2 3; do
+              if git pull --rebase --autostash origin main && git push origin main; then
+                exit 0
+              fi
+              echo "Push attempt ${attempt} failed; retrying..."
+              sleep 5
+            done
+            echo "ERROR: failed to push after 3 attempts" >&2
+            exit 1
+          fi

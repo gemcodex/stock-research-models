@@ -384,13 +384,21 @@ def simulate_strategy(
         closes = ind["closes"]
         vols = ind["vols"]
         atr14 = ind["atr14"]
-        amounts = [float(_field(b, "amount_hkd", 0.0)) for b in bars]
-        raw_closes = [float(_field(b, "raw_close", closes[idx])) for idx, b in enumerate(bars)]
-        raw_opens = [float(_field(b, "raw_open", opens[idx])) for idx, b in enumerate(bars)]
+        amounts = ind.get("amounts")
+        if amounts is None:
+            amounts = [float(_field(b, "amount_hkd", 0.0)) for b in bars]
+        raw_closes = ind.get("raw_closes")
+        if raw_closes is None:
+            raw_closes = [float(_field(b, "raw_close", closes[idx])) for idx, b in enumerate(bars)]
+        raw_opens = ind.get("raw_opens")
+        if raw_opens is None:
+            raw_opens = [float(_field(b, "raw_open", opens[idx])) for idx, b in enumerate(bars)]
 
-        prefix_amt = [0.0]
-        for a in amounts:
-            prefix_amt.append(prefix_amt[-1] + a)
+        prefix_amt = ind.get("prefix_amt")
+        if prefix_amt is None:
+            prefix_amt = [0.0]
+            for a in amounts:
+                prefix_amt.append(prefix_amt[-1] + a)
 
         # Count eligible stock-days strictly lagged [t-20, t-1] with NO price floor by default
         for t in range(20, n):

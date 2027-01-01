@@ -59,6 +59,9 @@
           <div class="q-regime-loading">正在載入恒生指數／恒生科技指數體制雷達與港股全主板量化快照…</div>
         </section>
 
+        <!-- Real HKEX Southbound Stock Connect Flow Radar Bar -->
+        <section class="card q-sb-card" id="hkex-southbound-bar" aria-label="南向港股通資金流雷達" hidden></section>
+
         <!-- Meta & 2A Coverage KPI Strip -->
         <section class="kpi-grid q-kpi-grid" id="hkex-kpis" aria-label="港股全主板覆蓋統計"></section>
 
@@ -148,6 +151,17 @@
               </select>
             </div>
             <div class="filter-field">
+              <label for="q-sb">第 5 層 · 南向港股通</label>
+              <select id="q-sb" class="ctrl-select">
+                <option value="ALL">全部股份</option>
+                <option value="eligible">僅港股通名單</option>
+                <option value="inflow_1d">近 1 日南向淨流入</option>
+                <option value="inflow_5d">近 5 日南向淨流入</option>
+                <option value="outflow_1d">近 1 日南向淨流出</option>
+                <option value="top_active">今日十大成交活躍</option>
+              </select>
+            </div>
+            <div class="filter-field">
               <label for="q-div">第 6 層 · 背馳與避雷</label>
               <select id="q-div" class="ctrl-select">
                 <option value="ALL">全部</option>
@@ -201,6 +215,8 @@
                   <option value="tickSizePct:asc">價差 %（低至高）↑</option>
                   <option value="rsi14:asc">RSI(14) 低至高 ↑</option>
                   <option value="rs60dVsHsi:desc">相對恒指 60D ↓</option>
+                  <option value="sbNetInflow1dM:desc">南向 1D 淨流入 ↓</option>
+                  <option value="sbHoldingPct:desc">南向持股 % ↓</option>
                   <option value="mcapYi:desc">市值（億港元）↓</option>
                 </select>
               </div>
@@ -235,6 +251,7 @@
                     <th scope="col" data-q-sort="tickSizePct"><button type="button">價差 % <span class="sort-icon" aria-hidden="true"></span></button></th>
                     <th scope="col" data-q-sort="rsi14"><button type="button">RSI(14) <span class="sort-icon" aria-hidden="true"></span></button></th>
                     <th scope="col" data-q-sort="rs60dVsHsi"><button type="button">60D vs 恒指 <span class="sort-icon" aria-hidden="true"></span></button></th>
+                    <th scope="col" data-q-sort="sbNetInflow1dM"><button type="button">南向持股 / 1D <span class="sort-icon" aria-hidden="true"></span></button></th>
                     <th scope="col" data-q-sort="mcapYi"><button type="button">市值 / 規模 <span class="sort-icon" aria-hidden="true"></span></button></th>
                     <th scope="col" class="q-th-center">60日走勢</th>
                     <th scope="col" class="q-th-center">操作</th>
@@ -303,6 +320,11 @@
           <div class="q-risk-grid" id="lab-risk-signals"></div>
         </section>
 
+        <!-- Portfolio-Level OOS Equity Curve Simulator (v2) -->
+        <section class="card hkex-ps-card" id="lab-portfolio-panel" aria-label="多倉位組合層資金曲線模擬器">
+          <div class="q-muted-note">切換至「策略回測實驗室」後按需載入組合模擬交易磁帶…</div>
+        </section>
+
         <!-- Full 24-Strategy Leaderboard -->
         <section class="card" aria-label="24 個策略樣本外排行榜">
           <div class="q-lab-toolbar">
@@ -362,6 +384,11 @@
 
         <!-- Corporate Action Anomalies Summary -->
         <section class="card" id="lab-anomaly-panel" aria-label="企業行動復權異常摘要"></section>
+
+        <!-- Delisted & Long-Suspended Securities Archive (Survivorship Mitigation v2) -->
+        <section class="card q-delisted-card" id="lab-delisted-panel" aria-label="退市股與長期停牌歸檔追蹤">
+          <div class="q-muted-note">正在載入退市股歸檔追蹤數據…</div>
+        </section>
       </div>
     </section>
 
@@ -736,6 +763,7 @@
   <script src="./trade-card.js"></script>
   <script src="./mini-backtest.js"></script>
   <script src="./rule-builder.js"></script>
+  <script src="./portfolio-sim.js"></script>
   <script src="./hkex-quant.js"></script>
 </body>
 </html>

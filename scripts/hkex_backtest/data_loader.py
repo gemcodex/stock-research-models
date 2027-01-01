@@ -683,6 +683,23 @@ def load_full_dataset(
     ``meta["price_floor_removed"] = True`` per amended 2A policy) so all active sub-1
     HKD and sub-0.25 HKD Main Board equities are included cleanly.
     """
+    return load_full_dataset_with_delisted(
+        cache_dir=cache_dir,
+        max_workers=max_workers,
+        refresh=refresh,
+        limit_codes=limit_codes,
+        delisted_archive_path=None,
+    )
+
+
+def load_full_dataset_with_delisted(
+    cache_dir: str = DEFAULT_CACHE_DIR,
+    max_workers: int = 16,
+    refresh: bool = False,
+    limit_codes: list[str] | None = None,
+    delisted_archive_path: str | Path | None = None,
+) -> dict[str, Any]:
+    """Load full dataset with optional archived non-reused delisted stocks included."""
     if isinstance(max_workers, bool) or not isinstance(max_workers, int) or max_workers <= 0:
         raise ValueError(f"max_workers must be a positive integer, got {max_workers!r}")
 
@@ -739,6 +756,44 @@ def load_full_dataset(
                 uni_by_code[c5] = stub
     else:
         target_codes = [item["code"] for item in full_universe]
+
+    # Step 2b: Optionally include archived non-reused delisted stocks (survivorship mitigation)
+    if delisted_archive_path is not None:
+        arch_p = Path(delisted_archive_path)
+        if arch_p.exists():
+            try:
+                arch_data = json.loads(arch_p.read_text(encoding="utf-8"))
+                active_set = set(target_codes)
+                reused_set = {str(c).zfill(5) for c in (arch_data.get("reusedCodes") or [])}
+                for rec in arch_data.get("delisted") or []:
+                    if not isinstance(rec, dict) or not rec.get("inBacktestWindow"):
+                        continue
+                    if rec.get("reusedByActive"):
+                        continue
+                    c5 = str(rec.get("code") or "").zfill(5)
+                    if not c5 or c5 in active_set or c5 in reused_set or c5 in uni_by_code:
+                        continue
+                    stub = {
+                        "code": c5,
+                        "name": str(rec.get("nameZh") or c5),
+                        "category": "EQ",
+                        "lot": None,
+                        "stampDuty": True,
+                        "shortSell": False,
+                        "spreadTable": "",
+                        "currency": "HKD",
+                        "rmbCounter": None,
+                        "isDelisted": True,
+                        "delistedLastDate": rec.get("lastTradingDate"),
+                    }
+                    for k, default_val in _QT_DEFAULT_FIELDS.items():
+                        stub[k] = default_val
+                    stub["price"] = rec.get("lastClose")
+                    uni_by_code[c5] = stub
+                    target_codes.append(c5)
+                    active_set.add(c5)
+            except (OSError, ValueError):
+                pass
 
     # Step 3: Fetch up to 2,000 daily raw bars concurrently across target stocks
     raw_stocks: dict[str, list[RawBar]] = {}

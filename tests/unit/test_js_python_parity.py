@@ -54,6 +54,8 @@ _SCREENER_DIR = _REPO_ROOT / "screener"
 _TRADE_CARD_JS = _SCREENER_DIR / "trade-card.js"
 _MINI_BT_JS = _SCREENER_DIR / "mini-backtest.js"
 _RULE_BUILDER_JS = _SCREENER_DIR / "rule-builder.js"
+_PORTFOLIO_SIM_JS = _SCREENER_DIR / "portfolio-sim.js"
+_HKEX_QUANT_JS = _SCREENER_DIR / "hkex-quant.js"
 _KLINE_CACHE_DIR = Path("/home/antigravity/.cache/hkex_backtest_2000d/klines")
 _PARITY_CODES = ("01211", "00883", "00700", "00941", "03800", "00604", "00020")
 _REQUIRED_RULE_FIELDS = (
@@ -149,14 +151,14 @@ def _run_node_json(script: str, payload: dict | None = None) -> dict:
 # ---------------------------------------------------------------------------
 # 1. Syntax & Static Policy Hygiene
 # ---------------------------------------------------------------------------
-@pytest.mark.parametrize("js_path", [_TRADE_CARD_JS, _MINI_BT_JS, _RULE_BUILDER_JS])
+@pytest.mark.parametrize("js_path", [_TRADE_CARD_JS, _MINI_BT_JS, _RULE_BUILDER_JS, _PORTFOLIO_SIM_JS, _HKEX_QUANT_JS])
 def test_node_check_syntax(js_path: Path) -> None:
     assert js_path.exists(), f"Missing {js_path}"
     proc = subprocess.run(["node", "--check", str(js_path)], capture_output=True, text=True, check=False)
     assert proc.returncode == 0, f"node --check failed on {js_path.name}: {proc.stderr}"
 
 
-@pytest.mark.parametrize("js_path", [_TRADE_CARD_JS, _MINI_BT_JS, _RULE_BUILDER_JS])
+@pytest.mark.parametrize("js_path", [_TRADE_CARD_JS, _MINI_BT_JS, _RULE_BUILDER_JS, _PORTFOLIO_SIM_JS, _HKEX_QUANT_JS])
 def test_no_banned_host_or_literal_hk_dollar_sign(js_path: Path) -> None:
     import re
 
@@ -258,7 +260,12 @@ def test_trade_card_microstructure_parity() -> None:
       sizing: input.sizingCases.map(([e, s, l, cap, r, b]) => tc.calcBoardLotSizing(e, s, l, cap, r, b)),
       formatted: {
         sub1: tc.formatHkdPrice(0.385),
+        sub1_265: tc.formatHkdPrice(0.265),
         sub1tiny: tc.formatHkdPrice(0.0851),
+        halfCent: tc.formatHkdPrice(2.065),
+        halfCentHigh: tc.formatHkdPrice(9.015),
+        tenExact: tc.formatHkdPrice(10.0),
+        above10: tc.formatHkdPrice(10.01),
         above1: tc.formatHkdPrice(59.9),
         zero: tc.formatHkdPrice(0.0),
       },
@@ -351,9 +358,14 @@ def test_trade_card_microstructure_parity() -> None:
                 f"Sizing mismatch for ({entry}, {stop}, {lot}, {cap}, {risk}, {broker}) {js_k}: js={js_s[js_k]} py={py_s[py_k]}"
             )
 
-    # Price formatting (4dp if < 1, 2dp if >= 1, zero $)
+    # Price formatting (4dp if < 1, 3dp if [1, 10], 2dp if > 10, zero $)
     assert res["formatted"]["sub1"] == "0.3850 港元"
+    assert res["formatted"]["sub1_265"] == "0.2650 港元"
     assert res["formatted"]["sub1tiny"] == "0.0851 港元"
+    assert res["formatted"]["halfCent"] == "2.065 港元"
+    assert res["formatted"]["halfCentHigh"] == "9.015 港元"
+    assert res["formatted"]["tenExact"] == "10.000 港元"
+    assert res["formatted"]["above10"] == "10.01 港元"
     assert res["formatted"]["above1"] == "59.90 港元"
     assert res["formatted"]["zero"] == "0.0000 港元"
     for v in res["formatted"].values():
@@ -639,3 +651,132 @@ def test_rule_builder_nested_and_or_and_2a_default() -> None:
     assert res["importMatches"] is True
     assert res["deleted"] is True
     assert res["afterDeleteKeys"] == []
+
+
+def test_rule_builder_southbound_fields() -> None:
+    js_script = """
+    const store = new Map();
+    const localStorageMock = {
+      getItem: (k) => (store.has(k) ? store.get(k) : null),
+      setItem: (k, v) => store.set(k, String(v)),
+      removeItem: (k) => store.delete(k),
+    };
+    const rb = loadBrowserModule("./screener/rule-builder.js", "HKEXRuleBuilder", { localStorage: localStorageMock });
+    const stockYes = { sbEligible: true, sbHoldingPct: 12.5, sbNetInflow1dM: 120.4, sbNetInflow5dM: 350.0 };
+    const stockNo = { sbEligible: false, sbHoldingPct: null, sbNetInflow1dM: null, sbNetInflow5dM: null };
+    const rs = {
+      logic: "AND",
+      rules: [
+        { field: "sbEligible", op: "is_true", value: true },
+        { field: "sbHoldingPct", op: "gte", value: 10 },
+        { field: "sbNetInflow1dM", op: "gt", value: 0 },
+        { field: "sbNetInflow5dM", op: "gte", value: 100 },
+      ],
+    };
+    process.stdout.write(JSON.stringify({
+      keys: rb.FIELDS.map((f) => f.key),
+      matchYes: rb.evaluateStock(stockYes, rs),
+      matchNo: rb.evaluateStock(stockNo, rs),
+    }));
+    """
+    res = _run_node_json(js_script)
+    for k in ("sbEligible", "sbHoldingPct", "sbNetInflow1dM", "sbNetInflow5dM"):
+        assert k in res["keys"], f"Missing Southbound field {k} in rule-builder.js"
+    assert res["matchYes"] is True
+    assert res["matchNo"] is False
+
+
+def test_portfolio_sim_js_python_parity() -> None:
+    from hkex_backtest.portfolio import simulate_portfolio_curve
+
+    synth_tape = {
+        "dates": ["2024-04-02", "2024-04-03", "2024-04-04", "2024-04-05", "2024-04-08"],
+        "codes": ["00001", "00002", "00003", "00004"],
+        "hsiRegime": [2, 0, 0, 1, 2],
+        "strategies": {
+            "S1": {
+                "e": [0, 1, 1, 2, 3],
+                "x": [0, 3, 2, 4, 4],  # includes same-day xi == ei at day 0
+                "r": [650, -320, 480, 190, 210],
+                "p": [1, 0, 2, 0, 3],
+                "g": [2, 0, 0, 0, 1],
+                "c": [0, 1, 2, 3, 0],
+            },
+            "S2": {
+                "e": [1, 2, 3],
+                "x": [3, 4, 4],
+                "r": [300, -150, 500],
+                "p": [0, 1, 2],
+                "g": [0, 0, 1],
+                "c": [1, 0, 2],
+            },
+        },
+    }
+
+    combos = [
+        (overlay, pfilter, bps)
+        for overlay in ("native", "cash_100", "half_slots")
+        for pfilter in ("all", "gte_1_hkd", "lt_1_hkd")
+        for bps in (50, 75, 100)
+    ]
+
+    def _compare(tape: dict, sids: list[str], init_cap: float, max_pos: int, label: str) -> None:
+        js_script = """
+        const ps = loadBrowserModule("./screener/portfolio-sim.js", "HKEXPortfolioSim");
+        const fs = require("fs");
+        const input = JSON.parse(fs.readFileSync(0, "utf8"));
+        const out = input.combos.map(([overlay, pfilter, bps]) =>
+          ps.simulatePortfolioCurve(input.tape, {
+            strategyIds: input.sids,
+            initialCapitalHkd: input.initCap,
+            maxPositions: input.maxPos,
+            costBps: bps,
+            bearOverlay: overlay,
+            priceFilter: pfilter,
+          })
+        );
+        process.stdout.write(JSON.stringify(out));
+        """
+        js_results = _run_node_json(
+            js_script,
+            {"tape": tape, "sids": sids, "initCap": init_cap, "maxPos": max_pos, "combos": combos},
+        )
+        for (overlay, pfilter, bps), js_res in zip(combos, js_results):
+            py_res = simulate_portfolio_curve(
+                tape,
+                strategy_ids=sids,
+                initial_capital_hkd=init_cap,
+                max_positions=max_pos,
+                cost_bps=bps,
+                bear_overlay=overlay,
+                price_filter=pfilter,
+            )
+            jm = js_res["metrics"]
+            pm = py_res["metrics"]
+            ctx = f"{label} overlay={overlay} price={pfilter} bps={bps}"
+            for cnt_k in ("executedTrades", "closedTrades", "openAtEnd", "skippedFullSlot", "skippedDupCode", "skippedBear", "maxDrawdownDays"):
+                assert jm[cnt_k] == pm[cnt_k], f"Count mismatch ({ctx}) {cnt_k}: js={jm[cnt_k]} py={pm[cnt_k]}"
+            for ratio_k in ("totalReturn", "cagr", "maxDrawdown", "winRate"):
+                assert math.isclose(jm[ratio_k], pm[ratio_k], abs_tol=1e-6), (
+                    f"Ratio mismatch ({ctx}) {ratio_k}: js={jm[ratio_k]} py={pm[ratio_k]}"
+                )
+            for stat_k in ("sharpe", "sortino", "calmar"):
+                assert math.isclose(jm[stat_k], pm[stat_k], abs_tol=1e-4), (
+                    f"Stat mismatch ({ctx}) {stat_k}: js={jm[stat_k]} py={pm[stat_k]}"
+                )
+            assert math.isclose(jm["finalEquityHkd"], pm["finalEquityHkd"], abs_tol=0.02), (
+                f"Final equity mismatch ({ctx}): js={jm['finalEquityHkd']} py={pm['finalEquityHkd']}"
+            )
+            assert len(js_res["yearlyReturns"]) == len(py_res["yearlyReturns"])
+            for jy, py in zip(js_res["yearlyReturns"], py_res["yearlyReturns"]):
+                assert jy["year"] == py["year"] and jy["tradesClosed"] == py["tradesClosed"]
+                assert math.isclose(jy["returnPct"], py["returnPct"], abs_tol=0.01)
+
+    _compare(synth_tape, ["S1", "S2"], 100_000.0, 2, "synth")
+
+    real_tape_path = _REPO_ROOT / "data" / "hkex-portfolio-oos-trades.json"
+    if real_tape_path.exists():
+        real_tape = json.loads(real_tape_path.read_text(encoding="utf-8"))
+        top4 = ["F7b_RS_NEW_HIGH", "F1b_MINERVINI_S2_RG", "F7a_XS_RS_MOM", "F6b_MTF_WK_RSI50_SQZ"]
+        _compare(real_tape, top4, 500_000.0, 10, "real_top4")
+

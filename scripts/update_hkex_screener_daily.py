@@ -50,9 +50,14 @@ from hkex_backtest.data_loader import (
     load_hkex_universe,
     parse_kline_payload,
 )
+from hkex_backtest.delisted_archive import DEFAULT_ARCHIVE_JSON, sync_delisted_archive
 from hkex_backtest.engine import classify_mcap_tier, classify_price_tier
 from hkex_backtest.indicators import sma
 from hkex_backtest.microstructure import get_tick_size_2026, snap_to_tick_2026
+from hkex_backtest.southbound import (
+    fetch_hkex_southbound_daily_stats,
+    fetch_hkexnews_southbound_ccass,
+)
 from hkex_backtest.strategies import (
     STRATEGY_REGISTRY,
     StrategySpec,
@@ -69,7 +74,7 @@ DEFAULT_MAINBOARD_INDEX_JSON = REPO_ROOT / "data" / "hkex-mainboard-index.json"
 DEFAULT_TECH_SCREENER_JSON = REPO_ROOT / "data" / "tech-screener.json"
 
 HKT = datetime.timezone(datetime.timedelta(hours=8))
-SCHEMA_VERSION = "1.0.0"
+SCHEMA_VERSION = "1.1.0"
 MIN_AVG_TURNOVER_20D_HKD = 10_000_000
 MID_LIQUIDITY_20D_HKD = 2_000_000
 DEFAULT_STOP_ATR_MULT = 2.5
@@ -109,7 +114,13 @@ def _round_price(value: Any, ref_price: float | None = None) -> float | None:
     if num is None:
         return None
     basis = abs(ref_price) if (ref_price is not None and math.isfinite(ref_price) and ref_price > 0) else abs(num)
-    return _clean_float(num, 4 if basis < 1.0 else 2)
+    if basis < 1.0:
+        ndigits = 4
+    elif basis <= 10.0:
+        ndigits = 3
+    else:
+        ndigits = 2
+    return _clean_float(num, ndigits)
 
 
 def _round_atr(value: Any, ref_price: float | None = None) -> float | None:
@@ -177,6 +188,14 @@ def _load_one_kline(
 ) -> list[RawBar]:
     if offline:
         return _read_cached_kline(cache_dir, symbol, count=count)
+    if not refresh and count != MAX_KLINE_COUNT:
+        kdir = Path(cache_dir) / "klines"
+        target_path = kdir / f"{symbol}_{count}.json"
+        fallback_path = kdir / f"{symbol}_{MAX_KLINE_COUNT}.json"
+        if not target_path.exists() and fallback_path.exists():
+            cached_bars = _read_cached_kline(cache_dir, symbol, count=MAX_KLINE_COUNT)
+            if cached_bars:
+                return cached_bars
     try:
         return fetch_kline_2000d(symbol, cache_dir=cache_dir, count=count, refresh=refresh)
     except Exception:
@@ -585,6 +604,8 @@ def _process_single_stock(
     current_hsi_regime: str,
     rsi_div_map: dict[str, dict[str, Any]],
     model_link_map: dict[str, str],
+    southbound_ccass_map: dict[str, dict[str, Any]],
+    southbound_top_map: dict[str, dict[str, Any]],
     grouped_gens: list[tuple[Any, list[StrategySpec]]],
     spec_by_id: dict[str, StrategySpec],
     spec_order: dict[str, int],
@@ -758,6 +779,21 @@ def _process_single_stock(
             if val is not None:
                 sparkline_60d.append(val)
 
+    sb_ccass = southbound_ccass_map.get(code)
+    sb_top = southbound_top_map.get(code)
+    sb_eligible = bool(sb_ccass is not None or sb_top is not None)
+    sb_holding_pct = _clean_float(sb_ccass.get("sbHoldingPct"), 2) if sb_ccass else None
+    sb_net_1d_m: float | None = None
+    sb_net_5d_m: float | None = None
+    if sb_ccass and raw_close_exact is not None and raw_close_exact > 0:
+        d1 = sb_ccass.get("deltaShares1d")
+        d5 = sb_ccass.get("deltaShares5d")
+        if isinstance(d1, (int, float)):
+            sb_net_1d_m = _clean_float((d1 * raw_close_exact) / 1_000_000.0, 2)
+        if isinstance(d5, (int, float)):
+            sb_net_5d_m = _clean_float((d5 * raw_close_exact) / 1_000_000.0, 2)
+    sb_top_net_m = _clean_float(sb_top.get("netM"), 2) if sb_top else None
+
     row = {
         "code": code,
         "name": str(info.get("name") or code),
@@ -812,6 +848,11 @@ def _process_single_stock(
         "antiChaseFlag": anti_chase_flag,
         "distFromTriggerAtr": dist_from_trigger_atr,
         "sparkline60d": sparkline_60d,
+        "sbEligible": sb_eligible,
+        "sbHoldingPct": sb_holding_pct,
+        "sbNetInflow1dM": sb_net_1d_m,
+        "sbNetInflow5dM": sb_net_5d_m,
+        "sbTopActiveNetM": sb_top_net_m,
     }
     return row, is_stale, is_sub1, is_liq10m
 
@@ -820,10 +861,13 @@ def build_daily_screener(
     *,
     cache_dir: str = DEFAULT_CACHE_DIR,
     out_path: str | Path = DEFAULT_OUT_JSON,
+    archive_out: str | Path | None = None,
     workers: int = 16,
     count: int = MAX_KLINE_COUNT,
     refresh: bool = False,
     offline: bool = False,
+    skip_southbound: bool = False,
+    skip_archive: bool = False,
     summary_json: str | Path | None = DEFAULT_SUMMARY_JSON,
     rsi_div_json: str | Path | None = DEFAULT_RSI_DIV_JSON,
     mainboard_index_json: str | Path | None = DEFAULT_MAINBOARD_INDEX_JSON,
@@ -834,6 +878,7 @@ def build_daily_screener(
 ) -> dict[str, Any]:
     t0 = time.time()
     effective_count = max(260, min(MAX_KLINE_COUNT, int(count)))
+    prev_daily_payload = _read_json_optional(Path(out_path))
     summary_data = _read_json_optional(Path(summary_json)) if summary_json else None
     rsi_div_data = _read_json_optional(Path(rsi_div_json)) if rsi_div_json else None
     mainboard_index_data = _read_json_optional(Path(mainboard_index_json)) if mainboard_index_json else None
@@ -923,6 +968,83 @@ def build_daily_screener(
     }
     print(f"[pass1] universe={len(universe_items_sorted)} count={effective_count} xs_dates={len(xs_top_decile_by_date)} elapsed={time.time()-t0:.1f}s", flush=True)
 
+    # Step 3b: Official HKEX Southbound daily stats + CCASS shareholding (graceful degradation)
+    southbound_summary: dict[str, Any] = {
+        "status": "skipped" if skip_southbound else "unavailable",
+        "source": "https://www.hkex.com.hk/eng/csm/DailyStat/",
+        "ccassSource": "https://www3.hkexnews.hk/sdw/search/mutualmarket.aspx?t=hk",
+        "latestDate": "",
+        "ccassDate": "",
+        "ccassPrev1dDate": "",
+        "ccassPrev5dDate": "",
+        "eligibleCount": 0,
+        "sseNetInflowM": None,
+        "szseNetInflowM": None,
+        "totalNetInflowM": None,
+        "totalTurnoverM": None,
+        "buyTurnoverM": None,
+        "sellTurnoverM": None,
+        "cum5dNetInflowM": None,
+        "cum20dNetInflowM": None,
+        "dailyHistory": [],
+        "topNetBuy": [],
+        "topNetSell": [],
+    }
+    southbound_ccass_map: dict[str, dict[str, Any]] = {}
+    southbound_top_map: dict[str, dict[str, Any]] = {}
+    if not skip_southbound:
+        try:
+            sb_daily = fetch_hkex_southbound_daily_stats(
+                market_latest_date,
+                lookback_days=20,
+                cache_dir=cache_dir,
+                offline=offline,
+                refresh=refresh,
+            )
+            southbound_top_map = sb_daily.get("topActive") or {}
+            southbound_summary.update(
+                {
+                    "status": sb_daily.get("status", "unavailable"),
+                    "source": sb_daily.get("source", southbound_summary["source"]),
+                    "latestDate": sb_daily.get("latestDate", ""),
+                    "sseNetInflowM": sb_daily.get("sseNetInflowM"),
+                    "szseNetInflowM": sb_daily.get("szseNetInflowM"),
+                    "totalNetInflowM": sb_daily.get("totalNetInflowM"),
+                    "totalTurnoverM": sb_daily.get("totalTurnoverM"),
+                    "buyTurnoverM": sb_daily.get("buyTurnoverM"),
+                    "sellTurnoverM": sb_daily.get("sellTurnoverM"),
+                    "cum5dNetInflowM": sb_daily.get("cum5dNetInflowM"),
+                    "cum20dNetInflowM": sb_daily.get("cum20dNetInflowM"),
+                    "dailyHistory": sb_daily.get("dailyHistory") or [],
+                    "topNetBuy": sb_daily.get("topNetBuy") or [],
+                    "topNetSell": sb_daily.get("topNetSell") or [],
+                }
+            )
+        except Exception as exc:
+            print(f"[southbound-daily] warning: {exc}", flush=True)
+        try:
+            sb_ccass = fetch_hkexnews_southbound_ccass(
+                market_latest_date,
+                cache_dir=cache_dir,
+                offline=offline,
+                refresh=refresh,
+            )
+            southbound_ccass_map = sb_ccass.get("byCode") or {}
+            southbound_summary["ccassDate"] = sb_ccass.get("latestDate", "")
+            southbound_summary["ccassPrev1dDate"] = sb_ccass.get("prev1dDate", "")
+            southbound_summary["ccassPrev5dDate"] = sb_ccass.get("prev5dDate", "")
+            southbound_summary["eligibleCount"] = int(sb_ccass.get("eligibleCount") or 0)
+            if southbound_summary["status"] != "ok" and sb_ccass.get("status") == "ok":
+                southbound_summary["status"] = "ccass_only"
+        except Exception as exc:
+            print(f"[southbound-ccass] warning: {exc}", flush=True)
+        print(
+            f"[southbound] status={southbound_summary['status']} date={southbound_summary['latestDate']} "
+            f"netM={southbound_summary['totalNetInflowM']} ccassDate={southbound_summary['ccassDate']} "
+            f"eligible={southbound_summary['eligibleCount']} elapsed={time.time()-t0:.1f}s",
+            flush=True,
+        )
+
     regime_section = _build_regime_section(benchmarks, summary_data)
     current_hsi_regime = str(regime_section.get("regime") or "sideways")
     rsi_div_map = _load_rsi_divergence_map(rsi_div_data)
@@ -937,6 +1059,7 @@ def build_daily_screener(
     stale_count = 0
     sub1_hkd_count = 0
     liquid_10m_count = 0
+    sb_eligible_count = 0
 
     for item in universe_items_sorted:
         code = str(item["code"]).zfill(5)
@@ -949,11 +1072,15 @@ def build_daily_screener(
             current_hsi_regime=current_hsi_regime,
             rsi_div_map=rsi_div_map,
             model_link_map=model_link_map,
+            southbound_ccass_map=southbound_ccass_map,
+            southbound_top_map=southbound_top_map,
             grouped_gens=grouped_gens,
             spec_by_id=spec_by_id,
             spec_order=spec_order,
         )
         stock_rows.append(row)
+        if row["sbEligible"]:
+            sb_eligible_count += 1
         if is_sub1:
             sub1_hkd_count += 1
         if is_stale:
@@ -963,7 +1090,7 @@ def build_daily_screener(
             if is_liq10m:
                 liquid_10m_count += 1
 
-    print(f"[pass2] processed={len(stock_rows)} elapsed={time.time()-t0:.1f}s", flush=True)
+    print(f"[pass2] processed={len(stock_rows)} sbEligible={sb_eligible_count} elapsed={time.time()-t0:.1f}s", flush=True)
 
     # Active first -> triggered strategy count desc -> 20D avg turnover desc -> code asc
     stock_rows.sort(
@@ -974,6 +1101,43 @@ def build_daily_screener(
             row["code"],
         )
     )
+
+    # Step 4b: Delisted & long-suspended archive sync (append-only, survivorship mitigation)
+    delisted_archive_count = 0
+    if archive_out and not skip_archive:
+        try:
+            arch_payload = sync_delisted_archive(
+                active_universe_items=universe_items_sorted,
+                prev_daily_payload=prev_daily_payload if isinstance(prev_daily_payload, dict) else None,
+                current_daily_rows=stock_rows,
+                archive_path=archive_out,
+                cache_dir=cache_dir,
+                offline=offline,
+                refresh_registry=refresh,
+                workers=max(1, min(int(workers), 20)),
+                as_of_date=market_latest_date,
+            )
+            delisted_archive_count = int(arch_payload.get("meta", {}).get("inBacktestWindowCount") or 0)
+            print(
+                f"[archive] registry={arch_payload['meta']['totalRegistryDelisted']} "
+                f"reused={arch_payload['meta']['reusedCodeCount']} "
+                f"inWindow={delisted_archive_count} "
+                f"longSusp={arch_payload['meta']['longSuspendedCount']} "
+                f"out={archive_out} elapsed={time.time()-t0:.1f}s",
+                flush=True,
+            )
+        except Exception as exc:
+            print(f"[archive] warning: {exc}", flush=True)
+    elif not skip_archive:
+        sibling_arch = Path(out_path).parent / "hkex-delisted-archive.json"
+        if sibling_arch.is_file():
+            try:
+                sibling_data = json.loads(sibling_arch.read_text(encoding="utf-8"))
+                delisted_archive_count = int(
+                    sibling_data.get("meta", {}).get("inBacktestWindowCount") or 0
+                )
+            except Exception as exc:
+                print(f"[archive] sibling read warning: {exc}", flush=True)
 
     generated_at_hkt = datetime.datetime.now(HKT).strftime("%Y-%m-%d %H:%M HKT")
     payload: dict[str, Any] = {
@@ -988,11 +1152,14 @@ def build_daily_screener(
             "staleCount": stale_count,
             "sub1HkdCount": sub1_hkd_count,
             "liquid10mCount": liquid_10m_count,
+            "southboundEligibleCount": sb_eligible_count,
+            "delistedArchiveCount": delisted_archive_count,
             "minAvgTurnover20dHkd": MIN_AVG_TURNOVER_20D_HKD,
             "minPriceHkd": None,
             "priceFloorRemoved": True,
         },
         "regime": regime_section,
+        "southbound": southbound_summary,
         "stocks": stock_rows,
     }
 
@@ -1016,6 +1183,11 @@ def main(argv: list[str] | None = None) -> int:
         help=f"Output JSON path (default: {DEFAULT_OUT_JSON})",
     )
     parser.add_argument(
+        "--archive-out",
+        default=None,
+        help=f"Optional output path for delisted/long-suspended archive JSON (e.g. {DEFAULT_ARCHIVE_JSON})",
+    )
+    parser.add_argument(
         "--workers",
         type=int,
         default=16,
@@ -1036,6 +1208,16 @@ def main(argv: list[str] | None = None) -> int:
         "--offline",
         action="store_true",
         help="Read strictly from --cache-dir without making any network requests",
+    )
+    parser.add_argument(
+        "--skip-southbound",
+        action="store_true",
+        help="Skip HKEX Southbound daily stats and CCASS shareholding enrichment",
+    )
+    parser.add_argument(
+        "--skip-archive",
+        action="store_true",
+        help="Skip HKEXnews delisted archive synchronization",
     )
     parser.add_argument(
         "--summary-json",
@@ -1079,10 +1261,13 @@ def main(argv: list[str] | None = None) -> int:
     payload = build_daily_screener(
         cache_dir=args.cache_dir,
         out_path=args.out,
+        archive_out=args.archive_out,
         workers=args.workers,
         count=args.count,
         refresh=args.refresh,
         offline=args.offline,
+        skip_southbound=args.skip_southbound,
+        skip_archive=args.skip_archive,
         summary_json=args.summary_json,
         rsi_div_json=args.rsi_div_json,
         mainboard_index_json=args.mainboard_index_json,
@@ -1096,6 +1281,7 @@ def main(argv: list[str] | None = None) -> int:
         f"DONE asOfDate={m['asOfDate']} total={m['totalMainBoard']} "
         f"active={m['totalMainboardActive']} stale={m['staleCount']} "
         f"sub1Hkd={m['sub1HkdCount']} liquid10m={m['liquid10mCount']} "
+        f"sbEligible={m['southboundEligibleCount']} delistedInWin={m['delistedArchiveCount']} "
         f"regime={payload['regime']['regime']} out={args.out}"
     )
     return 0

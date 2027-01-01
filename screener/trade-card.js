@@ -13,7 +13,7 @@
  *      risk budget and fee-inclusive cash capital budget.
  *
  * Strictly complies with 2A amendment: NO >= 1 HKD price floor anywhere.
- * Prices < 1 HKD formatted with 4 decimal places; >= 1 HKD with 2 decimal places.
+ * Prices < 1 HKD formatted with 4 decimal places; [1, 10] HKD with 3 decimal places; > 10 HKD with 2 decimal places.
  * Never emits literal dollar-sign characters in displayed text (uses 港元 / HKD).
  */
 (function () {
@@ -584,7 +584,8 @@
     if (price == null || typeof price !== "number" || !Number.isFinite(price)) {
       return "—";
     }
-    const decimals = Math.abs(price) < 1 ? 4 : 2;
+    const absP = Math.abs(price);
+    const decimals = absP < 1 ? 4 : (absP <= 10 ? 3 : 2);
     const numStr = price.toFixed(decimals);
     if (opts.showUnit === false) return numStr;
     if (opts.style === "code" || opts.unit === "HKD") return `HKD ${numStr}`;
@@ -820,11 +821,11 @@
     function syncDefaultInputs() {
       const defaults = computeDefaultLevels(state.phase);
       if (defaults.entry > 0) {
-        elEntry.value = defaults.entry < 1 ? defaults.entry.toFixed(4) : defaults.entry.toFixed(3).replace(/0$/, "");
+        elEntry.value = defaults.entry < 1 ? defaults.entry.toFixed(4) : (defaults.entry <= 10 ? defaults.entry.toFixed(3) : defaults.entry.toFixed(2));
         elEntry.step = String(getTickSize2026(defaults.entry, state.phase));
       }
       if (defaults.stop > 0) {
-        elStop.value = defaults.stop < 1 ? defaults.stop.toFixed(4) : defaults.stop.toFixed(3).replace(/0$/, "");
+        elStop.value = defaults.stop < 1 ? defaults.stop.toFixed(4) : (defaults.stop <= 10 ? defaults.stop.toFixed(3) : defaults.stop.toFixed(2));
         elStop.step = String(getTickSize2026(defaults.stop, state.phase));
       }
     }
