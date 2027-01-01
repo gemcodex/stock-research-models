@@ -1,0 +1,409 @@
+#!/usr/bin/env python3
+"""CLI Runner: HKEX 8-Year Empirical Technical Analysis Backtest (Pure Python 3.12 Stdlib).
+
+Fetches/reads cached 2,000-bar raw HKEX Main Board OHLCV + corporate actions via
+``proxy.finance.qq.com``, builds multiplicative total-return adjusted bars, executes
+all 24 pre-registered strategies across F1-F7 (NO >= 1 HKD share-price floor per 2A
+amendment; lagged 20D ADT >= 10,000,000 HKD gate; 50/75/100 bps cost stress), computes
+Bailey & Lopez de Prado (2014) DSR, Newey-West HAC t-stat, and 3 baselines, and writes
+strict RFC 8259 JSON summary to ``--output-json``.
+"""
+
+from __future__ import annotations
+
+import argparse
+import datetime
+import json
+import math
+from pathlib import Path
+import sys
+from typing import Any
+
+# Ensure repo scripts/ is importable when invoked directly as `python3 scripts/run_hkex_backtest.py`
+_SCRIPTS_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPTS_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPTS_DIR)
+
+from hkex_backtest.data_loader import DEFAULT_CACHE_DIR, TENCENT_KLINE_URL, load_full_dataset
+from hkex_backtest.engine import BacktestConfig, build_market_context, simulate_strategy
+from hkex_backtest.indicators import sma
+from hkex_backtest.stats import (
+    compute_baselines,
+    deflated_sharpe_ratio,
+    evaluate_promotion_gate,
+    newey_west_tstat,
+)
+from hkex_backtest.strategies import (
+    STRATEGY_REGISTRY,
+    build_stock_indicators,
+    classify_hsi_regime,
+    evaluate_bearish_risk_signals,
+)
+
+HKT = datetime.timezone(datetime.timedelta(hours=8))
+
+
+def _atomic_write_json(path: Path, data: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(
+        json.dumps(data, ensure_ascii=False, indent=2, allow_nan=False, sort_keys=False) + "\n",
+        encoding="utf-8",
+    )
+    tmp.replace(path)
+
+
+def _summarize_current_regime(benchmarks: dict[str, list[Any]], strategy_rows: list[dict[str, Any]]) -> dict[str, Any]:
+    hsi = benchmarks.get("hkHSI") or []
+    hstech = benchmarks.get("hkHSTECH") or []
+
+    def _bench_info(bars: list[Any]) -> dict[str, Any]:
+        if not bars:
+            return {"regime": "sideways", "latestDate": "", "close": 0.0, "sma50": 0.0, "sma200": 0.0, "ret60d": 0.0}
+        closes = [float(b.close) for b in bars]
+        s50 = sma(closes, 50)
+        s200 = sma(closes, 200)
+        reg = classify_hsi_regime(bars)[-1]
+        ret60 = (closes[-1] / closes[-61] - 1.0) if len(closes) >= 61 and closes[-61] > 0 else 0.0
+        return {
+            "regime": reg,
+            "latestDate": bars[-1].date,
+            "close": round(closes[-1], 2),
+            "sma50": round(s50[-1], 2) if s50[-1] is not None else 0.0,
+            "sma200": round(s200[-1], 2) if s200[-1] is not None else 0.0,
+            "ret60d": round(ret60, 6),
+        }
+
+    hsi_info = _bench_info(hsi)
+    hstech_info = _bench_info(hstech)
+    active_ids = [
+        r["id"]
+        for r in strategy_rows
+        if r["promotionStatus"] in {"verified", "watch"}
+        and (hsi_info["regime"] != "bear" or not r["regimeGated"])
+    ][:5]
+    return {
+        "regime": hsi_info["regime"],
+        "hsi": hsi_info,
+        "hstech": hstech_info,
+        "recommendedActiveStrategies": active_ids,
+    }
+
+
+def _aggregate_daily_returns(trades: list[Any], bps_key: str = "50") -> list[float]:
+    by_date: dict[str, list[float]] = {}
+    for t in trades:
+        by_date.setdefault(t.exit_date, []).append(t.net_returns[bps_key])
+    return [sum(by_date[d]) / len(by_date[d]) for d in sorted(by_date.keys())]
+
+
+def run_backtest(
+    cache_dir: str,
+    output_json: str,
+    output_trades_dir: str | None = None,
+    workers: int = 16,
+    refresh: bool = False,
+    sample_codes: list[str] | None = None,
+) -> dict[str, Any]:
+    config = BacktestConfig()
+    dataset = load_full_dataset(
+        cache_dir=cache_dir,
+        max_workers=workers,
+        refresh=refresh,
+        limit_codes=sample_codes,
+    )
+
+    stocks = dataset["stocks"]
+    benchmarks = dataset["benchmarks"]
+    anomalies = dataset["anomalies"]
+
+    # Precompute causal indicator arrays once per stock that ever reaches lagged 20D ADT >= threshold
+    # (mathematically lossless: stocks with 0 eligible days can never trigger trades or risk alerts).
+    import time as _time
+    t_start = _time.time()
+    precomputed_ind: dict[str, dict[str, Any]] = {}
+    filtered_stocks: dict[str, list[Any]] = {}
+    for code, bars in stocks.items():
+        if len(bars) < 22:
+            continue
+        amounts = [float(b.amount_hkd) for b in bars]
+        prefix = [0.0]
+        for a in amounts:
+            prefix.append(prefix[-1] + a)
+        ever_eligible = any(
+            bars[t].volume > 0.0 and ((prefix[t] - prefix[t - 20]) / 20.0) >= config.min_avg_turnover_20d_hkd
+            for t in range(20, len(bars))
+        )
+        if ever_eligible:
+            filtered_stocks[code] = bars
+            precomputed_ind[code] = build_stock_indicators(bars)
+
+    print(
+        f"[stage] precomputed {len(precomputed_ind)}/{len(stocks)} ever-eligible stocks in {_time.time() - t_start:.1f}s",
+        flush=True,
+    )
+    eval_dataset = {**dataset, "stocks": filtered_stocks}
+    market_ctx = build_market_context(eval_dataset, config, precomputed_ind=precomputed_ind)
+    print(f"[stage] market_ctx built in {_time.time() - t_start:.1f}s", flush=True)
+    baselines = compute_baselines(eval_dataset, config, seed=42)
+    print(f"[stage] baselines built in {_time.time() - t_start:.1f}s", flush=True)
+
+    raw_results = []
+    per_strategy_oos_returns: list[list[float]] = []
+    per_strategy_per_period_sr: list[float] = []
+    max_eligible_stock_days = 0
+
+    for spec in STRATEGY_REGISTRY:
+        res = simulate_strategy(
+            spec,
+            eval_dataset,
+            config,
+            market_ctx=market_ctx,
+            precomputed_ind=precomputed_ind,
+        )
+        raw_results.append((spec, res))
+        if res.eligible_stock_days > max_eligible_stock_days:
+            max_eligible_stock_days = res.eligible_stock_days
+        oos_trades = [t for t in res.trades if t.split == "OOS"]
+        daily_rets = _aggregate_daily_returns(oos_trades, "50")
+        per_strategy_oos_returns.append(daily_rets)
+        if len(daily_rets) >= 2:
+            m = sum(daily_rets) / len(daily_rets)
+            v = sum((r - m) ** 2 for r in daily_rets) / (len(daily_rets) - 1)
+            per_strategy_per_sr = (m / math.sqrt(v)) if v > 0 else 0.0
+        else:
+            per_strategy_per_sr = 0.0
+        per_strategy_per_period_sr.append(per_strategy_per_sr)
+
+    n_trials = len(STRATEGY_REGISTRY)
+    if len(per_strategy_per_period_sr) >= 2:
+        sr_mean = sum(per_strategy_per_period_sr) / len(per_strategy_per_period_sr)
+        var_sr_trials = sum((s - sr_mean) ** 2 for s in per_strategy_per_period_sr) / (
+            len(per_strategy_per_period_sr) - 1
+        )
+    else:
+        var_sr_trials = 0.0
+
+    # Benchmark OOS daily return map for excess-return Newey-West HAC
+    hsi_daily_ret: dict[str, float] = {}
+    hsi_bars = benchmarks.get("hkHSI") or []
+    for i in range(1, len(hsi_bars)):
+        if hsi_bars[i - 1].close > 0:
+            hsi_daily_ret[hsi_bars[i].date] = hsi_bars[i].close / hsi_bars[i - 1].close - 1.0
+
+    trades_out_path = Path(output_trades_dir) if output_trades_dir else None
+    strategy_rows: list[dict[str, Any]] = []
+
+    for (spec, res), oos_rets in zip(raw_results, per_strategy_oos_returns):
+        dsr_info = deflated_sharpe_ratio(oos_rets, n_trials=n_trials, var_sr_trials=var_sr_trials)
+        oos_trades = [t for t in res.trades if t.split == "OOS"]
+        # Excess returns per chronological exit date vs HSI daily return over the same date
+        by_dt: dict[str, list[float]] = {}
+        for t in oos_trades:
+            by_dt.setdefault(t.exit_date, []).append(t.net_returns["50"])
+        excess_series = [
+            (sum(by_dt[d]) / len(by_dt[d])) - hsi_daily_ret.get(d, 0.0)
+            for d in sorted(by_dt.keys())
+        ]
+        nw_t = newey_west_tstat(excess_series) if len(excess_series) >= 3 else 0.0
+        gate = evaluate_promotion_gate(
+            res.oos_metrics,
+            dsr=dsr_info["dsr"],
+            nw_tstat=nw_t,
+            baselines=baselines,
+        )
+
+        if trades_out_path is not None:
+            _atomic_write_json(
+                trades_out_path / f"{spec.id}.json",
+                [
+                    {
+                        "code": t.code,
+                        "signalDate": t.signal_date,
+                        "entryDate": t.entry_date,
+                        "exitDate": t.exit_date,
+                        "entryPrice": t.entry_price,
+                        "exitPrice": t.exit_price,
+                        "rawEntryPrice": t.raw_entry_price,
+                        "holdDays": t.hold_days,
+                        "exitReason": t.exit_reason,
+                        "priceTier": t.price_tier,
+                        "mcapTier": t.mcap_tier,
+                        "regime": t.regime,
+                        "split": t.split,
+                        "grossReturn": t.gross_return,
+                        "netReturns": t.net_returns,
+                    }
+                    for t in res.trades
+                ],
+            )
+
+        strategy_rows.append(
+            {
+                "id": spec.id,
+                "family": spec.family,
+                "nameZh": spec.name_zh,
+                "horizon": spec.horizon,
+                "regimeGated": spec.regime_gated,
+                "maxHoldDays": spec.max_hold_days,
+                "stopAtrMult": spec.stop_atr_mult,
+                "targetRMult": spec.target_r_mult,
+                "promotionStatus": gate["status"],
+                "promotionLabelZh": gate["labelZh"],
+                "promotionChecks": gate["checks"],
+                "isMetrics": res.is_metrics,
+                "oosMetrics": res.oos_metrics,
+                "dsr": round(dsr_info["dsr"], 6),
+                "dsrDetails": {
+                    "srPerPeriod": round(dsr_info["sr"], 6),
+                    "sr0Threshold": round(dsr_info["sr_0"], 6),
+                    "skew": round(dsr_info["skew"], 4),
+                    "pearsonKurtosis": round(dsr_info["kurtosis"], 4),
+                    "zScore": round(dsr_info["z"], 4),
+                    "nObs": int(dsr_info["n_obs"]),
+                },
+                "neweyWestTstat": round(nw_t, 4),
+                "regimeBreakdown": res.regime_breakdown,
+                "priceTierBreakdown": res.price_tier_breakdown,
+                "mcapTierBreakdown": res.mcap_tier_breakdown,
+                "concentrationAudit": res.concentration_audit,
+            }
+        )
+
+    status_rank = {"verified": 0, "watch": 1, "ineffective": 2}
+    strategy_rows.sort(
+        key=lambda r: (
+            status_rank.get(r["promotionStatus"], 9),
+            -r["dsr"],
+            -r["oosMetrics"]["expectancy"],
+            r["id"],
+        )
+    )
+
+    anomaly_counts: dict[str, int] = {}
+    for _, alist in anomalies.items():
+        for a in alist:
+            t_key = str(a.get("type", "other"))
+            anomaly_counts[t_key] = anomaly_counts.get(t_key, 0) + 1
+
+    risk_signals = evaluate_bearish_risk_signals(
+        eval_dataset,
+        min_avg_turnover_20d_hkd=config.min_avg_turnover_20d_hkd,
+        min_price_hkd=config.min_price_hkd,
+        oos_start=config.oos_start,
+        oos_end=config.oos_end,
+        precomputed_ind=precomputed_ind,
+    )
+    print(f"[stage] strategies + risk_signals done in {_time.time() - t_start:.1f}s", flush=True)
+
+    now_hkt = datetime.datetime.now(HKT).strftime("%Y-%m-%d %H:%M HKT")
+    summary: dict[str, Any] = {
+        "meta": {
+            "generatedAtHkt": now_hkt,
+            "schemaVersion": "1.0.0",
+            "dataSource": TENCENT_KLINE_URL,
+            "adjustmentMethod": "multiplicative_total_return",
+            "universeRule": {
+                "minAvgTurnover20dHkd": config.min_avg_turnover_20d_hkd,
+                "minPriceHkd": None,
+                "priceFloorRemoved": True,
+            },
+            "universeRuleNoteZh": "依最新拍板（2A 修訂），僅設 20 日均成交額達 1,000 萬港元流動性門檻，徹底取消股價至少 1 港元限制。",
+            "costStressBps": [50, 75, 100],
+            "statutoryOneWayRate2026": 0.001127,
+            "statutoryRoundTripRate2026": 0.002254,
+            "splits": {
+                "isStart": config.is_start,
+                "isEnd": config.is_end,
+                "purgeDays": config.purge_days,
+                "oosStart": config.oos_start,
+                "oosEnd": config.oos_end,
+            },
+            "totalStocksInUniverse": dataset["meta"]["universe_count"],
+            "totalStocksFetched": dataset["meta"]["stocks_loaded"],
+            "activeStocksCount": dataset["meta"]["active_stocks_count"],
+            "staleStocksCount": dataset["meta"]["stale_stocks_count"],
+            "sub1HkdStocksInUniverse": dataset["meta"]["sub1_hkd_count"],
+            "totalEligibleStockDays": max_eligible_stock_days,
+            "totalTrialsN": n_trials,
+            "varSrAcrossTrials": round(var_sr_trials, 8),
+            "survivorshipDisclosureZh": (
+                "本回測股票池採用現行港交所主板證券名單（含 HKD 股本及房託），未包含 2018 年至 2026 年間已除牌或私有化股份，"
+                "存在倖存者偏差（Survivorship Bias），真實歷史長倉年化回報可能低於回測數字；判讀時應著重樣本外相對基準表現與成本壓力測試。"
+            ),
+            "anomalySummary": {
+                "total": dataset["meta"]["total_anomalies"],
+                "byType": dict(sorted(anomaly_counts.items())),
+            },
+        },
+        "currentRegime": _summarize_current_regime(benchmarks, strategy_rows),
+        "baselines": baselines,
+        "strategies": strategy_rows,
+        "riskSignals": risk_signals,
+    }
+
+    _atomic_write_json(Path(output_json), summary)
+    return summary
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="HKEX 8-Year Empirical Technical Analysis Backtest Engine (Pure Python 3.12 Stdlib)"
+    )
+    parser.add_argument(
+        "--cache-dir",
+        default=DEFAULT_CACHE_DIR,
+        help=f"External non-git directory caching HKEX XLSX, qt metadata, and 2,000-bar Tencent JSONs (default: {DEFAULT_CACHE_DIR})",
+    )
+    parser.add_argument(
+        "--output-json",
+        default="data/hkex-backtest-summary.json",
+        help="Output path for strict RFC 8259 summary JSON",
+    )
+    parser.add_argument(
+        "--output-trades-dir",
+        default=None,
+        help="Optional directory to write per-strategy detailed trade JSON files (keep outside git)",
+    )
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=16,
+        help="Max concurrent threads for fetching Tencent 2,000-bar history",
+    )
+    parser.add_argument(
+        "--refresh",
+        action="store_true",
+        help="Bypass local disk cache and refresh all data from live endpoints",
+    )
+    parser.add_argument(
+        "--sample-codes",
+        default=None,
+        help="Optional comma-separated HKEX stock codes (e.g. 00700,00883,01211,02800,03800,00604)",
+    )
+    args = parser.parse_args(argv)
+
+    sample_list = (
+        [c.strip() for c in args.sample_codes.split(",") if c.strip()]
+        if args.sample_codes
+        else None
+    )
+    summary = run_backtest(
+        cache_dir=args.cache_dir,
+        output_json=args.output_json,
+        output_trades_dir=args.output_trades_dir,
+        workers=args.workers,
+        refresh=args.refresh,
+        sample_codes=sample_list,
+    )
+    print(
+        f"DONE stocks_fetched={summary['meta']['totalStocksFetched']} "
+        f"eligible_stock_days={summary['meta']['totalEligibleStockDays']} "
+        f"trials={summary['meta']['totalTrialsN']} "
+        f"output={args.output_json}"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
