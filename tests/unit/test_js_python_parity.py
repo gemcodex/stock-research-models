@@ -687,7 +687,7 @@ def test_rule_builder_southbound_fields() -> None:
 
 
 def test_portfolio_sim_js_python_parity() -> None:
-    from hkex_backtest.portfolio import simulate_portfolio_curve
+    from hkex_backtest.portfolio import calc_liq_score_int, simulate_portfolio_curve
 
     synth_tape = {
         "dates": ["2024-04-02", "2024-04-03", "2024-04-04", "2024-04-05", "2024-04-08"],
@@ -717,21 +717,46 @@ def test_portfolio_sim_js_python_parity() -> None:
         },
     }
 
+    impact_combos = [
+        ("fixed", None),
+        ("sqrt_hkex", None),
+        ("sqrt_stress", None),
+        ("sqrt_hkex", 2.0),
+    ]
     combos = [
-        (overlay, pfilter, bps, rmode)
+        (overlay, pfilter, bps, rmode, imode, pcap)
         for overlay in ("native", "cash_100", "half_slots")
         for pfilter in ("all", "gte_1_hkd", "lt_1_hkd")
         for bps in (50, 75, 100)
-        for rmode in ("fifo_code", "rs_desc", "liq_desc")
-        if (bps == 50 or rmode == "fifo_code")
+        for rmode in ("rs_liq_blend", "rs_desc", "liq_desc", "fifo_code")
+        for imode, pcap in impact_combos
+        if (
+            (bps == 50 and imode == "fixed" and pcap is None)
+            or (overlay == "native" and pfilter == "all" and bps == 50)
+        )
     ]
 
-    def _compare(tape: dict, sids: list[str], init_cap: float, max_pos: int, label: str) -> None:
+    # Verify calc_liq_score_int exact parity across log10 boundary values
+    liq_vals = [1, 5, 10, 15, 50, 100, 316, 417, 1000, 5000, 10000, 25000]
+    liq_js = _run_node_json(
+        """
+        const ps = loadBrowserModule("./screener/portfolio-sim.js", "HKEXPortfolioSim");
+        const fs = require("fs");
+        const input = JSON.parse(fs.readFileSync(0, "utf8"));
+        process.stdout.write(JSON.stringify(input.vals.map((v) => ps.calcLiqScoreInt(v))));
+        """,
+        {"vals": liq_vals},
+    )
+    assert liq_js == [calc_liq_score_int(v) for v in liq_vals], (
+        f"calcLiqScoreInt mismatch: js={liq_js} py={[calc_liq_score_int(v) for v in liq_vals]}"
+    )
+
+    def _compare(tape: dict, sids: list[str], init_cap: float, max_pos: int, label: str, combo_list: list) -> None:
         js_script = """
         const ps = loadBrowserModule("./screener/portfolio-sim.js", "HKEXPortfolioSim");
         const fs = require("fs");
         const input = JSON.parse(fs.readFileSync(0, "utf8"));
-        const out = input.combos.map(([overlay, pfilter, bps, rmode]) =>
+        const out = input.combos.map(([overlay, pfilter, bps, rmode, imode, pcap]) =>
           ps.simulatePortfolioCurve(input.tape, {
             strategyIds: input.sids,
             initialCapitalHkd: input.initCap,
@@ -740,15 +765,17 @@ def test_portfolio_sim_js_python_parity() -> None:
             bearOverlay: overlay,
             priceFilter: pfilter,
             rankMode: rmode,
+            impactMode: imode,
+            maxParticipationPct: pcap,
           })
         );
         process.stdout.write(JSON.stringify(out));
         """
         js_results = _run_node_json(
             js_script,
-            {"tape": tape, "sids": sids, "initCap": init_cap, "maxPos": max_pos, "combos": combos},
+            {"tape": tape, "sids": sids, "initCap": init_cap, "maxPos": max_pos, "combos": combo_list},
         )
-        for (overlay, pfilter, bps, rmode), js_res in zip(combos, js_results):
+        for (overlay, pfilter, bps, rmode, imode, pcap), js_res in zip(combo_list, js_results):
             py_res = simulate_portfolio_curve(
                 tape,
                 strategy_ids=sids,
@@ -758,12 +785,25 @@ def test_portfolio_sim_js_python_parity() -> None:
                 bear_overlay=overlay,
                 price_filter=pfilter,
                 rank_mode=rmode,
+                impact_mode=imode,
+                max_participation_pct=pcap,
             )
             assert js_res["rankMode"] == py_res["rankMode"] == rmode
+            assert js_res["impactMode"] == py_res["impactMode"] == imode
+            assert js_res["maxParticipationPct"] == py_res["maxParticipationPct"] == pcap
             jm = js_res["metrics"]
             pm = py_res["metrics"]
-            ctx = f"{label} rank={rmode} overlay={overlay} price={pfilter} bps={bps}"
-            for cnt_k in ("executedTrades", "closedTrades", "openAtEnd", "skippedFullSlot", "skippedDupCode", "skippedBear", "maxDrawdownDays"):
+            ctx = f"{label} cap={init_cap} rank={rmode} imp={imode} pcap={pcap} overlay={overlay} price={pfilter} bps={bps}"
+            for cnt_k in (
+                "executedTrades",
+                "closedTrades",
+                "openAtEnd",
+                "skippedFullSlot",
+                "skippedDupCode",
+                "skippedBear",
+                "maxDrawdownDays",
+                "liquidityCappedTrades",
+            ):
                 assert jm[cnt_k] == pm[cnt_k], f"Count mismatch ({ctx}) {cnt_k}: js={jm[cnt_k]} py={pm[cnt_k]}"
             for ratio_k in ("totalReturn", "cagr", "maxDrawdown", "winRate"):
                 assert math.isclose(jm[ratio_k], pm[ratio_k], abs_tol=1e-6), (
@@ -773,6 +813,28 @@ def test_portfolio_sim_js_python_parity() -> None:
                 assert math.isclose(jm[stat_k], pm[stat_k], abs_tol=1e-4), (
                     f"Stat mismatch ({ctx}) {stat_k}: js={jm[stat_k]} py={pm[stat_k]}"
                 )
+            for diag_k in ("medianExecutedAdtM", "avgImpactBps", "avgTotalCostBps"):
+                assert math.isclose(jm[diag_k], pm[diag_k], abs_tol=1e-6), (
+                    f"Diag mismatch ({ctx}) {diag_k}: js={jm[diag_k]} py={pm[diag_k]}"
+                )
+            for sh_k in ("top5ProfitSharePct", "top1ProfitSharePct"):
+                if pm[sh_k] is None:
+                    assert jm[sh_k] is None, f"Share mismatch ({ctx}) {sh_k}: js={jm[sh_k]} py=None"
+                else:
+                    assert math.isclose(jm[sh_k], pm[sh_k], abs_tol=1e-6), (
+                        f"Share mismatch ({ctx}) {sh_k}: js={jm[sh_k]} py={pm[sh_k]}"
+                    )
+            assert len(js_res["topContributors"]) == len(py_res["topContributors"]), (
+                f"Contributor count mismatch ({ctx})"
+            )
+            for jc, pc in zip(js_res["topContributors"], py_res["topContributors"]):
+                assert jc["code"] == pc["code"] and jc["trades"] == pc["trades"], (
+                    f"Contributor code/trades mismatch ({ctx}): js={jc} py={pc}"
+                )
+                assert math.isclose(jc["netPnlHkd"], pc["netPnlHkd"], abs_tol=0.02), (
+                    f"Contributor PnL mismatch ({ctx}): js={jc} py={pc}"
+                )
+                assert math.isclose(jc["avgAdt20M"], pc["avgAdt20M"], abs_tol=1e-6)
             assert math.isclose(jm["finalEquityHkd"], pm["finalEquityHkd"], abs_tol=0.02), (
                 f"Final equity mismatch ({ctx}): js={jm['finalEquityHkd']} py={pm['finalEquityHkd']}"
             )
@@ -781,37 +843,57 @@ def test_portfolio_sim_js_python_parity() -> None:
                 assert jy["year"] == py["year"] and jy["tradesClosed"] == py["tradesClosed"]
                 assert math.isclose(jy["returnPct"], py["returnPct"], abs_tol=0.01)
 
-    _compare(synth_tape, ["S1", "S2"], 100_000.0, 2, "synth")
+    _compare(synth_tape, ["S1", "S2"], 100_000.0, 2, "synth", combos)
 
-    # Explicit 1-slot contention check: rs_desc picks highest RS (code 2, +10%),
-    # liq_desc picks highest ADT20 (code 1, +2%), fifo_code picks lowest code (code 0, -5%)
+    # Explicit 1-slot contention check:
+    # - code 0: rs=100,  l=50M   (liq=233, sum=333) -> fifo_code (-5%)
+    # - code 1: rs=500,  l=1000M (liq=667, sum=1167) -> liq_desc (+2%)
+    # - code 2: rs=990,  l=10M   (liq=0,   sum=990)  -> rs_desc (+10%)
+    # - code 3: rs=800,  l=800M  (liq=634, sum=1434) -> rs_liq_blend (+7%)
     contention_tape = {
         "dates": ["2024-04-02", "2024-04-03"],
-        "codes": ["00001", "00002", "00003"],
+        "codes": ["00001", "00002", "00003", "00004"],
         "hsiRegime": [2, 2],
         "strategies": {
             "S1": {
-                "e": [0, 0, 0],
-                "x": [1, 1, 1],
-                "r": [-500, 200, 1000],
-                "p": [1, 1, 1],
-                "g": [2, 2, 2],
-                "c": [0, 1, 2],
-                "rs": [100, 400, 990],
-                "l": [50, 900, 100],
+                "e": [0, 0, 0, 0],
+                "x": [1, 1, 1, 1],
+                "r": [-500, 200, 1000, 700],
+                "p": [1, 1, 1, 1],
+                "g": [2, 2, 2, 2],
+                "c": [0, 1, 2, 3],
+                "rs": [100, 500, 990, 800],
+                "l": [50, 1000, 10, 800],
             }
         },
     }
     r_fifo = simulate_portfolio_curve(contention_tape, strategy_ids=["S1"], initial_capital_hkd=100_000, max_positions=1, cost_bps=0, rank_mode="fifo_code")
     r_rs = simulate_portfolio_curve(contention_tape, strategy_ids=["S1"], initial_capital_hkd=100_000, max_positions=1, cost_bps=0, rank_mode="rs_desc")
     r_liq = simulate_portfolio_curve(contention_tape, strategy_ids=["S1"], initial_capital_hkd=100_000, max_positions=1, cost_bps=0, rank_mode="liq_desc")
+    r_blend = simulate_portfolio_curve(contention_tape, strategy_ids=["S1"], initial_capital_hkd=100_000, max_positions=1, cost_bps=0, rank_mode="rs_liq_blend")
     assert math.isclose(r_fifo["metrics"]["totalReturn"], -0.05, abs_tol=1e-6)
     assert math.isclose(r_rs["metrics"]["totalReturn"], 0.10, abs_tol=1e-6)
     assert math.isclose(r_liq["metrics"]["totalReturn"], 0.02, abs_tol=1e-6)
+    assert math.isclose(r_blend["metrics"]["totalReturn"], 0.07, abs_tol=1e-6)
 
     real_tape_path = _REPO_ROOT / "data" / "hkex-portfolio-oos-trades.json"
     if real_tape_path.exists():
         real_tape = json.loads(real_tape_path.read_text(encoding="utf-8"))
         top4 = ["F7b_RS_NEW_HIGH", "F1b_MINERVINI_S2_RG", "F7a_XS_RS_MOM", "F6b_MTF_WK_RSI50_SQZ"]
-        _compare(real_tape, top4, 500_000.0, 10, "real_top4")
+        real_combos = [
+            ("native", "all", 50, rmode, imode, pcap)
+            for rmode in ("rs_liq_blend", "rs_desc", "liq_desc", "fifo_code")
+            for imode, pcap in impact_combos
+        ] + [
+            ("cash_100", "all", 50, "rs_liq_blend", "fixed", None),
+            ("native", "gte_1_hkd", 50, "rs_liq_blend", "fixed", None),
+            ("native", "gte_1_hkd", 50, "rs_desc", "fixed", None),
+        ]
+        _compare(real_tape, top4, 500_000.0, 10, "real_500k", real_combos)
+        _compare(real_tape, top4, 10_000_000.0, 10, "real_10m", [
+            ("native", "all", 50, rmode, imode, pcap)
+            for rmode in ("rs_liq_blend", "rs_desc", "liq_desc", "fifo_code")
+            for imode, pcap in impact_combos
+        ])
+
 

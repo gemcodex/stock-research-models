@@ -548,31 +548,73 @@ def verify_desktop(base_url: str, summary: dict[str, Any]) -> list[str]:
         assert page.locator('#lab-portfolio-panel [data-ps="yearly-tbody"] tr').count() > 0, (
             "Portfolio Simulator yearly breakdown table should have rows"
         )
-        # v3 rankMode switching (rs_desc -> liq_desc -> fifo_code) and A/B diff bar
+        # v4 rankMode default (rs_liq_blend -> rs_desc -> liq_desc -> fifo_code), impact model, participation cap & diag-bar
         assert page.locator("#ps-rank-mode").count() == 1, "Missing #ps-rank-mode selector"
-        rank_diff_rs = page.locator('[data-ps="rank-diff"]').inner_text()
-        assert "RS 動能排名優先" in rank_diff_rs or "FIFO" in rank_diff_rs, f"Unexpected rank-diff: {rank_diff_rs}"
+        assert page.locator("#ps-impact").count() == 1, "Missing #ps-impact selector"
+        assert page.locator("#ps-part-cap").count() == 1, "Missing #ps-part-cap selector"
+        assert page.locator("#ps-rank-mode").input_value() == "rs_liq_blend", "Default rank_mode should be rs_liq_blend"
+        rank_diff_blend = page.locator('[data-ps="rank-diff"]').inner_text()
+        assert "RS × 流動性雙因子" in rank_diff_blend and "Sharpe 差異" in rank_diff_blend, (
+            f"Unexpected blend rank-diff: {rank_diff_blend}"
+        )
+        diag_init = page.locator('[data-ps="diag-bar"]').inner_text()
+        assert "執行成交中位數 ADT20" in diag_init and "前 5 大盈利股集中度" in diag_init and "06869" in diag_init, (
+            f"Unexpected initial diag-bar: {diag_init}"
+        )
+        check_no_banned_host_or_dollar(diag_init, "initial [data-ps=diag-bar]")
+        kpi_blend = page.locator('#lab-portfolio-panel [data-ps="kpis"]').inner_text()
+        assert "889,279 港元" in kpi_blend, f"Expected 889,279 港元 under rs_liq_blend, got: {kpi_blend}"
+
+        page.select_option("#ps-rank-mode", "rs_desc")
+        page.wait_for_timeout(200)
         kpi_rs = page.locator('#lab-portfolio-panel [data-ps="kpis"]').inner_text()
+        assert kpi_rs != kpi_blend and "910,128 港元" in kpi_rs, f"Switching to rs_desc failed: {kpi_rs}"
+
         page.select_option("#ps-rank-mode", "liq_desc")
         page.wait_for_timeout(200)
         kpi_liq = page.locator('#lab-portfolio-panel [data-ps="kpis"]').inner_text()
-        assert kpi_rs != kpi_liq, "Switching #ps-rank-mode rs_desc -> liq_desc should update KPIs"
+        assert kpi_liq != kpi_rs and "676,418 港元" in kpi_liq, f"Switching to liq_desc failed: {kpi_liq}"
+
         page.select_option("#ps-rank-mode", "fifo_code")
         page.wait_for_timeout(200)
-        kpi_native = page.locator('#lab-portfolio-panel [data-ps="kpis"]').inner_text()
-        assert kpi_liq != kpi_native, "Switching #ps-rank-mode liq_desc -> fifo_code should update KPIs"
+        kpi_fifo = page.locator('#lab-portfolio-panel [data-ps="kpis"]').inner_text()
+        assert kpi_fifo != kpi_liq and "278,071 港元" in kpi_fifo, f"Switching to fifo_code failed: {kpi_fifo}"
         assert "v2 基準" in page.locator('[data-ps="rank-diff"]').inner_text()
-        page.select_option("#ps-rank-mode", "rs_desc")
+
+        # Test v4 market-impact & participation cap at 10,000,000 HKD
+        page.select_option("#ps-rank-mode", "rs_liq_blend")
+        page.locator("#ps-capital").fill("10000000")
+        page.locator("#ps-capital").dispatch_event("change")
         page.wait_for_timeout(200)
-        kpi_rs2 = page.locator('#lab-portfolio-panel [data-ps="kpis"]').inner_text()
+        kpi_10m_fixed = page.locator('#lab-portfolio-panel [data-ps="kpis"]').inner_text()
+        page.select_option("#ps-impact", "sqrt_hkex")
+        page.wait_for_timeout(200)
+        kpi_10m_imp = page.locator('#lab-portfolio-panel [data-ps="kpis"]').inner_text()
+        assert kpi_10m_fixed != kpi_10m_imp, "Changing #ps-impact fixed -> sqrt_hkex should update KPIs"
+        diag_10m_imp = page.locator('[data-ps="diag-bar"]').inner_text()
+        assert "衝擊" in diag_10m_imp, f"Expected impact bps note in diag-bar: {diag_10m_imp}"
+        page.select_option("#ps-impact", "sqrt_stress")
+        page.wait_for_timeout(200)
+        kpi_10m_stress = page.locator('#lab-portfolio-panel [data-ps="kpis"]').inner_text()
+        assert kpi_10m_imp != kpi_10m_stress, "Changing #ps-impact sqrt_hkex -> sqrt_stress should update KPIs"
+        page.select_option("#ps-impact", "sqrt_hkex")
+        page.select_option("#ps-part-cap", "2")
+        page.wait_for_timeout(200)
+        diag_10m_cap = page.locator('[data-ps="diag-bar"]').inner_text()
+        assert "流動性縮倉" in diag_10m_cap and "19 筆" in diag_10m_cap, (
+            f"Expected 19 capped trades at 10M 2% cap under rs_liq_blend: {diag_10m_cap}"
+        )
+        check_no_banned_host_or_dollar(diag_10m_cap, "10M cap2 [data-ps=diag-bar]")
+
+        # Reset back to default 500k fixed native all for clean screenshot
+        page.locator("#ps-capital").fill("500000")
+        page.locator("#ps-capital").dispatch_event("change")
+        page.select_option("#ps-impact", "fixed")
+        page.select_option("#ps-part-cap", "none")
         page.select_option("#ps-bear", "cash_100")
         page.wait_for_timeout(200)
         kpi_cash = page.locator('#lab-portfolio-panel [data-ps="kpis"]').inner_text()
-        assert kpi_rs2 != kpi_cash, "Changing #ps-bear native -> cash_100 should update KPIs"
-        page.select_option("#ps-price", "gte_1_hkd")
-        page.wait_for_timeout(200)
-        kpi_gte1 = page.locator('#lab-portfolio-panel [data-ps="kpis"]').inner_text()
-        assert kpi_cash != kpi_gte1, "Changing #ps-price all -> gte_1_hkd should update KPIs"
+        assert kpi_cash != kpi_blend, "Changing #ps-bear native -> cash_100 should update KPIs"
         page.select_option("#ps-bear", "native")
         page.select_option("#ps-price", "all")
         page.wait_for_timeout(200)

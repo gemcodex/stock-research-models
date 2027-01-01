@@ -59,10 +59,29 @@
     return Math.round(val * f) / f;
   }
 
+  const RANK_MODES = ["rs_liq_blend", "rs_desc", "liq_desc", "fifo_code"];
+  const IMPACT_MODES = ["fixed", "sqrt_hkex", "sqrt_stress"];
+
+  function calcLiqScoreInt(liqM) {
+    const val = isFiniteNum(Number(liqM)) ? Number(liqM) : 10;
+    const v = Math.log10(Math.max(10, val));
+    const raw = Math.max(0, Math.min(1000, ((v - 1) / 3) * 1000));
+    return Math.floor(raw + 0.5);
+  }
+
+  function calcImpactBps(impactMode, allocHkd, adtHkd) {
+    if (impactMode === "fixed" || allocHkd <= 0 || adtHkd <= 0) return 0;
+    const part = allocHkd / adtHkd;
+    if (impactMode === "sqrt_hkex") return Math.min(500, 42 * Math.sqrt(part / 0.01));
+    if (impactMode === "sqrt_stress") return Math.min(1000, 84 * Math.sqrt(part / 0.01));
+    return 0;
+  }
+
   function simulatePortfolioCurve(tape, options = {}) {
     const t = tape || {};
     const dates = Array.isArray(t.dates) ? t.dates : [];
     const nDays = dates.length;
+    const codesList = Array.isArray(t.codes) ? t.codes.map((c) => String(c)) : [];
     const hsiRegime = Array.isArray(t.hsiRegime) && t.hsiRegime.length === nDays
       ? t.hsiRegime
       : new Array(nDays).fill(1);
@@ -71,19 +90,22 @@
     const strategyIds = Array.isArray(options.strategyIds) ? options.strategyIds : [];
     const initCap = Math.max(1, Number(options.initialCapitalHkd) > 0 ? Number(options.initialCapitalHkd) : 500000);
     const maxPos = Math.max(1, Math.round(Number(options.maxPositions) > 0 ? Number(options.maxPositions) : 10));
-    const costBps = isFiniteNum(Number(options.costBps)) ? Number(options.costBps) : 50;
-    const costRatio = costBps / 10000;
+    const baseCostBps = isFiniteNum(Number(options.costBps)) ? Number(options.costBps) : 50;
     const overlay = options.bearOverlay === "cash_100" || options.bearOverlay === "half_slots"
       ? options.bearOverlay
       : "native";
     const priceFilter = options.priceFilter === "gte_1_hkd" || options.priceFilter === "lt_1_hkd"
       ? options.priceFilter
       : "all";
-    const rankMode = options.rankMode === "rs_desc" || options.rankMode === "liq_desc"
-      ? options.rankMode
-      : "fifo_code";
+    const rankMode = RANK_MODES.includes(options.rankMode) ? options.rankMode : "fifo_code";
+    const impactMode = IMPACT_MODES.includes(options.impactMode) ? options.impactMode : "fixed";
+    let partCapPct = null;
+    if (options.maxParticipationPct != null && options.maxParticipationPct !== "" && options.maxParticipationPct !== "none") {
+      const fCap = Number(options.maxParticipationPct);
+      if (Number.isFinite(fCap) && fCap > 0) partCapPct = fCap;
+    }
 
-    // Build day-indexed candidate entries: [sOrder, codeIdx, exitIdx, netRet, rsVal, liqVal]
+    // Build day-indexed candidate entries: [sOrder, codeIdx, exitIdx, grossRet, rsVal, liqVal]
     const entriesByDay = new Array(nDays);
     for (let d = 0; d < nDays; d += 1) entriesByDay[d] = [];
 
@@ -110,15 +132,27 @@
         const ci = Number(cArr[i]);
         const rsVal = rsArr && i < rsArr.length ? Number(rsArr[i]) : 500;
         const liqVal = lArr && i < lArr.length ? Number(lArr[i]) : 0;
-        const netRet = (Number(rArr[i]) / 10000) - costRatio;
-        entriesByDay[ei].push([sOrder, ci, xi, netRet, rsVal, liqVal]);
+        const grossRet = Number(rArr[i]) / 10000;
+        entriesByDay[ei].push([sOrder, ci, xi, grossRet, rsVal, liqVal]);
       }
     }
 
     for (let d = 0; d < nDays; d += 1) {
       const list = entriesByDay[d];
       if (list.length > 1) {
-        if (rankMode === "rs_desc") {
+        if (rankMode === "rs_liq_blend") {
+          list.sort((a, b) => {
+            const sa = a[4] + calcLiqScoreInt(a[5]);
+            const sb = b[4] + calcLiqScoreInt(b[5]);
+            return (
+              sa !== sb ? sb - sa
+                : a[4] !== b[4] ? b[4] - a[4]
+                  : a[5] !== b[5] ? b[5] - a[5]
+                    : a[0] !== b[0] ? a[0] - b[0]
+                      : a[1] - b[1]
+            );
+          });
+        } else if (rankMode === "rs_desc") {
           list.sort((a, b) => (
             a[4] !== b[4] ? b[4] - a[4]
               : a[5] !== b[5] ? b[5] - a[5]
@@ -139,7 +173,7 @@
     }
 
     let cash = initCap;
-    let openPositions = []; // [exitIdx, codeIdx, alloc, netRet]
+    let openPositions = []; // [exitIdx, codeIdx, alloc, netRet, liqVal]
     const equityHkd = new Array(nDays);
     const drawdownPct = new Array(nDays);
     const openSlots = new Array(nDays);
@@ -154,7 +188,23 @@
     let skippedFullSlot = 0;
     let skippedDupCode = 0;
     let skippedBear = 0;
+    let liquidityCappedTrades = 0;
     let slotSum = 0;
+    const executedAdts = [];
+    const executedImpactBps = [];
+    const byCode = new Map();
+
+    function recordClosedTrade(ciVal, pnlVal, liqMVal) {
+      const codeKey = ciVal >= 0 && ciVal < codesList.length ? codesList[ciVal] : String(ciVal);
+      const entry = byCode.get(codeKey);
+      if (!entry) {
+        byCode.set(codeKey, { pnl: pnlVal, trades: 1, adtSum: Number(liqMVal) });
+      } else {
+        entry.pnl += pnlVal;
+        entry.trades += 1;
+        entry.adtSum += Number(liqMVal);
+      }
+    }
 
     for (let d = 0; d < nDays; d += 1) {
       // (a) Close maturing positions
@@ -166,6 +216,7 @@
             const proceeds = pos[2] * Math.max(0, 1 + pos[3]);
             cash += proceeds;
             tradesClosedPerDay[d] += 1;
+            recordClosedTrade(pos[1], proceeds - pos[2], pos[4]);
             if (pos[3] > 0) winningTrades += 1;
           } else {
             stillOpen.push(pos);
@@ -185,7 +236,8 @@
         for (let k = 0; k < cands.length; k += 1) {
           const ci = cands[k][1];
           const xi = cands[k][2];
-          const netRet = cands[k][3];
+          const grossRet = cands[k][3];
+          const liqV = cands[k][5];
           if (openCodes.has(ci)) {
             skippedDupCode += 1;
             continue;
@@ -201,21 +253,34 @@
           let openAllocSum = 0;
           for (let j = 0; j < openPositions.length; j += 1) openAllocSum += openPositions[j][2];
           const bookEq = cash + openAllocSum;
-          const alloc = Math.min(cash, bookEq / maxPos);
+          let alloc = Math.min(cash, bookEq / maxPos);
+          const adtHkd = Math.max(1, Number(liqV)) * 1000000;
+          if (partCapPct !== null && liqV > 0) {
+            const capAlloc = adtHkd * (partCapPct / 100);
+            if (alloc > capAlloc) {
+              alloc = capAlloc;
+              liquidityCappedTrades += 1;
+            }
+          }
           if (alloc <= 0) {
             skippedFullSlot += 1;
             continue;
           }
+          const extraBps = calcImpactBps(impactMode, alloc, adtHkd);
+          const netRet = grossRet - (baseCostBps + extraBps) / 10000;
           cash -= alloc;
           openCodes.add(ci);
           executedTrades += 1;
+          executedAdts.push(liqV);
+          executedImpactBps.push(extraBps);
           if (xi <= d) {
             const proceeds = alloc * Math.max(0, 1 + netRet);
             cash += proceeds;
             tradesClosedPerDay[d] += 1;
+            recordClosedTrade(ci, proceeds - alloc, liqV);
             if (netRet > 0) winningTrades += 1;
           } else {
-            openPositions.push([xi, ci, alloc, netRet]);
+            openPositions.push([xi, ci, alloc, netRet, liqV]);
           }
         }
       }
@@ -284,6 +349,44 @@
     for (let d = 0; d < nDays; d += 1) closedTrades += tradesClosedPerDay[d];
     const winRate = closedTrades > 0 ? winningTrades / closedTrades : 0;
 
+    // Liquidity, slippage & top-5 contributor attribution
+    let medianExecutedAdtM = 0;
+    if (executedAdts.length > 0) {
+      const sAdts = executedAdts.slice().sort((a, b) => a - b);
+      const mid = Math.floor(sAdts.length / 2);
+      medianExecutedAdtM = sAdts.length % 2 === 0
+        ? roundTo(0.5 * (sAdts[mid - 1] + sAdts[mid]), 1)
+        : roundTo(Number(sAdts[mid]), 1);
+    }
+
+    let impSum = 0;
+    for (let i = 0; i < executedImpactBps.length; i += 1) impSum += executedImpactBps[i];
+    const avgImpactBps = executedImpactBps.length > 0 ? roundTo(impSum / executedImpactBps.length, 2) : 0;
+    const avgTotalCostBps = roundTo(baseCostBps + avgImpactBps, 2);
+
+    let netClosedPnl = 0;
+    const posContributors = [];
+    for (const [code, info] of byCode.entries()) {
+      netClosedPnl += info.pnl;
+      if (info.pnl > 0) posContributors.push([code, info]);
+    }
+    posContributors.sort((a, b) => (b[1].pnl !== a[1].pnl ? b[1].pnl - a[1].pnl : a[0].localeCompare(b[0])));
+    const topContributors = posContributors.slice(0, 5).map(([code, info]) => ({
+      code,
+      netPnlHkd: roundTo(info.pnl, 2),
+      trades: info.trades,
+      avgAdt20M: info.trades > 0 ? roundTo(info.adtSum / info.trades, 1) : 0,
+    }));
+
+    let top5ProfitSharePct = null;
+    let top1ProfitSharePct = null;
+    if (netClosedPnl > 0) {
+      let top5Sum = 0;
+      for (let i = 0; i < topContributors.length; i += 1) top5Sum += topContributors[i].netPnlHkd;
+      top5ProfitSharePct = roundTo((top5Sum / netClosedPnl) * 100, 1);
+      top1ProfitSharePct = topContributors.length > 0 ? roundTo((topContributors[0].netPnlHkd / netClosedPnl) * 100, 1) : null;
+    }
+
     // Yearly breakdown
     const yearlyReturns = [];
     if (nDays > 0) {
@@ -318,6 +421,9 @@
 
     return {
       rankMode,
+      impactMode,
+      maxParticipationPct: partCapPct,
+      topContributors,
       equityHkd: equityHkd.map((v) => roundTo(v, 2)),
       drawdownPct,
       openSlots,
@@ -339,6 +445,12 @@
         skippedFullSlot,
         skippedDupCode,
         skippedBear,
+        medianExecutedAdtM,
+        avgImpactBps,
+        avgTotalCostBps,
+        liquidityCappedTrades,
+        top5ProfitSharePct,
+        top1ProfitSharePct,
       },
       yearlyReturns,
     };
@@ -370,7 +482,9 @@
       costBps: Number(options.costBps) === 75 || Number(options.costBps) === 100 ? Number(options.costBps) : 50,
       bearOverlay: "native",
       priceFilter: "all", // Strict 2A default: includes < 1 HKD
-      rankMode: hasRankCols ? "rs_desc" : "fifo_code",
+      rankMode: hasRankCols ? "rs_liq_blend" : "fifo_code",
+      impactMode: "fixed",
+      maxParticipationPct: null,
       showHsi: true,
       show02800: true,
       hoverIdx: -1,
@@ -413,42 +527,59 @@
           <div class="hkex-ps-controls">
             <div class="hkex-ps-field">
               <label for="ps-capital">初始資金（港元）</label>
-              <input type="number" id="ps-capital" name="capital" class="ctrl-input" inputmode="numeric" min="100000" max="10000000" step="50000" value="${state.initialCapitalHkd}" />
+              <input type="number" id="ps-capital" name="capital" class="ctrl-input" inputmode="numeric" min="100000" max="20000000" step="50000" value="${state.initialCapitalHkd}" />
             </div>
             <div class="hkex-ps-field">
               <label for="ps-slots">最大同時持倉（隻）</label>
               <input type="number" id="ps-slots" name="slots" class="ctrl-input" inputmode="numeric" min="1" max="30" step="1" value="${state.maxPositions}" />
             </div>
             <div class="hkex-ps-field">
-              <label for="ps-cost">雙邊交易成本</label>
+              <label for="ps-cost">雙邊基礎成本</label>
               <select id="ps-cost" name="cost" class="ctrl-select">
-                <option value="50"${state.costBps === 50 ? " selected" : ""}>50 bps（0.50% 基準）</option>
-                <option value="75"${state.costBps === 75 ? " selected" : ""}>75 bps（0.75% 壓力）</option>
-                <option value="100"${state.costBps === 100 ? " selected" : ""}>100 bps（1.00% 極端）</option>
+                <option value="50"${state.costBps === 50 ? " selected" : ""}>50 bps（基準）</option>
+                <option value="75"${state.costBps === 75 ? " selected" : ""}>75 bps（壓力）</option>
+                <option value="100"${state.costBps === 100 ? " selected" : ""}>100 bps（極端）</option>
               </select>
             </div>
             <div class="hkex-ps-field">
               <label for="ps-bear">恒指熊市防守覆蓋</label>
               <select id="ps-bear" name="bear" class="ctrl-select">
-                <option value="native">策略原生體制規則</option>
-                <option value="cash_100">熊市全面停止新倉（100% 現金）</option>
-                <option value="half_slots">熊市倉位槽位減半</option>
+                <option value="native">策略原生規則</option>
+                <option value="cash_100">熊市空倉 100% 現金</option>
+                <option value="half_slots">熊市槽位減半</option>
               </select>
             </div>
             <div class="hkex-ps-field">
               <label for="ps-price">2A 價格分層篩選</label>
               <select id="ps-price" name="price" class="ctrl-select">
-                <option value="all">全部股份（含低於 1 港元預設）</option>
+                <option value="all">全部（含低於 1 港元）</option>
                 <option value="gte_1_hkd">僅 1 港元及以上</option>
-                <option value="lt_1_hkd">僅低於 1 港元股份</option>
+                <option value="lt_1_hkd">僅低於 1 港元</option>
               </select>
             </div>
             <div class="hkex-ps-field">
-              <label for="ps-rank-mode">滿槽排隊優先序（v3）</label>
+              <label for="ps-rank-mode">滿槽排隊優先序（v4）</label>
               <select id="ps-rank-mode" name="rankMode" class="ctrl-select">
-                <option value="rs_desc"${state.rankMode === "rs_desc" ? " selected" : ""}>RS 動能排名優先（v3 推薦）</option>
+                <option value="rs_liq_blend"${state.rankMode === "rs_liq_blend" ? " selected" : ""}>RS × 流動性雙因子（v4 推薦）</option>
+                <option value="rs_desc"${state.rankMode === "rs_desc" ? " selected" : ""}>RS 動能排名優先（v3）</option>
                 <option value="liq_desc"${state.rankMode === "liq_desc" ? " selected" : ""}>20 日均成交額優先</option>
                 <option value="fifo_code"${state.rankMode === "fifo_code" ? " selected" : ""}>代碼順序 FIFO（v2 基準）</option>
+              </select>
+            </div>
+            <div class="hkex-ps-field">
+              <label for="ps-impact">市場衝擊滑點模型（v4）</label>
+              <select id="ps-impact" name="impactMode" class="ctrl-select">
+                <option value="fixed">固定雙邊成本（無額外衝擊）</option>
+                <option value="sqrt_hkex">HKEX 平方根衝擊（1% ADT ≈ 42 bps）</option>
+                <option value="sqrt_stress">極端衝擊壓力（2× 平方根）</option>
+              </select>
+            </div>
+            <div class="hkex-ps-field">
+              <label for="ps-part-cap">單股流動性上限（v4）</label>
+              <select id="ps-part-cap" name="partCap" class="ctrl-select">
+                <option value="none">不限成交額參與率</option>
+                <option value="2">單倉上限 2%（20日均成交）</option>
+                <option value="5">單倉上限 5%（20日均成交）</option>
               </select>
             </div>
           </div>
@@ -468,6 +599,7 @@
 
       <div class="hkex-ps-kpis" data-ps="kpis" role="status" aria-live="polite"></div>
       <div class="hkex-ps-rank-diff" data-ps="rank-diff" role="status" aria-live="polite"></div>
+      <div class="hkex-ps-diag-bar" data-ps="diag-bar" role="status" aria-live="polite"></div>
 
       <div class="chart-hud hkex-ps-hud" data-ps="hud">移動滑鼠或輕觸曲線圖檢視逐日組合淨值、基準對照與回撤</div>
       <div class="canvas-wrap hkex-ps-canvas-wrap">
@@ -497,11 +629,14 @@
     const elBear = containerEl.querySelector("#ps-bear");
     const elPrice = containerEl.querySelector("#ps-price");
     const elRankMode = containerEl.querySelector("#ps-rank-mode");
+    const elImpact = containerEl.querySelector("#ps-impact");
+    const elPartCap = containerEl.querySelector("#ps-part-cap");
     const elShowHsi = containerEl.querySelector("#ps-show-hsi");
     const elShow2800 = containerEl.querySelector("#ps-show-2800");
     const elSelCnt = containerEl.querySelector('[data-ps="sel-cnt"]');
     const elKpis = containerEl.querySelector('[data-ps="kpis"]');
     const elRankDiff = containerEl.querySelector('[data-ps="rank-diff"]');
+    const elDiagBar = containerEl.querySelector('[data-ps="diag-bar"]');
     const elHud = containerEl.querySelector('[data-ps="hud"]');
     const elCanvas = containerEl.querySelector('[data-ps="canvas"]');
     const elYearly = containerEl.querySelector('[data-ps="yearly-tbody"]');
@@ -744,15 +879,19 @@
     }
 
     function recomputeAndRender() {
-      const cap = Math.max(100000, Math.min(10000000, Number(elCap.value) || 500000));
+      const cap = Math.max(100000, Math.min(20000000, Number(elCap.value) || 500000));
       const slots = Math.max(1, Math.min(30, Math.round(Number(elSlots.value) || 10)));
       const bps = Number(elCost.value) || 50;
+      const partRaw = elPartCap ? elPartCap.value : "none";
+      const partCap = partRaw && partRaw !== "none" ? Number(partRaw) : null;
       state.initialCapitalHkd = cap;
       state.maxPositions = slots;
       state.costBps = bps;
       state.bearOverlay = elBear.value;
       state.priceFilter = elPrice.value;
-      state.rankMode = elRankMode ? elRankMode.value : (hasRankCols ? "rs_desc" : "fifo_code");
+      state.rankMode = elRankMode ? elRankMode.value : (hasRankCols ? "rs_liq_blend" : "fifo_code");
+      state.impactMode = elImpact ? elImpact.value : "fixed";
+      state.maxParticipationPct = Number.isFinite(partCap) && partCap > 0 ? partCap : null;
       state.showHsi = Boolean(elShowHsi.checked);
       state.show02800 = Boolean(elShow2800.checked);
       elSelCnt.textContent = String(state.selected.size);
@@ -764,6 +903,8 @@
         costBps: bps,
         bearOverlay: state.bearOverlay,
         priceFilter: state.priceFilter,
+        impactMode: state.impactMode,
+        maxParticipationPct: state.maxParticipationPct,
       };
       const sim = simulatePortfolioCurve(tape, { ...simOpts, rankMode: state.rankMode });
       state.lastSim = sim;
@@ -783,21 +924,54 @@
 
       if (elRankDiff) {
         const modeLabels = {
+          rs_liq_blend: "RS × 流動性雙因子",
           rs_desc: "RS 動能排名優先",
           liq_desc: "20 日均成交額優先",
           fifo_code: "代碼順序 FIFO（v2 基準）",
         };
         if (state.rankMode === "fifo_code") {
-          elRankDiff.innerHTML = `<span><strong>排隊機制對照：</strong>目前採用 <strong>代碼順序 FIFO（v2 基準）</strong>（累積總回報 ${fmtPct(m.totalReturn, 2, true)} · 最大回撤 -${(m.maxDrawdown * 100).toFixed(2)}%）。切換至 RS 或成交額優先可即時比較與 FIFO 基準差異。</span>`;
+          elRankDiff.innerHTML = `<span><strong>排隊機制對照：</strong>目前採用 <strong>代碼順序 FIFO（v2 基準）</strong>（累積總回報 ${fmtPct(m.totalReturn, 2, true)} · 最大回撤 -${(m.maxDrawdown * 100).toFixed(2)}% · Sharpe ${m.sharpe.toFixed(2)}）。切換至 RS × 流動性、RS 或成交額優先可即時比較與 FIFO 基準差異。</span>`;
         } else {
           const fifoSim = simulatePortfolioCurve(tape, { ...simOpts, rankMode: "fifo_code" });
           const fm = fifoSim.metrics;
           const dRetPp = (m.totalReturn - fm.totalReturn) * 100;
           const dMddPp = (m.maxDrawdown - fm.maxDrawdown) * 100; // negative = narrower MDD (better)
+          const dSharpe = m.sharpe - fm.sharpe;
           const retDCls = dRetPp >= 0 ? "up" : "down";
           const mddDCls = dMddPp <= 0 ? "up" : "down";
-          elRankDiff.innerHTML = `<span><strong>排隊機制 A/B 對照（${escHtml(modeLabels[state.rankMode] || state.rankMode)} vs FIFO 基準）：</strong>總回報差異 <strong class="${retDCls}">${dRetPp > 0 ? "+" : ""}${dRetPp.toFixed(2)} pp</strong>（FIFO ${fmtPct(fm.totalReturn, 2, true)}）· 最大回撤差異 <strong class="${mddDCls}">${dMddPp > 0 ? "+" : ""}${dMddPp.toFixed(2)} pp</strong>（負值代表回撤收窄，FIFO -${(fm.maxDrawdown * 100).toFixed(2)}%）</span>`;
+          const shDCls = dSharpe >= 0 ? "up" : "down";
+          elRankDiff.innerHTML = `<span><strong>排隊機制 A/B 對照（${escHtml(modeLabels[state.rankMode] || state.rankMode)} vs FIFO 基準）：</strong>總回報差異 <strong class="${retDCls}">${dRetPp > 0 ? "+" : ""}${dRetPp.toFixed(2)} pp</strong>（FIFO ${fmtPct(fm.totalReturn, 2, true)}）· 最大回撤差異 <strong class="${mddDCls}">${dMddPp > 0 ? "+" : ""}${dMddPp.toFixed(2)} pp</strong>（FIFO -${(fm.maxDrawdown * 100).toFixed(2)}%）· Sharpe 差異 <strong class="${shDCls}">${dSharpe > 0 ? "+" : ""}${dSharpe.toFixed(2)}</strong></span>`;
         }
+      }
+
+      if (elDiagBar) {
+        const medAdtText = isFiniteNum(m.medianExecutedAdtM) && m.medianExecutedAdtM > 0
+          ? `${m.medianExecutedAdtM.toLocaleString("en-US", { maximumFractionDigits: 1 })}M 港元`
+          : "—";
+        const impNote = m.avgImpactBps > 0 ? `（含 +${m.avgImpactBps.toFixed(1)} bps 衝擊）` : "（無額外衝擊）";
+        const capNote = m.liquidityCappedTrades > 0
+          ? `<span><strong>流動性縮倉：</strong>${m.liquidityCappedTrades.toLocaleString("en-US")} 筆</span>`
+          : "";
+        const concText = isFiniteNum(m.top5ProfitSharePct)
+          ? `${m.top5ProfitSharePct.toFixed(1)}%（單一最大 ${isFiniteNum(m.top1ProfitSharePct) ? `${m.top1ProfitSharePct.toFixed(1)}%` : "—"}）`
+          : "淨利潤非正";
+        const chipsHtml = Array.isArray(sim.topContributors) && sim.topContributors.length > 0
+          ? sim.topContributors
+            .map((c) => `<span class="hkex-ps-contrib-chip">${escHtml(c.code)} <strong>+${escHtml(fmtHkd(c.netPnlHkd, 0))}</strong></span>`)
+            .join("")
+          : `<span class="q-muted-note">無正淨利潤貢獻標的</span>`;
+        elDiagBar.innerHTML = `
+          <div class="hkex-ps-diag-metrics">
+            <span><strong>執行成交中位數 ADT20：</strong>${escHtml(medAdtText)}</span>
+            <span><strong>平均總成本：</strong>${m.avgTotalCostBps.toFixed(1)} bps${escHtml(impNote)}</span>
+            ${capNote}
+            <span><strong>前 5 大盈利股集中度：</strong>${escHtml(concText)}</span>
+          </div>
+          <div class="hkex-ps-diag-contribs">
+            <span class="q-inline-label"><strong>前 5 大淨利潤貢獻：</strong></span>
+            ${chipsHtml}
+          </div>
+        `;
       }
 
       elYearly.innerHTML = sim.yearlyReturns
@@ -843,7 +1017,9 @@
     }
 
     [elCap, elSlots].forEach((el) => el.addEventListener("change", recomputeAndRender));
-    [elCost, elBear, elPrice, elRankMode, elShowHsi, elShow2800].filter(Boolean).forEach((el) => el.addEventListener("change", recomputeAndRender));
+    [elCost, elBear, elPrice, elRankMode, elImpact, elPartCap, elShowHsi, elShow2800]
+      .filter(Boolean)
+      .forEach((el) => el.addEventListener("change", recomputeAndRender));
 
     elCanvas.addEventListener("pointermove", (e) => {
       const lay = state.layout;
@@ -886,6 +1062,9 @@
 
   const api = {
     DEFAULT_ALPHA_TOP4,
+    RANK_MODES,
+    IMPACT_MODES,
+    calcLiqScoreInt,
     simulatePortfolioCurve,
     renderPortfolioSimulator,
   };

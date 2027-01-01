@@ -13,9 +13,25 @@ from typing import Any, Mapping, Sequence
 
 PRICE_TIER_ENUM: tuple[str, ...] = ("lt_1_hkd", "1_to_5_hkd", "5_to_20_hkd", "gte_20_hkd")
 REGIME_ENUM: tuple[str, ...] = ("bear", "sideways", "bull")
+RANK_MODES: tuple[str, ...] = ("rs_liq_blend", "rs_desc", "liq_desc", "fifo_code")
+IMPACT_MODES: tuple[str, ...] = ("fixed", "sqrt_hkex", "sqrt_stress")
+DEFAULT_ALPHA_TOP4: tuple[str, ...] = (
+    "F7b_RS_NEW_HIGH",
+    "F1b_MINERVINI_S2_RG",
+    "F7a_XS_RS_MOM",
+    "F6b_MTF_WK_RSI50_SQZ",
+)
 
 _PRICE_TIER_INDEX: dict[str, int] = {k: i for i, k in enumerate(PRICE_TIER_ENUM)}
 _REGIME_INDEX: dict[str, int] = {k: i for i, k in enumerate(REGIME_ENUM)}
+
+
+def calc_liq_score_int(liq_m: float) -> int:
+    """Map lagged 20D ADT (HKD millions) onto [0, 1000] log10 scale matching JS exactly."""
+    val = float(liq_m) if (isinstance(liq_m, (int, float)) and math.isfinite(liq_m)) else 10.0
+    v = math.log10(max(10.0, val))
+    raw = max(0.0, min(1000.0, ((v - 1.0) / 3.0) * 1000.0))
+    return int(math.floor(raw + 0.5))
 
 
 def _field(obj: Any, name: str, default: Any = None) -> Any:
@@ -178,7 +194,7 @@ def build_portfolio_oos_tape(
 
     return {
         "meta": {
-            "schemaVersion": "1.1.0",
+            "schemaVersion": "1.2.0",
             "oosStart": oos_start,
             "oosEnd": oos_end,
             "tradingDays": len(dates),
@@ -186,7 +202,8 @@ def build_portfolio_oos_tape(
             "totalOosTrades": total_oos_trades,
             "priceTierEnum": list(PRICE_TIER_ENUM),
             "regimeEnum": list(REGIME_ENUM),
-            "rankModes": ["rs_desc", "liq_desc", "fifo_code"],
+            "rankModes": list(RANK_MODES),
+            "impactModes": list(IMPACT_MODES),
             "returnUnit": "gross_bps",
             "accountingBasis": "realized_on_exit_book_nav",
             "minPriceHkd": None,
@@ -203,6 +220,17 @@ def build_portfolio_oos_tape(
     }
 
 
+def _calc_impact_bps(impact_mode: str, alloc_hkd: float, adt_hkd: float) -> float:
+    if impact_mode == "fixed" or alloc_hkd <= 0.0 or adt_hkd <= 0.0:
+        return 0.0
+    part = alloc_hkd / adt_hkd
+    if impact_mode == "sqrt_hkex":
+        return min(500.0, 42.0 * math.sqrt(part / 0.01))
+    if impact_mode == "sqrt_stress":
+        return min(1000.0, 84.0 * math.sqrt(part / 0.01))
+    return 0.0
+
+
 def simulate_portfolio_curve(
     tape: Mapping[str, Any],
     *,
@@ -213,21 +241,30 @@ def simulate_portfolio_curve(
     bear_overlay: str = "native",
     price_filter: str = "all",
     rank_mode: str = "fifo_code",
+    impact_mode: str = "fixed",
+    max_participation_pct: float | None = None,
 ) -> dict[str, Any]:
     """Deterministically simulate a zero-leverage slot-constrained OOS portfolio."""
     dates: list[str] = list(tape.get("dates") or [])
     n_days = len(dates)
+    codes_list: list[str] = [str(c) for c in (tape.get("codes") or [])]
     hsi_regime: list[int] = list(tape.get("hsiRegime") or [1] * n_days)
     strategies_map: Mapping[str, Mapping[str, Sequence[int]]] = tape.get("strategies") or {}
 
     init_cap = max(1.0, float(initial_capital_hkd))
     max_pos = max(1, int(max_positions))
-    cost_ratio = float(cost_bps) / 10_000.0
+    base_cost_bps = float(cost_bps)
     overlay = bear_overlay if bear_overlay in {"native", "cash_100", "half_slots"} else "native"
     p_flt = price_filter if price_filter in {"all", "gte_1_hkd", "lt_1_hkd"} else "all"
-    r_mode = rank_mode if rank_mode in {"fifo_code", "rs_desc", "liq_desc"} else "fifo_code"
+    r_mode = rank_mode if rank_mode in RANK_MODES else "fifo_code"
+    imp_mode = impact_mode if impact_mode in IMPACT_MODES else "fixed"
+    part_cap_pct: float | None = None
+    if isinstance(max_participation_pct, (int, float)) and not isinstance(max_participation_pct, bool):
+        f_cap = float(max_participation_pct)
+        if math.isfinite(f_cap) and f_cap > 0.0:
+            part_cap_pct = f_cap
 
-    # Build day-indexed candidate entries: (s_order, code_idx, exit_idx, net_ret, rs_val, liq_val)
+    # Build day-indexed candidate entries: (s_order, code_idx, exit_idx, gross_ret, rs_val, liq_val)
     entries_by_day: list[list[tuple[int, int, int, float, int, int]]] = [[] for _ in range(n_days)]
     for s_order, sid in enumerate(strategy_ids):
         col = strategies_map.get(sid)
@@ -257,12 +294,16 @@ def simulate_portfolio_curve(
             ci = int(c_arr[idx])
             rs_val = int(rs_arr[idx]) if (rs_arr is not None and idx < len(rs_arr)) else 500
             liq_val = int(l_arr[idx]) if (l_arr is not None and idx < len(l_arr)) else 0
-            net_ret = (float(r_arr[idx]) / 10_000.0) - cost_ratio
-            entries_by_day[ei].append((s_order, ci, xi, net_ret, rs_val, liq_val))
+            gross_ret = float(r_arr[idx]) / 10_000.0
+            entries_by_day[ei].append((s_order, ci, xi, gross_ret, rs_val, liq_val))
 
     for d in range(n_days):
         if len(entries_by_day[d]) > 1:
-            if r_mode == "rs_desc":
+            if r_mode == "rs_liq_blend":
+                entries_by_day[d].sort(
+                    key=lambda t: (-(t[4] + calc_liq_score_int(t[5])), -t[4], -t[5], t[0], t[1])
+                )
+            elif r_mode == "rs_desc":
                 entries_by_day[d].sort(key=lambda t: (-t[4], -t[5], t[0], t[1]))
             elif r_mode == "liq_desc":
                 entries_by_day[d].sort(key=lambda t: (-t[5], -t[4], t[0], t[1]))
@@ -270,8 +311,8 @@ def simulate_portfolio_curve(
                 entries_by_day[d].sort(key=lambda t: (t[0], t[1]))
 
     cash = init_cap
-    # open_positions entries: (exit_idx, code_idx, alloc_hkd, net_ret)
-    open_positions: list[tuple[int, int, float, float]] = []
+    # open_positions entries: (exit_idx, code_idx, alloc_hkd, net_ret, liq_val)
+    open_positions: list[tuple[int, int, float, float, int]] = []
 
     equity_hkd: list[float] = []
     drawdown_pct: list[float] = []
@@ -288,17 +329,32 @@ def simulate_portfolio_curve(
     skipped_full_slot = 0
     skipped_dup_code = 0
     skipped_bear = 0
+    liquidity_capped_trades = 0
+    executed_adts: list[int] = []
+    executed_impact_bps: list[float] = []
+    by_code: dict[str, dict[str, Any]] = {}
+
+    def _record_closed_trade(ci_val: int, pnl_val: float, liq_m_val: int) -> None:
+        code_key = codes_list[ci_val] if 0 <= ci_val < len(codes_list) else str(ci_val)
+        entry = by_code.get(code_key)
+        if entry is None:
+            by_code[code_key] = {"pnl": pnl_val, "trades": 1, "adt_sum": float(liq_m_val)}
+        else:
+            entry["pnl"] += pnl_val
+            entry["trades"] += 1
+            entry["adt_sum"] += float(liq_m_val)
 
     for d in range(n_days):
         # (a) Close maturing positions on exit day d
         if open_positions:
-            still_open: list[tuple[int, int, float, float]] = []
+            still_open: list[tuple[int, int, float, float, int]] = []
             for pos in open_positions:
-                xi, ci, alloc, net_ret = pos
+                xi, ci, alloc, net_ret, liq_v = pos
                 if xi == d:
                     proceeds = alloc * max(0.0, 1.0 + net_ret)
                     cash += proceeds
                     trades_closed_per_day[d] += 1
+                    _record_closed_trade(ci, proceeds - alloc, liq_v)
                     if net_ret > 0.0:
                         winning_trades += 1
                 else:
@@ -311,7 +367,7 @@ def simulate_portfolio_curve(
             is_bear = hsi_regime[d] == 0
             eff_max_pos = max(1, max_pos // 2) if (overlay == "half_slots" and is_bear) else max_pos
             open_codes = {pos[1] for pos in open_positions}
-            for _, ci, xi, net_ret, _, _ in cands:
+            for _, ci, xi, gross_ret, _, liq_v in cands:
                 if ci in open_codes:
                     skipped_dup_code += 1
                     continue
@@ -323,20 +379,31 @@ def simulate_portfolio_curve(
                     continue
                 book_eq = cash + sum(pos[2] for pos in open_positions)
                 alloc = min(cash, book_eq / max_pos)
+                adt_hkd = max(1.0, float(liq_v)) * 1_000_000.0
+                if part_cap_pct is not None and liq_v > 0:
+                    cap_alloc = adt_hkd * (part_cap_pct / 100.0)
+                    if alloc > cap_alloc:
+                        alloc = cap_alloc
+                        liquidity_capped_trades += 1
                 if alloc <= 0.0:
                     skipped_full_slot += 1
                     continue
+                extra_bps = _calc_impact_bps(imp_mode, alloc, adt_hkd)
+                net_ret = gross_ret - (base_cost_bps + extra_bps) / 10_000.0
                 cash -= alloc
                 open_codes.add(ci)
                 executed_trades += 1
+                executed_adts.append(liq_v)
+                executed_impact_bps.append(extra_bps)
                 if xi <= d:
                     proceeds = alloc * max(0.0, 1.0 + net_ret)
                     cash += proceeds
                     trades_closed_per_day[d] += 1
+                    _record_closed_trade(ci, proceeds - alloc, liq_v)
                     if net_ret > 0.0:
                         winning_trades += 1
                 else:
-                    open_positions.append((xi, ci, alloc, net_ret))
+                    open_positions.append((xi, ci, alloc, net_ret, liq_v))
 
         book_eq_eod = cash + sum(pos[2] for pos in open_positions)
         equity_hkd.append(book_eq_eod)
@@ -393,6 +460,51 @@ def simulate_portfolio_curve(
     closed_trades = sum(trades_closed_per_day)
     win_rate = (winning_trades / closed_trades) if closed_trades > 0 else 0.0
 
+    # Liquidity, slippage & top-5 contributor attribution
+    if executed_adts:
+        s_adts = sorted(executed_adts)
+        mid = len(s_adts) // 2
+        if len(s_adts) % 2 == 0:
+            median_adt_m = round(0.5 * (s_adts[mid - 1] + s_adts[mid]), 1)
+        else:
+            median_adt_m = round(float(s_adts[mid]), 1)
+    else:
+        median_adt_m = 0.0
+
+    avg_impact_bps = (
+        round(sum(executed_impact_bps) / len(executed_impact_bps), 2)
+        if executed_impact_bps
+        else 0.0
+    )
+    avg_total_cost_bps = round(base_cost_bps + avg_impact_bps, 2)
+
+    pos_contributors = [
+        (code, info) for code, info in by_code.items() if info["pnl"] > 0.0
+    ]
+    pos_contributors.sort(key=lambda kv: (-kv[1]["pnl"], kv[0]))
+    top5_contributors = [
+        {
+            "code": code,
+            "netPnlHkd": round(info["pnl"], 2),
+            "trades": int(info["trades"]),
+            "avgAdt20M": round(info["adt_sum"] / info["trades"], 1) if info["trades"] > 0 else 0.0,
+        }
+        for code, info in pos_contributors[:5]
+    ]
+    net_closed_pnl = sum(info["pnl"] for info in by_code.values())
+    if net_closed_pnl > 0.0:
+        top5_profit_share_pct: float | None = round(
+            sum(c["netPnlHkd"] for c in top5_contributors) / net_closed_pnl * 100.0, 1
+        )
+        top1_profit_share_pct: float | None = (
+            round(top5_contributors[0]["netPnlHkd"] / net_closed_pnl * 100.0, 1)
+            if top5_contributors
+            else None
+        )
+    else:
+        top5_profit_share_pct = None
+        top1_profit_share_pct = None
+
     # Yearly breakdown
     yearly_returns: list[dict[str, Any]] = []
     if n_days > 0:
@@ -424,6 +536,9 @@ def simulate_portfolio_curve(
 
     return {
         "rankMode": r_mode,
+        "impactMode": imp_mode,
+        "maxParticipationPct": part_cap_pct,
+        "topContributors": top5_contributors,
         "equityHkd": [round(v, 2) for v in equity_hkd],
         "drawdownPct": [round(v * 100.0, 4) for v in drawdown_pct],
         "openSlots": open_slots,
@@ -445,6 +560,120 @@ def simulate_portfolio_curve(
             "skippedFullSlot": int(skipped_full_slot),
             "skippedDupCode": int(skipped_dup_code),
             "skippedBear": int(skipped_bear),
+            "medianExecutedAdtM": median_adt_m,
+            "avgImpactBps": avg_impact_bps,
+            "avgTotalCostBps": avg_total_cost_bps,
+            "liquidityCappedTrades": int(liquidity_capped_trades),
+            "top5ProfitSharePct": top5_profit_share_pct,
+            "top1ProfitSharePct": top1_profit_share_pct,
         },
         "yearlyReturns": yearly_returns,
+    }
+
+
+def _pack_audit_row(sim: Mapping[str, Any], *, rank_mode: str, bear_overlay: str, capital_hkd: float, impact_mode: str, max_part_pct: float | None) -> dict[str, Any]:
+    sm = sim["metrics"]
+    return {
+        "rankMode": rank_mode,
+        "bearOverlay": bear_overlay,
+        "initialCapitalHkd": int(round(capital_hkd)),
+        "impactMode": impact_mode,
+        "maxParticipationPct": max_part_pct,
+        "finalEquityHkd": sm["finalEquityHkd"],
+        "totalReturn": sm["totalReturn"],
+        "cagr": sm["cagr"],
+        "sharpe": sm["sharpe"],
+        "maxDrawdown": sm["maxDrawdown"],
+        "executedTrades": sm["executedTrades"],
+        "skippedFullSlot": sm["skippedFullSlot"],
+        "medianExecutedAdtM": sm["medianExecutedAdtM"],
+        "avgImpactBps": sm["avgImpactBps"],
+        "avgTotalCostBps": sm["avgTotalCostBps"],
+        "liquidityCappedTrades": sm["liquidityCappedTrades"],
+        "top5ProfitSharePct": sm["top5ProfitSharePct"],
+        "top1ProfitSharePct": sm["top1ProfitSharePct"],
+        "topContributors": list(sim.get("topContributors") or []),
+    }
+
+
+def build_portfolio_audit_tables(
+    tape: Mapping[str, Any],
+    *,
+    strategy_ids: Sequence[str] = DEFAULT_ALPHA_TOP4,
+) -> dict[str, Any]:
+    """Compute v4 fixed-cost rank comparison and sqrt market-impact scalability audit tables."""
+    rank_audit: dict[str, Any] = {}
+    for r_mode in RANK_MODES:
+        for ov in ("native", "cash_100"):
+            sim = simulate_portfolio_curve(
+                tape,
+                strategy_ids=strategy_ids,
+                initial_capital_hkd=500_000.0,
+                max_positions=10,
+                cost_bps=50.0,
+                bear_overlay=ov,
+                price_filter="all",
+                rank_mode=r_mode,
+                impact_mode="fixed",
+                max_participation_pct=None,
+            )
+            rank_audit[f"{r_mode}__{ov}"] = _pack_audit_row(
+                sim,
+                rank_mode=r_mode,
+                bear_overlay=ov,
+                capital_hkd=500_000.0,
+                impact_mode="fixed",
+                max_part_pct=None,
+            )
+
+    scalability_audit: dict[str, Any] = {}
+    for cap in (500_000.0, 2_000_000.0, 5_000_000.0, 10_000_000.0):
+        cap_tag = f"{int(cap // 1_000)}k" if cap < 1_000_000.0 else f"{int(cap // 1_000_000)}m"
+        for r_mode in RANK_MODES:
+            sim = simulate_portfolio_curve(
+                tape,
+                strategy_ids=strategy_ids,
+                initial_capital_hkd=cap,
+                max_positions=10,
+                cost_bps=50.0,
+                bear_overlay="native",
+                price_filter="all",
+                rank_mode=r_mode,
+                impact_mode="sqrt_hkex",
+                max_participation_pct=None,
+            )
+            scalability_audit[f"{cap_tag}__{r_mode}__sqrt_hkex"] = _pack_audit_row(
+                sim,
+                rank_mode=r_mode,
+                bear_overlay="native",
+                capital_hkd=cap,
+                impact_mode="sqrt_hkex",
+                max_part_pct=None,
+            )
+
+    for r_mode in RANK_MODES:
+        sim = simulate_portfolio_curve(
+            tape,
+            strategy_ids=strategy_ids,
+            initial_capital_hkd=10_000_000.0,
+            max_positions=10,
+            cost_bps=50.0,
+            bear_overlay="native",
+            price_filter="all",
+            rank_mode=r_mode,
+            impact_mode="sqrt_hkex",
+            max_participation_pct=2.0,
+        )
+        scalability_audit[f"10m__{r_mode}__sqrt_hkex__cap2pct"] = _pack_audit_row(
+            sim,
+            rank_mode=r_mode,
+            bear_overlay="native",
+            capital_hkd=10_000_000.0,
+            impact_mode="sqrt_hkex",
+            max_part_pct=2.0,
+        )
+
+    return {
+        "portfolioRankAudit": rank_audit,
+        "portfolioScalabilityAudit": scalability_audit,
     }
