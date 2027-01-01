@@ -1,6 +1,6 @@
 {
   "meta": {
-    "generatedAtHkt": "2027-01-01 23:33 HKT",
+    "generatedAtHkt": "2027-01-02 05:31 HKT",
     "schemaVersion": "1.0.0",
     "dataSource": "https://proxy.finance.qq.com/ifzqgtimg/appstock/app/newfqkline/get",
     "adjustmentMethod": "multiplicative_total_return",
@@ -10105,6 +10105,7 @@
       "rs_liq_blend__native": {
         "rankMode": "rs_liq_blend",
         "bearOverlay": "native",
+        "sizingMode": "equal_slot",
         "initialCapitalHkd": 500000,
         "impactMode": "fixed",
         "maxParticipationPct": null,
@@ -10116,6 +10117,7 @@
         "executedTrades": 243,
         "skippedFullSlot": 7639,
         "medianExecutedAdtM": 417.0,
+        "medianExecutedAtrPct": 4.42,
         "avgImpactBps": 0.0,
         "avgTotalCostBps": 50.0,
         "liquidityCappedTrades": 0,
@@ -10157,6 +10159,7 @@
       "rs_liq_blend__cash_100": {
         "rankMode": "rs_liq_blend",
         "bearOverlay": "cash_100",
+        "sizingMode": "equal_slot",
         "initialCapitalHkd": 500000,
         "impactMode": "fixed",
         "maxParticipationPct": null,
@@ -10168,6 +10171,7 @@
         "executedTrades": 235,
         "skippedFullSlot": 7515,
         "medianExecutedAdtM": 415.0,
+        "medianExecutedAtrPct": 4.42,
         "avgImpactBps": 0.0,
         "avgTotalCostBps": 50.0,
         "liquidityCappedTrades": 0,
@@ -10209,6 +10213,7 @@
       "rs_desc__native": {
         "rankMode": "rs_desc",
         "bearOverlay": "native",
+        "sizingMode": "equal_slot",
         "initialCapitalHkd": 500000,
         "impactMode": "fixed",
         "maxParticipationPct": null,
@@ -10220,6 +10225,7 @@
         "executedTrades": 266,
         "skippedFullSlot": 7604,
         "medianExecutedAdtM": 47.0,
+        "medianExecutedAtrPct": 5.9,
         "avgImpactBps": 0.0,
         "avgTotalCostBps": 50.0,
         "liquidityCappedTrades": 0,
@@ -10261,6 +10267,7 @@
       "rs_desc__cash_100": {
         "rankMode": "rs_desc",
         "bearOverlay": "cash_100",
+        "sizingMode": "equal_slot",
         "initialCapitalHkd": 500000,
         "impactMode": "fixed",
         "maxParticipationPct": null,
@@ -10272,6 +10279,7 @@
         "executedTrades": 259,
         "skippedFullSlot": 7479,
         "medianExecutedAdtM": 50.0,
+        "medianExecutedAtrPct": 5.92,
         "avgImpactBps": 0.0,
         "avgTotalCostBps": 50.0,
         "liquidityCappedTrades": 0,
@@ -10313,6 +10321,7 @@
       "liq_desc__native": {
         "rankMode": "liq_desc",
         "bearOverlay": "native",
+        "sizingMode": "equal_slot",
         "initialCapitalHkd": 500000,
         "impactMode": "fixed",
         "maxParticipationPct": null,
@@ -10324,6 +10333,7 @@
         "executedTrades": 245,
         "skippedFullSlot": 7617,
         "medianExecutedAdtM": 606.0,
+        "medianExecutedAtrPct": 4.01,
         "avgImpactBps": 0.0,
         "avgTotalCostBps": 50.0,
         "liquidityCappedTrades": 0,
@@ -10365,6 +10375,7 @@
       "liq_desc__cash_100": {
         "rankMode": "liq_desc",
         "bearOverlay": "cash_100",
+        "sizingMode": "equal_slot",
         "initialCapitalHkd": 500000,
         "impactMode": "fixed",
         "maxParticipationPct": null,
@@ -10376,6 +10387,7 @@
         "executedTrades": 233,
         "skippedFullSlot": 7498,
         "medianExecutedAdtM": 582.0,
+        "medianExecutedAtrPct": 4.0,
         "avgImpactBps": 0.0,
         "avgTotalCostBps": 50.0,
         "liquidityCappedTrades": 0,
@@ -10417,6 +10429,7 @@
       "fifo_code__native": {
         "rankMode": "fifo_code",
         "bearOverlay": "native",
+        "sizingMode": "equal_slot",
         "initialCapitalHkd": 500000,
         "impactMode": "fixed",
         "maxParticipationPct": null,
@@ -10428,6 +10441,7 @@
         "executedTrades": 300,
         "skippedFullSlot": 7544,
         "medianExecutedAdtM": 68.0,
+        "medianExecutedAtrPct": 4.04,
         "avgImpactBps": 0.0,
         "avgTotalCostBps": 50.0,
         "liquidityCappedTrades": 0,
@@ -10469,6 +10483,7 @@
       "fifo_code__cash_100": {
         "rankMode": "fifo_code",
         "bearOverlay": "cash_100",
+        "sizingMode": "equal_slot",
         "initialCapitalHkd": 500000,
         "impactMode": "fixed",
         "maxParticipationPct": null,
@@ -10480,6 +10495,7 @@
         "executedTrades": 284,
         "skippedFullSlot": 7429,
         "medianExecutedAdtM": 68.0,
+        "medianExecutedAtrPct": 3.98,
         "avgImpactBps": 0.0,
         "avgTotalCostBps": 50.0,
         "liquidityCappedTrades": 0,
@@ -10523,6 +10539,7 @@
       "500k__rs_liq_blend__sqrt_hkex": {
         "rankMode": "rs_liq_blend",
         "bearOverlay": "native",
+        "sizingMode": "equal_slot",
         "initialCapitalHkd": 500000,
         "impactMode": "sqrt_hkex",
         "maxParticipationPct": null,
@@ -10534,6 +10551,7 @@
         "executedTrades": 243,
         "skippedFullSlot": 7639,
         "medianExecutedAdtM": 417.0,
+        "medianExecutedAtrPct": 4.42,
         "avgImpactBps": 6.53,
         "avgTotalCostBps": 56.53,
         "liquidityCappedTrades": 0,
@@ -10575,6 +10593,7 @@
       "500k__rs_desc__sqrt_hkex": {
         "rankMode": "rs_desc",
         "bearOverlay": "native",
+        "sizingMode": "equal_slot",
         "initialCapitalHkd": 500000,
         "impactMode": "sqrt_hkex",
         "maxParticipationPct": null,
@@ -10586,6 +10605,7 @@
         "executedTrades": 266,
         "skippedFullSlot": 7604,
         "medianExecutedAdtM": 47.0,
+        "medianExecutedAtrPct": 5.9,
         "avgImpactBps": 16.45,
         "avgTotalCostBps": 66.45,
         "liquidityCappedTrades": 0,
@@ -10627,6 +10647,7 @@
       "500k__liq_desc__sqrt_hkex": {
         "rankMode": "liq_desc",
         "bearOverlay": "native",
+        "sizingMode": "equal_slot",
         "initialCapitalHkd": 500000,
         "impactMode": "sqrt_hkex",
         "maxParticipationPct": null,
@@ -10638,6 +10659,7 @@
         "executedTrades": 245,
         "skippedFullSlot": 7617,
         "medianExecutedAdtM": 606.0,
+        "medianExecutedAtrPct": 4.01,
         "avgImpactBps": 4.85,
         "avgTotalCostBps": 54.85,
         "liquidityCappedTrades": 0,
@@ -10679,6 +10701,7 @@
       "500k__fifo_code__sqrt_hkex": {
         "rankMode": "fifo_code",
         "bearOverlay": "native",
+        "sizingMode": "equal_slot",
         "initialCapitalHkd": 500000,
         "impactMode": "sqrt_hkex",
         "maxParticipationPct": null,
@@ -10690,6 +10713,7 @@
         "executedTrades": 300,
         "skippedFullSlot": 7544,
         "medianExecutedAdtM": 68.0,
+        "medianExecutedAtrPct": 4.04,
         "avgImpactBps": 11.03,
         "avgTotalCostBps": 61.03,
         "liquidityCappedTrades": 0,
@@ -10731,6 +10755,7 @@
       "2m__rs_liq_blend__sqrt_hkex": {
         "rankMode": "rs_liq_blend",
         "bearOverlay": "native",
+        "sizingMode": "equal_slot",
         "initialCapitalHkd": 2000000,
         "impactMode": "sqrt_hkex",
         "maxParticipationPct": null,
@@ -10742,6 +10767,7 @@
         "executedTrades": 243,
         "skippedFullSlot": 7639,
         "medianExecutedAdtM": 417.0,
+        "medianExecutedAtrPct": 4.42,
         "avgImpactBps": 13.02,
         "avgTotalCostBps": 63.02,
         "liquidityCappedTrades": 0,
@@ -10783,6 +10809,7 @@
       "2m__rs_desc__sqrt_hkex": {
         "rankMode": "rs_desc",
         "bearOverlay": "native",
+        "sizingMode": "equal_slot",
         "initialCapitalHkd": 2000000,
         "impactMode": "sqrt_hkex",
         "maxParticipationPct": null,
@@ -10794,6 +10821,7 @@
         "executedTrades": 266,
         "skippedFullSlot": 7604,
         "medianExecutedAdtM": 47.0,
+        "medianExecutedAtrPct": 5.9,
         "avgImpactBps": 32.57,
         "avgTotalCostBps": 82.57,
         "liquidityCappedTrades": 0,
@@ -10835,6 +10863,7 @@
       "2m__liq_desc__sqrt_hkex": {
         "rankMode": "liq_desc",
         "bearOverlay": "native",
+        "sizingMode": "equal_slot",
         "initialCapitalHkd": 2000000,
         "impactMode": "sqrt_hkex",
         "maxParticipationPct": null,
@@ -10846,6 +10875,7 @@
         "executedTrades": 245,
         "skippedFullSlot": 7617,
         "medianExecutedAdtM": 606.0,
+        "medianExecutedAtrPct": 4.01,
         "avgImpactBps": 9.68,
         "avgTotalCostBps": 59.68,
         "liquidityCappedTrades": 0,
@@ -10887,6 +10917,7 @@
       "2m__fifo_code__sqrt_hkex": {
         "rankMode": "fifo_code",
         "bearOverlay": "native",
+        "sizingMode": "equal_slot",
         "initialCapitalHkd": 2000000,
         "impactMode": "sqrt_hkex",
         "maxParticipationPct": null,
@@ -10898,6 +10929,7 @@
         "executedTrades": 300,
         "skippedFullSlot": 7544,
         "medianExecutedAdtM": 68.0,
+        "medianExecutedAtrPct": 4.04,
         "avgImpactBps": 21.9,
         "avgTotalCostBps": 71.9,
         "liquidityCappedTrades": 0,
@@ -10939,6 +10971,7 @@
       "5m__rs_liq_blend__sqrt_hkex": {
         "rankMode": "rs_liq_blend",
         "bearOverlay": "native",
+        "sizingMode": "equal_slot",
         "initialCapitalHkd": 5000000,
         "impactMode": "sqrt_hkex",
         "maxParticipationPct": null,
@@ -10950,6 +10983,7 @@
         "executedTrades": 243,
         "skippedFullSlot": 7639,
         "medianExecutedAdtM": 417.0,
+        "medianExecutedAtrPct": 4.42,
         "avgImpactBps": 20.5,
         "avgTotalCostBps": 70.5,
         "liquidityCappedTrades": 0,
@@ -10991,6 +11025,7 @@
       "5m__rs_desc__sqrt_hkex": {
         "rankMode": "rs_desc",
         "bearOverlay": "native",
+        "sizingMode": "equal_slot",
         "initialCapitalHkd": 5000000,
         "impactMode": "sqrt_hkex",
         "maxParticipationPct": null,
@@ -11002,6 +11037,7 @@
         "executedTrades": 266,
         "skippedFullSlot": 7604,
         "medianExecutedAdtM": 47.0,
+        "medianExecutedAtrPct": 5.9,
         "avgImpactBps": 50.92,
         "avgTotalCostBps": 100.92,
         "liquidityCappedTrades": 0,
@@ -11043,6 +11079,7 @@
       "5m__liq_desc__sqrt_hkex": {
         "rankMode": "liq_desc",
         "bearOverlay": "native",
+        "sizingMode": "equal_slot",
         "initialCapitalHkd": 5000000,
         "impactMode": "sqrt_hkex",
         "maxParticipationPct": null,
@@ -11054,6 +11091,7 @@
         "executedTrades": 245,
         "skippedFullSlot": 7617,
         "medianExecutedAdtM": 606.0,
+        "medianExecutedAtrPct": 4.01,
         "avgImpactBps": 15.26,
         "avgTotalCostBps": 65.26,
         "liquidityCappedTrades": 0,
@@ -11095,6 +11133,7 @@
       "5m__fifo_code__sqrt_hkex": {
         "rankMode": "fifo_code",
         "bearOverlay": "native",
+        "sizingMode": "equal_slot",
         "initialCapitalHkd": 5000000,
         "impactMode": "sqrt_hkex",
         "maxParticipationPct": null,
@@ -11106,6 +11145,7 @@
         "executedTrades": 300,
         "skippedFullSlot": 7544,
         "medianExecutedAdtM": 68.0,
+        "medianExecutedAtrPct": 4.04,
         "avgImpactBps": 34.32,
         "avgTotalCostBps": 84.32,
         "liquidityCappedTrades": 0,
@@ -11147,6 +11187,7 @@
       "10m__rs_liq_blend__sqrt_hkex": {
         "rankMode": "rs_liq_blend",
         "bearOverlay": "native",
+        "sizingMode": "equal_slot",
         "initialCapitalHkd": 10000000,
         "impactMode": "sqrt_hkex",
         "maxParticipationPct": null,
@@ -11158,6 +11199,7 @@
         "executedTrades": 243,
         "skippedFullSlot": 7639,
         "medianExecutedAdtM": 417.0,
+        "medianExecutedAtrPct": 4.42,
         "avgImpactBps": 28.86,
         "avgTotalCostBps": 78.86,
         "liquidityCappedTrades": 0,
@@ -11199,6 +11241,7 @@
       "10m__rs_desc__sqrt_hkex": {
         "rankMode": "rs_desc",
         "bearOverlay": "native",
+        "sizingMode": "equal_slot",
         "initialCapitalHkd": 10000000,
         "impactMode": "sqrt_hkex",
         "maxParticipationPct": null,
@@ -11210,6 +11253,7 @@
         "executedTrades": 266,
         "skippedFullSlot": 7604,
         "medianExecutedAdtM": 47.0,
+        "medianExecutedAtrPct": 5.9,
         "avgImpactBps": 71.12,
         "avgTotalCostBps": 121.12,
         "liquidityCappedTrades": 0,
@@ -11251,6 +11295,7 @@
       "10m__liq_desc__sqrt_hkex": {
         "rankMode": "liq_desc",
         "bearOverlay": "native",
+        "sizingMode": "equal_slot",
         "initialCapitalHkd": 10000000,
         "impactMode": "sqrt_hkex",
         "maxParticipationPct": null,
@@ -11262,6 +11307,7 @@
         "executedTrades": 245,
         "skippedFullSlot": 7617,
         "medianExecutedAdtM": 606.0,
+        "medianExecutedAtrPct": 4.01,
         "avgImpactBps": 21.5,
         "avgTotalCostBps": 71.5,
         "liquidityCappedTrades": 0,
@@ -11303,6 +11349,7 @@
       "10m__fifo_code__sqrt_hkex": {
         "rankMode": "fifo_code",
         "bearOverlay": "native",
+        "sizingMode": "equal_slot",
         "initialCapitalHkd": 10000000,
         "impactMode": "sqrt_hkex",
         "maxParticipationPct": null,
@@ -11314,6 +11361,7 @@
         "executedTrades": 300,
         "skippedFullSlot": 7544,
         "medianExecutedAdtM": 68.0,
+        "medianExecutedAtrPct": 4.04,
         "avgImpactBps": 48.06,
         "avgTotalCostBps": 98.06,
         "liquidityCappedTrades": 0,
@@ -11355,6 +11403,7 @@
       "10m__rs_liq_blend__sqrt_hkex__cap2pct": {
         "rankMode": "rs_liq_blend",
         "bearOverlay": "native",
+        "sizingMode": "equal_slot",
         "initialCapitalHkd": 10000000,
         "impactMode": "sqrt_hkex",
         "maxParticipationPct": 2.0,
@@ -11366,6 +11415,7 @@
         "executedTrades": 243,
         "skippedFullSlot": 7639,
         "medianExecutedAdtM": 417.0,
+        "medianExecutedAtrPct": 4.42,
         "avgImpactBps": 26.91,
         "avgTotalCostBps": 76.91,
         "liquidityCappedTrades": 19,
@@ -11407,6 +11457,7 @@
       "10m__rs_desc__sqrt_hkex__cap2pct": {
         "rankMode": "rs_desc",
         "bearOverlay": "native",
+        "sizingMode": "equal_slot",
         "initialCapitalHkd": 10000000,
         "impactMode": "sqrt_hkex",
         "maxParticipationPct": 2.0,
@@ -11418,6 +11469,7 @@
         "executedTrades": 266,
         "skippedFullSlot": 7604,
         "medianExecutedAdtM": 47.0,
+        "medianExecutedAtrPct": 5.9,
         "avgImpactBps": 46.9,
         "avgTotalCostBps": 96.9,
         "liquidityCappedTrades": 136,
@@ -11459,6 +11511,7 @@
       "10m__liq_desc__sqrt_hkex__cap2pct": {
         "rankMode": "liq_desc",
         "bearOverlay": "native",
+        "sizingMode": "equal_slot",
         "initialCapitalHkd": 10000000,
         "impactMode": "sqrt_hkex",
         "maxParticipationPct": 2.0,
@@ -11470,6 +11523,7 @@
         "executedTrades": 245,
         "skippedFullSlot": 7617,
         "medianExecutedAdtM": 606.0,
+        "medianExecutedAtrPct": 4.01,
         "avgImpactBps": 21.19,
         "avgTotalCostBps": 71.19,
         "liquidityCappedTrades": 6,
@@ -11511,6 +11565,7 @@
       "10m__fifo_code__sqrt_hkex__cap2pct": {
         "rankMode": "fifo_code",
         "bearOverlay": "native",
+        "sizingMode": "equal_slot",
         "initialCapitalHkd": 10000000,
         "impactMode": "sqrt_hkex",
         "maxParticipationPct": 2.0,
@@ -11522,6 +11577,7 @@
         "executedTrades": 308,
         "skippedFullSlot": 7532,
         "medianExecutedAdtM": 69.0,
+        "medianExecutedAtrPct": 4.12,
         "avgImpactBps": 40.03,
         "avgTotalCostBps": 90.03,
         "liquidityCappedTrades": 106,
@@ -11557,6 +11613,1088 @@
             "netPnlHkd": 292468.23,
             "trades": 2,
             "avgAdt20M": 25.5
+          }
+        ]
+      }
+    },
+    "portfolioSizingAudit": {
+      "rs_liq_blend__native__equal_slot": {
+        "rankMode": "rs_liq_blend",
+        "bearOverlay": "native",
+        "sizingMode": "equal_slot",
+        "initialCapitalHkd": 500000,
+        "impactMode": "fixed",
+        "maxParticipationPct": null,
+        "finalEquityHkd": 889279.47,
+        "totalReturn": 0.778559,
+        "cagr": 0.233287,
+        "sharpe": 1.1543,
+        "maxDrawdown": 0.213725,
+        "executedTrades": 243,
+        "skippedFullSlot": 7639,
+        "medianExecutedAdtM": 417.0,
+        "medianExecutedAtrPct": 4.42,
+        "avgImpactBps": 0.0,
+        "avgTotalCostBps": 50.0,
+        "liquidityCappedTrades": 0,
+        "top5ProfitSharePct": 86.0,
+        "top1ProfitSharePct": 20.4,
+        "topContributors": [
+          {
+            "code": "06869",
+            "netPnlHkd": 79513.96,
+            "trades": 3,
+            "avgAdt20M": 1661.0
+          },
+          {
+            "code": "01888",
+            "netPnlHkd": 73191.75,
+            "trades": 2,
+            "avgAdt20M": 780.5
+          },
+          {
+            "code": "00358",
+            "netPnlHkd": 69977.97,
+            "trades": 2,
+            "avgAdt20M": 605.5
+          },
+          {
+            "code": "06181",
+            "netPnlHkd": 56378.03,
+            "trades": 3,
+            "avgAdt20M": 576.7
+          },
+          {
+            "code": "02338",
+            "netPnlHkd": 55615.98,
+            "trades": 3,
+            "avgAdt20M": 531.3
+          }
+        ]
+      },
+      "rs_liq_blend__native__inv_atr_400": {
+        "rankMode": "rs_liq_blend",
+        "bearOverlay": "native",
+        "sizingMode": "inv_atr_400",
+        "initialCapitalHkd": 500000,
+        "impactMode": "fixed",
+        "maxParticipationPct": null,
+        "finalEquityHkd": 713680.35,
+        "totalReturn": 0.427361,
+        "cagr": 0.138347,
+        "sharpe": 0.9177,
+        "maxDrawdown": 0.190419,
+        "executedTrades": 243,
+        "skippedFullSlot": 7638,
+        "medianExecutedAdtM": 423.0,
+        "medianExecutedAtrPct": 4.42,
+        "avgImpactBps": 0.0,
+        "avgTotalCostBps": 50.0,
+        "liquidityCappedTrades": 0,
+        "top5ProfitSharePct": 109.4,
+        "top1ProfitSharePct": 26.1,
+        "topContributors": [
+          {
+            "code": "02338",
+            "netPnlHkd": 55769.86,
+            "trades": 3,
+            "avgAdt20M": 531.3
+          },
+          {
+            "code": "00358",
+            "netPnlHkd": 54622.21,
+            "trades": 2,
+            "avgAdt20M": 605.5
+          },
+          {
+            "code": "01888",
+            "netPnlHkd": 42590.32,
+            "trades": 2,
+            "avgAdt20M": 780.5
+          },
+          {
+            "code": "06869",
+            "netPnlHkd": 42248.45,
+            "trades": 3,
+            "avgAdt20M": 1661.0
+          },
+          {
+            "code": "01336",
+            "netPnlHkd": 38591.02,
+            "trades": 3,
+            "avgAdt20M": 471.3
+          }
+        ]
+      },
+      "rs_liq_blend__native__inv_atr_300_def": {
+        "rankMode": "rs_liq_blend",
+        "bearOverlay": "native",
+        "sizingMode": "inv_atr_300_def",
+        "initialCapitalHkd": 500000,
+        "impactMode": "fixed",
+        "maxParticipationPct": null,
+        "finalEquityHkd": 674172.5,
+        "totalReturn": 0.348345,
+        "cagr": 0.114982,
+        "sharpe": 0.9817,
+        "maxDrawdown": 0.14807,
+        "executedTrades": 243,
+        "skippedFullSlot": 7639,
+        "medianExecutedAdtM": 417.0,
+        "medianExecutedAtrPct": 4.42,
+        "avgImpactBps": 0.0,
+        "avgTotalCostBps": 50.0,
+        "liquidityCappedTrades": 0,
+        "top5ProfitSharePct": 95.9,
+        "top1ProfitSharePct": 22.0,
+        "topContributors": [
+          {
+            "code": "00358",
+            "netPnlHkd": 38274.17,
+            "trades": 2,
+            "avgAdt20M": 605.5
+          },
+          {
+            "code": "02338",
+            "netPnlHkd": 37204.21,
+            "trades": 3,
+            "avgAdt20M": 531.3
+          },
+          {
+            "code": "01336",
+            "netPnlHkd": 33317.78,
+            "trades": 3,
+            "avgAdt20M": 471.3
+          },
+          {
+            "code": "06869",
+            "netPnlHkd": 29572.07,
+            "trades": 3,
+            "avgAdt20M": 1661.0
+          },
+          {
+            "code": "01888",
+            "netPnlHkd": 28723.3,
+            "trades": 2,
+            "avgAdt20M": 780.5
+          }
+        ]
+      },
+      "rs_liq_blend__native__risk_1pct_2atr": {
+        "rankMode": "rs_liq_blend",
+        "bearOverlay": "native",
+        "sizingMode": "risk_1pct_2atr",
+        "initialCapitalHkd": 500000,
+        "impactMode": "fixed",
+        "maxParticipationPct": null,
+        "finalEquityHkd": 719114.68,
+        "totalReturn": 0.438229,
+        "cagr": 0.141496,
+        "sharpe": 0.8333,
+        "maxDrawdown": 0.20834,
+        "executedTrades": 241,
+        "skippedFullSlot": 7640,
+        "medianExecutedAdtM": 429.0,
+        "medianExecutedAtrPct": 4.33,
+        "avgImpactBps": 0.0,
+        "avgTotalCostBps": 50.0,
+        "liquidityCappedTrades": 0,
+        "top5ProfitSharePct": 124.9,
+        "top1ProfitSharePct": 32.1,
+        "topContributors": [
+          {
+            "code": "00358",
+            "netPnlHkd": 70283.51,
+            "trades": 2,
+            "avgAdt20M": 605.5
+          },
+          {
+            "code": "06869",
+            "netPnlHkd": 54426.64,
+            "trades": 3,
+            "avgAdt20M": 1661.0
+          },
+          {
+            "code": "01888",
+            "netPnlHkd": 54073.57,
+            "trades": 2,
+            "avgAdt20M": 780.5
+          },
+          {
+            "code": "02338",
+            "netPnlHkd": 50231.77,
+            "trades": 3,
+            "avgAdt20M": 531.3
+          },
+          {
+            "code": "01336",
+            "netPnlHkd": 44552.92,
+            "trades": 3,
+            "avgAdt20M": 471.3
+          }
+        ]
+      },
+      "rs_desc__native__equal_slot": {
+        "rankMode": "rs_desc",
+        "bearOverlay": "native",
+        "sizingMode": "equal_slot",
+        "initialCapitalHkd": 500000,
+        "impactMode": "fixed",
+        "maxParticipationPct": null,
+        "finalEquityHkd": 910128.03,
+        "totalReturn": 0.820256,
+        "cagr": 0.243739,
+        "sharpe": 0.8784,
+        "maxDrawdown": 0.267588,
+        "executedTrades": 266,
+        "skippedFullSlot": 7604,
+        "medianExecutedAdtM": 47.0,
+        "medianExecutedAtrPct": 5.9,
+        "avgImpactBps": 0.0,
+        "avgTotalCostBps": 50.0,
+        "liquidityCappedTrades": 0,
+        "top5ProfitSharePct": 85.2,
+        "top1ProfitSharePct": 24.2,
+        "topContributors": [
+          {
+            "code": "01723",
+            "netPnlHkd": 99382.37,
+            "trades": 2,
+            "avgAdt20M": 10.5
+          },
+          {
+            "code": "02225",
+            "netPnlHkd": 80664.65,
+            "trades": 1,
+            "avgAdt20M": 15.0
+          },
+          {
+            "code": "09995",
+            "netPnlHkd": 68911.84,
+            "trades": 2,
+            "avgAdt20M": 543.5
+          },
+          {
+            "code": "09963",
+            "netPnlHkd": 56848.78,
+            "trades": 1,
+            "avgAdt20M": 11.0
+          },
+          {
+            "code": "01757",
+            "netPnlHkd": 43473.71,
+            "trades": 1,
+            "avgAdt20M": 15.0
+          }
+        ]
+      },
+      "rs_desc__native__inv_atr_400": {
+        "rankMode": "rs_desc",
+        "bearOverlay": "native",
+        "sizingMode": "inv_atr_400",
+        "initialCapitalHkd": 500000,
+        "impactMode": "fixed",
+        "maxParticipationPct": null,
+        "finalEquityHkd": 709765.63,
+        "totalReturn": 0.419531,
+        "cagr": 0.136069,
+        "sharpe": 0.8574,
+        "maxDrawdown": 0.176209,
+        "executedTrades": 266,
+        "skippedFullSlot": 7604,
+        "medianExecutedAdtM": 47.0,
+        "medianExecutedAtrPct": 5.9,
+        "avgImpactBps": 0.0,
+        "avgTotalCostBps": 50.0,
+        "liquidityCappedTrades": 0,
+        "top5ProfitSharePct": 73.6,
+        "top1ProfitSharePct": 19.6,
+        "topContributors": [
+          {
+            "code": "02225",
+            "netPnlHkd": 41196.4,
+            "trades": 1,
+            "avgAdt20M": 15.0
+          },
+          {
+            "code": "01723",
+            "netPnlHkd": 35279.12,
+            "trades": 2,
+            "avgAdt20M": 10.5
+          },
+          {
+            "code": "09995",
+            "netPnlHkd": 31791.04,
+            "trades": 2,
+            "avgAdt20M": 543.5
+          },
+          {
+            "code": "01729",
+            "netPnlHkd": 23205.89,
+            "trades": 5,
+            "avgAdt20M": 45.4
+          },
+          {
+            "code": "03330",
+            "netPnlHkd": 22906.21,
+            "trades": 1,
+            "avgAdt20M": 50.0
+          }
+        ]
+      },
+      "rs_desc__native__inv_atr_300_def": {
+        "rankMode": "rs_desc",
+        "bearOverlay": "native",
+        "sizingMode": "inv_atr_300_def",
+        "initialCapitalHkd": 500000,
+        "impactMode": "fixed",
+        "maxParticipationPct": null,
+        "finalEquityHkd": 657280.06,
+        "totalReturn": 0.31456,
+        "cagr": 0.104727,
+        "sharpe": 0.8557,
+        "maxDrawdown": 0.134454,
+        "executedTrades": 266,
+        "skippedFullSlot": 7604,
+        "medianExecutedAdtM": 47.0,
+        "medianExecutedAtrPct": 5.9,
+        "avgImpactBps": 0.0,
+        "avgTotalCostBps": 50.0,
+        "liquidityCappedTrades": 0,
+        "top5ProfitSharePct": 73.4,
+        "top1ProfitSharePct": 19.0,
+        "topContributors": [
+          {
+            "code": "01723",
+            "netPnlHkd": 29935.88,
+            "trades": 2,
+            "avgAdt20M": 10.5
+          },
+          {
+            "code": "02225",
+            "netPnlHkd": 28852.18,
+            "trades": 1,
+            "avgAdt20M": 15.0
+          },
+          {
+            "code": "09995",
+            "netPnlHkd": 22949.26,
+            "trades": 2,
+            "avgAdt20M": 543.5
+          },
+          {
+            "code": "01729",
+            "netPnlHkd": 17151.62,
+            "trades": 5,
+            "avgAdt20M": 45.4
+          },
+          {
+            "code": "03330",
+            "netPnlHkd": 16509.71,
+            "trades": 1,
+            "avgAdt20M": 50.0
+          }
+        ]
+      },
+      "rs_desc__native__risk_1pct_2atr": {
+        "rankMode": "rs_desc",
+        "bearOverlay": "native",
+        "sizingMode": "risk_1pct_2atr",
+        "initialCapitalHkd": 500000,
+        "impactMode": "fixed",
+        "maxParticipationPct": null,
+        "finalEquityHkd": 766832.79,
+        "totalReturn": 0.533666,
+        "cagr": 0.168518,
+        "sharpe": 0.9158,
+        "maxDrawdown": 0.208518,
+        "executedTrades": 260,
+        "skippedFullSlot": 7616,
+        "medianExecutedAdtM": 52.5,
+        "medianExecutedAtrPct": 5.9,
+        "avgImpactBps": 0.0,
+        "avgTotalCostBps": 50.0,
+        "liquidityCappedTrades": 0,
+        "top5ProfitSharePct": 73.5,
+        "top1ProfitSharePct": 20.5,
+        "topContributors": [
+          {
+            "code": "02225",
+            "netPnlHkd": 54623.02,
+            "trades": 1,
+            "avgAdt20M": 15.0
+          },
+          {
+            "code": "01723",
+            "netPnlHkd": 43609.47,
+            "trades": 2,
+            "avgAdt20M": 10.5
+          },
+          {
+            "code": "09995",
+            "netPnlHkd": 40726.77,
+            "trades": 2,
+            "avgAdt20M": 543.5
+          },
+          {
+            "code": "03330",
+            "netPnlHkd": 29060.83,
+            "trades": 1,
+            "avgAdt20M": 50.0
+          },
+          {
+            "code": "01810",
+            "netPnlHkd": 28180.06,
+            "trades": 2,
+            "avgAdt20M": 5265.5
+          }
+        ]
+      },
+      "liq_desc__native__equal_slot": {
+        "rankMode": "liq_desc",
+        "bearOverlay": "native",
+        "sizingMode": "equal_slot",
+        "initialCapitalHkd": 500000,
+        "impactMode": "fixed",
+        "maxParticipationPct": null,
+        "finalEquityHkd": 676417.65,
+        "totalReturn": 0.352835,
+        "cagr": 0.116333,
+        "sharpe": 0.7428,
+        "maxDrawdown": 0.186113,
+        "executedTrades": 245,
+        "skippedFullSlot": 7617,
+        "medianExecutedAdtM": 606.0,
+        "medianExecutedAtrPct": 4.01,
+        "avgImpactBps": 0.0,
+        "avgTotalCostBps": 50.0,
+        "liquidityCappedTrades": 0,
+        "top5ProfitSharePct": 126.4,
+        "top1ProfitSharePct": 41.0,
+        "topContributors": [
+          {
+            "code": "01347",
+            "netPnlHkd": 72346.29,
+            "trades": 5,
+            "avgAdt20M": 3417.4
+          },
+          {
+            "code": "06181",
+            "netPnlHkd": 58824.24,
+            "trades": 3,
+            "avgAdt20M": 576.7
+          },
+          {
+            "code": "02269",
+            "netPnlHkd": 33109.57,
+            "trades": 2,
+            "avgAdt20M": 1261.0
+          },
+          {
+            "code": "01336",
+            "netPnlHkd": 29449.95,
+            "trades": 1,
+            "avgAdt20M": 105.0
+          },
+          {
+            "code": "06869",
+            "netPnlHkd": 29261.99,
+            "trades": 1,
+            "avgAdt20M": 1653.0
+          }
+        ]
+      },
+      "liq_desc__native__inv_atr_400": {
+        "rankMode": "liq_desc",
+        "bearOverlay": "native",
+        "sizingMode": "inv_atr_400",
+        "initialCapitalHkd": 500000,
+        "impactMode": "fixed",
+        "maxParticipationPct": null,
+        "finalEquityHkd": 717527.92,
+        "totalReturn": 0.435056,
+        "cagr": 0.140578,
+        "sharpe": 0.9497,
+        "maxDrawdown": 0.143228,
+        "executedTrades": 243,
+        "skippedFullSlot": 7623,
+        "medianExecutedAdtM": 623.0,
+        "medianExecutedAtrPct": 4.02,
+        "avgImpactBps": 0.0,
+        "avgTotalCostBps": 50.0,
+        "liquidityCappedTrades": 0,
+        "top5ProfitSharePct": 84.5,
+        "top1ProfitSharePct": 21.4,
+        "topContributors": [
+          {
+            "code": "01347",
+            "netPnlHkd": 46576.04,
+            "trades": 5,
+            "avgAdt20M": 3417.4
+          },
+          {
+            "code": "06181",
+            "netPnlHkd": 38930.22,
+            "trades": 3,
+            "avgAdt20M": 576.7
+          },
+          {
+            "code": "01336",
+            "netPnlHkd": 37303.5,
+            "trades": 1,
+            "avgAdt20M": 105.0
+          },
+          {
+            "code": "00016",
+            "netPnlHkd": 32826.44,
+            "trades": 5,
+            "avgAdt20M": 490.0
+          },
+          {
+            "code": "02269",
+            "netPnlHkd": 28145.88,
+            "trades": 2,
+            "avgAdt20M": 1261.0
+          }
+        ]
+      },
+      "liq_desc__native__inv_atr_300_def": {
+        "rankMode": "liq_desc",
+        "bearOverlay": "native",
+        "sizingMode": "inv_atr_300_def",
+        "initialCapitalHkd": 500000,
+        "impactMode": "fixed",
+        "maxParticipationPct": null,
+        "finalEquityHkd": 616066.96,
+        "totalReturn": 0.232134,
+        "cagr": 0.078981,
+        "sharpe": 0.721,
+        "maxDrawdown": 0.133967,
+        "executedTrades": 245,
+        "skippedFullSlot": 7617,
+        "medianExecutedAdtM": 606.0,
+        "medianExecutedAtrPct": 4.01,
+        "avgImpactBps": 0.0,
+        "avgTotalCostBps": 50.0,
+        "liquidityCappedTrades": 0,
+        "top5ProfitSharePct": 116.3,
+        "top1ProfitSharePct": 26.2,
+        "topContributors": [
+          {
+            "code": "01347",
+            "netPnlHkd": 30371.15,
+            "trades": 5,
+            "avgAdt20M": 3417.4
+          },
+          {
+            "code": "06181",
+            "netPnlHkd": 28421.29,
+            "trades": 3,
+            "avgAdt20M": 576.7
+          },
+          {
+            "code": "01336",
+            "netPnlHkd": 28220.72,
+            "trades": 1,
+            "avgAdt20M": 105.0
+          },
+          {
+            "code": "00016",
+            "netPnlHkd": 26591.35,
+            "trades": 4,
+            "avgAdt20M": 334.5
+          },
+          {
+            "code": "02269",
+            "netPnlHkd": 21347.16,
+            "trades": 2,
+            "avgAdt20M": 1261.0
+          }
+        ]
+      },
+      "liq_desc__native__risk_1pct_2atr": {
+        "rankMode": "liq_desc",
+        "bearOverlay": "native",
+        "sizingMode": "risk_1pct_2atr",
+        "initialCapitalHkd": 500000,
+        "impactMode": "fixed",
+        "maxParticipationPct": null,
+        "finalEquityHkd": 720162.21,
+        "totalReturn": 0.440324,
+        "cagr": 0.142101,
+        "sharpe": 0.8804,
+        "maxDrawdown": 0.1897,
+        "executedTrades": 239,
+        "skippedFullSlot": 7629,
+        "medianExecutedAdtM": 718.0,
+        "medianExecutedAtrPct": 4.05,
+        "avgImpactBps": 0.0,
+        "avgTotalCostBps": 50.0,
+        "liquidityCappedTrades": 0,
+        "top5ProfitSharePct": 89.7,
+        "top1ProfitSharePct": 27.4,
+        "topContributors": [
+          {
+            "code": "01347",
+            "netPnlHkd": 60373.03,
+            "trades": 6,
+            "avgAdt20M": 3205.2
+          },
+          {
+            "code": "01336",
+            "netPnlHkd": 45758.16,
+            "trades": 1,
+            "avgAdt20M": 105.0
+          },
+          {
+            "code": "06181",
+            "netPnlHkd": 39841.67,
+            "trades": 3,
+            "avgAdt20M": 576.7
+          },
+          {
+            "code": "02269",
+            "netPnlHkd": 25957.39,
+            "trades": 2,
+            "avgAdt20M": 1261.0
+          },
+          {
+            "code": "00358",
+            "netPnlHkd": 25573.3,
+            "trades": 1,
+            "avgAdt20M": 718.0
+          }
+        ]
+      },
+      "rs_liq_blend__cash_100__equal_slot": {
+        "rankMode": "rs_liq_blend",
+        "bearOverlay": "cash_100",
+        "sizingMode": "equal_slot",
+        "initialCapitalHkd": 500000,
+        "impactMode": "fixed",
+        "maxParticipationPct": null,
+        "finalEquityHkd": 957994.27,
+        "totalReturn": 0.915989,
+        "cagr": 0.267172,
+        "sharpe": 1.3069,
+        "maxDrawdown": 0.213725,
+        "executedTrades": 235,
+        "skippedFullSlot": 7515,
+        "medianExecutedAdtM": 415.0,
+        "medianExecutedAtrPct": 4.42,
+        "avgImpactBps": 0.0,
+        "avgTotalCostBps": 50.0,
+        "liquidityCappedTrades": 0,
+        "top5ProfitSharePct": 75.4,
+        "top1ProfitSharePct": 18.3,
+        "topContributors": [
+          {
+            "code": "01888",
+            "netPnlHkd": 83764.15,
+            "trades": 2,
+            "avgAdt20M": 881.0
+          },
+          {
+            "code": "06869",
+            "netPnlHkd": 79513.96,
+            "trades": 3,
+            "avgAdt20M": 1661.0
+          },
+          {
+            "code": "00358",
+            "netPnlHkd": 69977.97,
+            "trades": 2,
+            "avgAdt20M": 605.5
+          },
+          {
+            "code": "06181",
+            "netPnlHkd": 56378.03,
+            "trades": 3,
+            "avgAdt20M": 576.7
+          },
+          {
+            "code": "02338",
+            "netPnlHkd": 55615.98,
+            "trades": 3,
+            "avgAdt20M": 531.3
+          }
+        ]
+      },
+      "rs_liq_blend__cash_100__inv_atr_400": {
+        "rankMode": "rs_liq_blend",
+        "bearOverlay": "cash_100",
+        "sizingMode": "inv_atr_400",
+        "initialCapitalHkd": 500000,
+        "impactMode": "fixed",
+        "maxParticipationPct": null,
+        "finalEquityHkd": 764039.74,
+        "totalReturn": 0.528079,
+        "cagr": 0.166966,
+        "sharpe": 1.0893,
+        "maxDrawdown": 0.176355,
+        "executedTrades": 234,
+        "skippedFullSlot": 7514,
+        "medianExecutedAdtM": 420.0,
+        "medianExecutedAtrPct": 4.42,
+        "avgImpactBps": 0.0,
+        "avgTotalCostBps": 50.0,
+        "liquidityCappedTrades": 0,
+        "top5ProfitSharePct": 90.0,
+        "top1ProfitSharePct": 21.1,
+        "topContributors": [
+          {
+            "code": "02338",
+            "netPnlHkd": 55769.86,
+            "trades": 3,
+            "avgAdt20M": 531.3
+          },
+          {
+            "code": "00358",
+            "netPnlHkd": 54622.21,
+            "trades": 2,
+            "avgAdt20M": 605.5
+          },
+          {
+            "code": "01888",
+            "netPnlHkd": 46394.35,
+            "trades": 2,
+            "avgAdt20M": 881.0
+          },
+          {
+            "code": "06869",
+            "netPnlHkd": 42248.45,
+            "trades": 3,
+            "avgAdt20M": 1661.0
+          },
+          {
+            "code": "01336",
+            "netPnlHkd": 38591.02,
+            "trades": 3,
+            "avgAdt20M": 471.3
+          }
+        ]
+      },
+      "rs_liq_blend__cash_100__inv_atr_300_def": {
+        "rankMode": "rs_liq_blend",
+        "bearOverlay": "cash_100",
+        "sizingMode": "inv_atr_300_def",
+        "initialCapitalHkd": 500000,
+        "impactMode": "fixed",
+        "maxParticipationPct": null,
+        "finalEquityHkd": 705823.36,
+        "totalReturn": 0.411647,
+        "cagr": 0.133767,
+        "sharpe": 1.1333,
+        "maxDrawdown": 0.14807,
+        "executedTrades": 235,
+        "skippedFullSlot": 7515,
+        "medianExecutedAdtM": 415.0,
+        "medianExecutedAtrPct": 4.42,
+        "avgImpactBps": 0.0,
+        "avgTotalCostBps": 50.0,
+        "liquidityCappedTrades": 0,
+        "top5ProfitSharePct": 82.4,
+        "top1ProfitSharePct": 18.6,
+        "topContributors": [
+          {
+            "code": "00358",
+            "netPnlHkd": 38274.17,
+            "trades": 2,
+            "avgAdt20M": 605.5
+          },
+          {
+            "code": "02338",
+            "netPnlHkd": 37204.21,
+            "trades": 3,
+            "avgAdt20M": 531.3
+          },
+          {
+            "code": "01336",
+            "netPnlHkd": 33317.78,
+            "trades": 3,
+            "avgAdt20M": 471.3
+          },
+          {
+            "code": "01888",
+            "netPnlHkd": 31274.89,
+            "trades": 2,
+            "avgAdt20M": 881.0
+          },
+          {
+            "code": "06869",
+            "netPnlHkd": 29572.07,
+            "trades": 3,
+            "avgAdt20M": 1661.0
+          }
+        ]
+      },
+      "rs_liq_blend__cash_100__risk_1pct_2atr": {
+        "rankMode": "rs_liq_blend",
+        "bearOverlay": "cash_100",
+        "sizingMode": "risk_1pct_2atr",
+        "initialCapitalHkd": 500000,
+        "impactMode": "fixed",
+        "maxParticipationPct": null,
+        "finalEquityHkd": 773070.33,
+        "totalReturn": 0.546141,
+        "cagr": 0.17197,
+        "sharpe": 0.9908,
+        "maxDrawdown": 0.186258,
+        "executedTrades": 232,
+        "skippedFullSlot": 7516,
+        "medianExecutedAdtM": 425.0,
+        "medianExecutedAtrPct": 4.33,
+        "avgImpactBps": 0.0,
+        "avgTotalCostBps": 50.0,
+        "liquidityCappedTrades": 0,
+        "top5ProfitSharePct": 102.0,
+        "top1ProfitSharePct": 25.7,
+        "topContributors": [
+          {
+            "code": "00358",
+            "netPnlHkd": 70283.51,
+            "trades": 2,
+            "avgAdt20M": 605.5
+          },
+          {
+            "code": "01888",
+            "netPnlHkd": 58930.21,
+            "trades": 2,
+            "avgAdt20M": 881.0
+          },
+          {
+            "code": "06869",
+            "netPnlHkd": 54426.64,
+            "trades": 3,
+            "avgAdt20M": 1661.0
+          },
+          {
+            "code": "02338",
+            "netPnlHkd": 50231.77,
+            "trades": 3,
+            "avgAdt20M": 531.3
+          },
+          {
+            "code": "01336",
+            "netPnlHkd": 44552.92,
+            "trades": 3,
+            "avgAdt20M": 471.3
+          }
+        ]
+      },
+      "rs_desc__cash_100__equal_slot": {
+        "rankMode": "rs_desc",
+        "bearOverlay": "cash_100",
+        "sizingMode": "equal_slot",
+        "initialCapitalHkd": 500000,
+        "impactMode": "fixed",
+        "maxParticipationPct": null,
+        "finalEquityHkd": 987779.32,
+        "totalReturn": 0.975559,
+        "cagr": 0.281379,
+        "sharpe": 0.9885,
+        "maxDrawdown": 0.267588,
+        "executedTrades": 259,
+        "skippedFullSlot": 7479,
+        "medianExecutedAdtM": 50.0,
+        "medianExecutedAtrPct": 5.92,
+        "avgImpactBps": 0.0,
+        "avgTotalCostBps": 50.0,
+        "liquidityCappedTrades": 0,
+        "top5ProfitSharePct": 70.5,
+        "top1ProfitSharePct": 20.4,
+        "topContributors": [
+          {
+            "code": "01723",
+            "netPnlHkd": 99382.37,
+            "trades": 2,
+            "avgAdt20M": 10.5
+          },
+          {
+            "code": "02225",
+            "netPnlHkd": 80664.65,
+            "trades": 1,
+            "avgAdt20M": 15.0
+          },
+          {
+            "code": "09995",
+            "netPnlHkd": 68911.84,
+            "trades": 2,
+            "avgAdt20M": 543.5
+          },
+          {
+            "code": "02513",
+            "netPnlHkd": 50820.91,
+            "trades": 1,
+            "avgAdt20M": 1298.0
+          },
+          {
+            "code": "03396",
+            "netPnlHkd": 44304.74,
+            "trades": 1,
+            "avgAdt20M": 86.0
+          }
+        ]
+      },
+      "rs_desc__cash_100__inv_atr_400": {
+        "rankMode": "rs_desc",
+        "bearOverlay": "cash_100",
+        "sizingMode": "inv_atr_400",
+        "initialCapitalHkd": 500000,
+        "impactMode": "fixed",
+        "maxParticipationPct": null,
+        "finalEquityHkd": 750823.48,
+        "totalReturn": 0.501647,
+        "cagr": 0.159574,
+        "sharpe": 0.9915,
+        "maxDrawdown": 0.176209,
+        "executedTrades": 259,
+        "skippedFullSlot": 7479,
+        "medianExecutedAdtM": 50.0,
+        "medianExecutedAtrPct": 5.92,
+        "avgImpactBps": 0.0,
+        "avgTotalCostBps": 50.0,
+        "liquidityCappedTrades": 0,
+        "top5ProfitSharePct": 61.5,
+        "top1ProfitSharePct": 16.4,
+        "topContributors": [
+          {
+            "code": "02225",
+            "netPnlHkd": 41196.4,
+            "trades": 1,
+            "avgAdt20M": 15.0
+          },
+          {
+            "code": "01723",
+            "netPnlHkd": 35279.12,
+            "trades": 2,
+            "avgAdt20M": 10.5
+          },
+          {
+            "code": "09995",
+            "netPnlHkd": 31791.04,
+            "trades": 2,
+            "avgAdt20M": 543.5
+          },
+          {
+            "code": "01729",
+            "netPnlHkd": 23205.89,
+            "trades": 5,
+            "avgAdt20M": 45.4
+          },
+          {
+            "code": "03330",
+            "netPnlHkd": 22906.21,
+            "trades": 1,
+            "avgAdt20M": 50.0
+          }
+        ]
+      },
+      "rs_desc__cash_100__inv_atr_300_def": {
+        "rankMode": "rs_desc",
+        "bearOverlay": "cash_100",
+        "sizingMode": "inv_atr_300_def",
+        "initialCapitalHkd": 500000,
+        "impactMode": "fixed",
+        "maxParticipationPct": null,
+        "finalEquityHkd": 685089.19,
+        "totalReturn": 0.370178,
+        "cagr": 0.121524,
+        "sharpe": 0.9855,
+        "maxDrawdown": 0.134454,
+        "executedTrades": 259,
+        "skippedFullSlot": 7479,
+        "medianExecutedAdtM": 50.0,
+        "medianExecutedAtrPct": 5.92,
+        "avgImpactBps": 0.0,
+        "avgTotalCostBps": 50.0,
+        "liquidityCappedTrades": 0,
+        "top5ProfitSharePct": 62.3,
+        "top1ProfitSharePct": 16.2,
+        "topContributors": [
+          {
+            "code": "01723",
+            "netPnlHkd": 29935.88,
+            "trades": 2,
+            "avgAdt20M": 10.5
+          },
+          {
+            "code": "02225",
+            "netPnlHkd": 28852.18,
+            "trades": 1,
+            "avgAdt20M": 15.0
+          },
+          {
+            "code": "09995",
+            "netPnlHkd": 22949.26,
+            "trades": 2,
+            "avgAdt20M": 543.5
+          },
+          {
+            "code": "01729",
+            "netPnlHkd": 17151.62,
+            "trades": 5,
+            "avgAdt20M": 45.4
+          },
+          {
+            "code": "03330",
+            "netPnlHkd": 16509.71,
+            "trades": 1,
+            "avgAdt20M": 50.0
+          }
+        ]
+      },
+      "rs_desc__cash_100__risk_1pct_2atr": {
+        "rankMode": "rs_desc",
+        "bearOverlay": "cash_100",
+        "sizingMode": "risk_1pct_2atr",
+        "initialCapitalHkd": 500000,
+        "impactMode": "fixed",
+        "maxParticipationPct": null,
+        "finalEquityHkd": 823865.3,
+        "totalReturn": 0.647731,
+        "cagr": 0.199446,
+        "sharpe": 1.0652,
+        "maxDrawdown": 0.208518,
+        "executedTrades": 253,
+        "skippedFullSlot": 7491,
+        "medianExecutedAdtM": 57.0,
+        "medianExecutedAtrPct": 5.92,
+        "avgImpactBps": 0.0,
+        "avgTotalCostBps": 50.0,
+        "liquidityCappedTrades": 0,
+        "top5ProfitSharePct": 60.7,
+        "top1ProfitSharePct": 16.9,
+        "topContributors": [
+          {
+            "code": "02225",
+            "netPnlHkd": 54623.02,
+            "trades": 1,
+            "avgAdt20M": 15.0
+          },
+          {
+            "code": "01723",
+            "netPnlHkd": 43609.47,
+            "trades": 2,
+            "avgAdt20M": 10.5
+          },
+          {
+            "code": "09995",
+            "netPnlHkd": 40726.77,
+            "trades": 2,
+            "avgAdt20M": 543.5
+          },
+          {
+            "code": "03330",
+            "netPnlHkd": 29060.83,
+            "trades": 1,
+            "avgAdt20M": 50.0
+          },
+          {
+            "code": "03396",
+            "netPnlHkd": 28456.94,
+            "trades": 1,
+            "avgAdt20M": 86.0
           }
         ]
       }

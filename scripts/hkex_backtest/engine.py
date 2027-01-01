@@ -87,6 +87,7 @@ class TradeRecord:
     net_returns: dict[str, float]
     signal_rs_pct: int = 500
     signal_adt20_m: float = 0.0
+    signal_atr14_bps: int = 350
 
 
 @dataclass
@@ -566,6 +567,11 @@ def simulate_strategy(
             }
             hold_days = max(1, exit_idx - entry_idx)
             split_label = _assign_split(dates[entry_idx], dates[exit_idx], cfg)
+            atr_t = atr14[t]
+            if atr_t is not None and atr_t > 0.0 and closes[t] > 0.0:
+                sig_atr_bps = max(25, min(3000, int(math.floor((atr_t / closes[t]) * 10_000.0 + 0.5))))
+            else:
+                sig_atr_bps = 350
             trades.append(
                 TradeRecord(
                     code=code,
@@ -586,6 +592,7 @@ def simulate_strategy(
                     net_returns=net_returns,
                     signal_rs_pct=int(rs_pct_by_date.get(dates[t], {}).get(code, 500)),
                     signal_adt20_m=round(adt20 / 1_000_000.0, 2),
+                    signal_atr14_bps=sig_atr_bps,
                 )
             )
             if split_label == "PURGE" and dates[exit_idx] >= cfg.oos_start:

@@ -548,22 +548,47 @@ def verify_desktop(base_url: str, summary: dict[str, Any]) -> list[str]:
         assert page.locator('#lab-portfolio-panel [data-ps="yearly-tbody"] tr').count() > 0, (
             "Portfolio Simulator yearly breakdown table should have rows"
         )
-        # v4 rankMode default (rs_liq_blend -> rs_desc -> liq_desc -> fifo_code), impact model, participation cap & diag-bar
+        # v4/v5 rankMode default (rs_liq_blend -> rs_desc -> liq_desc -> fifo_code), impact, participation cap, ATR14 sizing & diag-bar
         assert page.locator("#ps-rank-mode").count() == 1, "Missing #ps-rank-mode selector"
         assert page.locator("#ps-impact").count() == 1, "Missing #ps-impact selector"
         assert page.locator("#ps-part-cap").count() == 1, "Missing #ps-part-cap selector"
+        assert page.locator("#ps-sizing").count() == 1, "Missing #ps-sizing selector"
         assert page.locator("#ps-rank-mode").input_value() == "rs_liq_blend", "Default rank_mode should be rs_liq_blend"
+        assert page.locator("#ps-sizing").input_value() == "equal_slot", "Default sizing_mode should be equal_slot"
         rank_diff_blend = page.locator('[data-ps="rank-diff"]').inner_text()
         assert "RS × 流動性雙因子" in rank_diff_blend and "Sharpe 差異" in rank_diff_blend, (
             f"Unexpected blend rank-diff: {rank_diff_blend}"
         )
         diag_init = page.locator('[data-ps="diag-bar"]').inner_text()
-        assert "執行成交中位數 ADT20" in diag_init and "前 5 大盈利股集中度" in diag_init and "06869" in diag_init, (
-            f"Unexpected initial diag-bar: {diag_init}"
-        )
+        assert (
+            "執行成交中位數 ADT20" in diag_init
+            and "執行中位數 ATR14" in diag_init
+            and "4.42%" in diag_init
+            and "前 5 大盈利股集中度" in diag_init
+            and "06869" in diag_init
+        ), f"Unexpected initial diag-bar: {diag_init}"
         check_no_banned_host_or_dollar(diag_init, "initial [data-ps=diag-bar]")
         kpi_blend = page.locator('#lab-portfolio-panel [data-ps="kpis"]').inner_text()
         assert "889,279 港元" in kpi_blend, f"Expected 889,279 港元 under rs_liq_blend, got: {kpi_blend}"
+
+        # Test v5 ATR14% sizing modes & honest A/B delta line
+        page.select_option("#ps-sizing", "inv_atr_300_def")
+        page.wait_for_timeout(200)
+        kpi_def = page.locator('#lab-portfolio-panel [data-ps="kpis"]').inner_text()
+        assert kpi_def != kpi_blend and "14.81%" in kpi_def, f"Expected 14.81% MDD under inv_atr_300_def, got: {kpi_def}"
+        diff_def = page.locator('[data-ps="rank-diff"]').inner_text()
+        assert "倉位配置對照" in diff_def and "反 ATR 防守降回撤" in diff_def and "等槽位" in diff_def, (
+            f"Missing sizing A/B delta line: {diff_def}"
+        )
+        check_no_banned_host_or_dollar(diff_def, "v5 sizing rank-diff")
+        page.select_option("#ps-sizing", "inv_atr_400")
+        page.wait_for_timeout(150)
+        assert "19.04%" in page.locator('#lab-portfolio-panel [data-ps="kpis"]').inner_text()
+        page.select_option("#ps-sizing", "risk_1pct_2atr")
+        page.wait_for_timeout(150)
+        assert "20.83%" in page.locator('#lab-portfolio-panel [data-ps="kpis"]').inner_text()
+        page.select_option("#ps-sizing", "equal_slot")
+        page.wait_for_timeout(150)
 
         page.select_option("#ps-rank-mode", "rs_desc")
         page.wait_for_timeout(200)
@@ -611,6 +636,7 @@ def verify_desktop(base_url: str, summary: dict[str, Any]) -> list[str]:
         page.locator("#ps-capital").dispatch_event("change")
         page.select_option("#ps-impact", "fixed")
         page.select_option("#ps-part-cap", "none")
+        page.select_option("#ps-sizing", "equal_slot")
         page.select_option("#ps-bear", "cash_100")
         page.wait_for_timeout(200)
         kpi_cash = page.locator('#lab-portfolio-panel [data-ps="kpis"]').inner_text()
@@ -733,6 +759,17 @@ def verify_mobile(base_url: str, summary: dict[str, Any]) -> list[str]:
         page.screenshot(path=str(shot_m2), full_page=False)
         saved.append(shot_m2.name)
 
+        page.locator("#lab-portfolio-panel").scroll_into_view_if_needed()
+        page.wait_for_timeout(300)
+        sizing_box = page.locator("#ps-sizing").bounding_box()
+        assert sizing_box is not None and sizing_box["width"] >= 300, (
+            f"Mobile 9th control #ps-sizing should span full row width: {sizing_box}"
+        )
+        m2p = check_no_horizontal_overflow(page, "mobile 390x844 tab2 portfolio")
+        shot_m2p = SCREENSHOT_DIR / "tab2_mobile_portfolio.png"
+        page.screenshot(path=str(shot_m2p), full_page=False)
+        saved.append(shot_m2p.name)
+
         # Tab 3 on mobile
         page.locator("#tab-legacy").click()
         page.wait_for_timeout(400)
@@ -744,7 +781,7 @@ def verify_mobile(base_url: str, summary: dict[str, Any]) -> list[str]:
     assert not bad_local_responses, f"Mobile local 4xx/5xx responses: {bad_local_responses}"
     assert not page_errors, f"Mobile pageerror(s): {page_errors}"
     assert not console_errors, f"Mobile console.error(s): {console_errors}"
-    summary["mobileOverflow"] = {"tab1": m1, "drawer": m_drawer, "tab2": m2, "tab3": m3}
+    summary["mobileOverflow"] = {"tab1": m1, "drawer": m_drawer, "tab2": m2, "tab2Portfolio": m2p, "tab3": m3}
     summary["mobileIgnoredExternalErrors"] = len(ignored_external_errors)
     return saved
 

@@ -3216,13 +3216,17 @@ details.q-rb-card > summary {
 
 .hkex-ps-controls {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
 
 @media (max-width: 900px) {
   .hkex-ps-controls {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hkex-ps-controls .hkex-ps-field:last-child {
+    grid-column: 1 / -1;
   }
 }
 
