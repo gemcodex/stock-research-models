@@ -1,0 +1,64 @@
+name: Update HKEX Daily Quant Screener
+
+on:
+  schedule:
+    - cron: '15 10 * * 1-5'   # HKT 18:15 Mon-Fri after HKEX Main Board close & RSI divergence scan
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-hkex-screener:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run daily HKEX Main Board quantitative screener pipeline
+        run: |
+          python3 scripts/update_hkex_screener_daily.py \
+            --cache-dir "${RUNNER_TEMP}/hkex_screener_cache" \
+            --out data/hkex-screener-daily.json \
+            --workers 20 \
+            --min-active 2000 \
+            --min-sub1 500
+
+      - name: Sanity gate (strict RFC 8259 & 2A invariants)
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          def reject_non_rfc8259(token: str):
+              raise AssertionError(f"Non-RFC-8259 constant detected: {token}")
+
+          raw = Path("data/hkex-screener-daily.json").read_text(encoding="utf-8")
+          data = json.loads(raw, parse_constant=reject_non_rfc8259)
+          meta = data["meta"]
+          assert meta["totalMainboardActive"] > 2000, f"totalMainboardActive={meta['totalMainboardActive']}"
+          assert meta["sub1HkdCount"] > 500, f"sub1HkdCount={meta['sub1HkdCount']}"
+          assert meta["minPriceHkd"] is None, f"minPriceHkd={meta['minPriceHkd']}"
+          assert meta["priceFloorRemoved"] is True, f"priceFloorRemoved={meta['priceFloorRemoved']}"
+          assert meta["dataSource"] == "https://proxy.finance.qq.com/ifzqgtimg/appstock/app/newfqkline/get"
+          print(
+              f"OK active={meta['totalMainboardActive']} stale={meta['staleCount']} "
+              f"sub1={meta['sub1HkdCount']} liquid10m={meta['liquid10mCount']} bytes={len(raw.encode('utf-8'))}"
+          )
+          PY
+
+      - name: Commit and push updated screener JSON
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/hkex-screener-daily.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: refresh HKEX daily quant screener snapshot"
+            git push origin main
+          fi

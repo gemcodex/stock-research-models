@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>多市場股票技術分析篩選器｜Minervini Stage 2・RSI・MACD・KDJ・布林通道</title>
-  <meta name="description" content="跨港股、美股、A股、韓股、澳股及台股之技術分析選股篩選器：整合 Mark Minervini Stage 2 趨勢模板、IBD RS 相對強度、MACD 金叉、RSI/KDJ 超賣反彈、布林縮口蓄勢、週線多週期驗證與即時 K 線圖。" />
+  <title>港股實證量化篩選工作台｜策略回測實驗室・多市場技術篩選</title>
+  <meta name="description" content="港股全主板 8 年實證量化篩選與策略回測雙模式工作台：無 1 港元股價下限（2A 修訂）、恒指／科指體制雷達、六層港股陷阱盾、2026 價位表與費用試算、瀏覽器端 2,000 日 K 線迷你回測、可視化 AND/OR 規則組合器，並完整保留 6 大市場 184 股估值池。" />
   <meta name="theme-color" content="#0f2942" />
   <link rel="icon" type="image/svg+xml" href="../icon.svg" />
   <link rel="stylesheet" href="../assets/research-ui.css" />
@@ -15,267 +15,677 @@
     <div class="topbar-inner">
       <div class="brand-group">
         <a href="../index.html" class="nav-link">← 返回總控台</a>
-        <h1>多市場股票技術分析篩選器</h1>
-        <span class="badge-tag" id="universe-badge">6 大市場 · 載入中…</span>
+        <h1 id="wb-main-title">港股實證量化篩選工作台</h1>
+        <span class="badge-tag" id="hkex-universe-badge">港股主板 · 載入中…</span>
+        <span class="badge-tag" id="universe-badge" hidden>6 大市場 · 載入中…</span>
       </div>
       <div class="nav-actions">
-        <a href="../rsi-divergence/index.html" class="nav-link" style="border-color:#f59e0b;color:#fde68a;font-weight:700;">港股全主板 RSI 三頂/三底背馳 →</a>
-        <button type="button" class="nav-btn" id="btn-export-csv" style="background:#0d9488;color:#ffffff;">匯出篩選 CSV</button>
-        <button type="button" class="nav-btn" id="btn-refresh-live">刷新即時股價</button>
+        <a href="../rsi-divergence/index.html" class="nav-link nav-link-amber">港股全主板 RSI 三頂/三底背馳 →</a>
+        <button type="button" class="nav-btn nav-btn-teal" id="btn-export-csv">匯出篩選 CSV</button>
+        <button type="button" class="nav-btn" id="btn-refresh-live" hidden>刷新即時股價</button>
       </div>
     </div>
   </header>
 
   <main class="container">
-    <div class="status-banner">
-      <div>
-        <span class="dot" id="status-dot"></span>
-        <span id="status-text">正在載入技術指標快照與連線即時行情…</span>
-      </div>
-      <div style="font-size:12px;color:var(--text-muted);" id="match-summary">
-        點擊任意股票「K線圖」可檢視互動日線／週線圖及 7 項趨勢體檢
+    <!-- 3-Tab Workbench Switcher (follows Modern Web Guidance tabs pattern) -->
+    <div class="wb-tabs-wrap">
+      <div class="wb-tablist" role="tablist" id="wb-tablist" aria-label="篩選器工作模式">
+        <button type="button" class="wb-tab" role="tab" id="tab-quant" data-wb-tab="quant" aria-selected="true" tabindex="0">
+          <span>港股實證量化篩選</span>
+          <span class="wb-tab-badge" id="wb-cnt-quant">—</span>
+        </button>
+        <button type="button" class="wb-tab" role="tab" id="tab-lab" data-wb-tab="lab" aria-selected="false" tabindex="-1">
+          <span>策略回測實驗室</span>
+          <span class="wb-tab-badge" id="wb-cnt-lab">24</span>
+        </button>
+        <button type="button" class="wb-tab" role="tab" id="tab-legacy" data-wb-tab="legacy" aria-selected="false" tabindex="-1">
+          <span>6 大市場 184 股估值池</span>
+          <span class="wb-tab-badge" id="wb-cnt-legacy">184</span>
+        </button>
       </div>
     </div>
 
-    <!-- Market Breadth KPI Strip -->
-    <section class="kpi-grid" id="breadth-kpis" aria-label="市場技術寬度統計"></section>
+    <!-- Centralized polite live region for screen reader announcements -->
+    <div id="hkex-live-region" class="sr-only" role="status" aria-live="polite"></div>
 
-    <!-- One-Click Strategy Preset Tabs (single-row scrollable, modern-web-guidance tabs) -->
-    <section class="preset-tabs-wrap" aria-label="預設選股策略">
-      <div class="preset-tablist" role="tablist" id="preset-tabs" aria-label="技術分析選股策略">
-        <button type="button" class="preset-tab" role="tab" id="tab-all" data-preset="all" aria-selected="true">全部標的 <span class="tab-count" data-cnt="all">0</span></button>
-        <button type="button" class="preset-tab" role="tab" id="tab-stage2" data-preset="stage2" aria-selected="false">Minervini Stage 2 <span class="tab-count" data-cnt="stage2">0</span></button>
-        <button type="button" class="preset-tab" role="tab" id="tab-bull" data-preset="bull" aria-selected="false">均線多頭排列 <span class="tab-count" data-cnt="bull">0</span></button>
-        <button type="button" class="preset-tab" role="tab" id="tab-macd" data-preset="macd" aria-selected="false">MACD 金叉啟動 <span class="tab-count" data-cnt="macd">0</span></button>
-        <button type="button" class="preset-tab" role="tab" id="tab-oversold" data-preset="oversold" aria-selected="false">RSI / KDJ 超賣反彈 <span class="tab-count" data-cnt="oversold">0</span></button>
-        <button type="button" class="preset-tab" role="tab" id="tab-breakout" data-preset="breakout" aria-selected="false">放量突破新高 <span class="tab-count" data-cnt="breakout">0</span></button>
-        <button type="button" class="preset-tab" role="tab" id="tab-squeeze" data-preset="squeeze" aria-selected="false">布林縮口蓄勢 <span class="tab-count" data-cnt="squeeze">0</span></button>
-        <button type="button" class="preset-tab" role="tab" id="tab-model" data-preset="model" aria-selected="false">站內估值模型連動 <span class="tab-count" data-cnt="model">0</span></button>
+    <!-- ================================================================ -->
+    <!-- TAB 1: HKEX Empirical Quant Screener (DEFAULT ACTIVE)            -->
+    <!-- ================================================================ -->
+    <section role="tabpanel" id="panel-quant" aria-labelledby="tab-quant">
+      <div class="wb-panel-inner">
+        <!-- Persistent HSI / HSTECH Regime Radar Bar -->
+        <section class="q-regime-card" id="hkex-regime-bar" aria-label="恒指與科指大市體制雷達">
+          <div class="q-regime-loading">正在載入恒生指數／恒生科技指數體制雷達與港股全主板量化快照…</div>
+        </section>
+
+        <!-- Meta & 2A Coverage KPI Strip -->
+        <section class="kpi-grid q-kpi-grid" id="hkex-kpis" aria-label="港股全主板覆蓋統計"></section>
+
+        <!-- F1-F7 Empirical Strategy Preset Chips -->
+        <section class="card q-preset-card" aria-label="七大策略家族預設與實證統計">
+          <div class="q-section-head">
+            <h2>F1–F7 實證策略預設（8 年樣本外表現 · 50 bps 雙邊成本基準）</h2>
+            <span class="q-muted-note" id="hkex-preset-meta">載入 DSR 與 3 級實證徽章中…</span>
+          </div>
+          <div class="q-chip-row" id="hkex-strategy-chips" role="group" aria-label="策略家族快篩"></div>
+          <div class="q-subvariant-row" id="hkex-subvariant-row" hidden role="group" aria-label="策略變體細分"></div>
+        </section>
+
+        <!-- 6-Layer HKEX Trap Shield & Optional 2A Price-Tier Filters -->
+        <section class="card q-filter-card" aria-label="六層港股陷阱盾與篩選條件">
+          <div class="q-filter-top">
+            <div class="q-price-tier-wrap">
+              <span class="q-inline-label">價格分層（可選）：</span>
+              <div class="q-pill-group" id="hkex-price-pills" role="group" aria-label="價格分層篩選">
+                <button type="button" class="mkt-pill active" data-q-price="ALL">全部</button>
+                <button type="button" class="mkt-pill" data-q-price="lt_1_hkd">低於 1 港元</button>
+                <button type="button" class="mkt-pill" data-q-price="1_to_5_hkd">1–5 港元</button>
+                <button type="button" class="mkt-pill" data-q-price="5_to_20_hkd">5–20 港元</button>
+                <button type="button" class="mkt-pill" data-q-price="gte_20_hkd">20 港元以上</button>
+              </div>
+              <span class="q-2a-hint">2A 修訂：預設不排除低於 1 港元股份（保留 3–4 位小數精度）</span>
+            </div>
+            <div class="q-search-wrap">
+              <label for="q-search" class="sr-only">搜尋港股代號、名稱或分類</label>
+              <input type="search" id="q-search" class="ctrl-input" placeholder="搜尋代號或名稱（如 00700、03800）" autocomplete="off" />
+            </div>
+          </div>
+
+          <div class="q-shield-grid">
+            <div class="filter-field">
+              <label for="q-stale">第 1 層 · 停牌／陳舊盾</label>
+              <select id="q-stale" class="ctrl-select">
+                <option value="all">全部顯示（含標記）</option>
+                <option value="hide">隱藏停牌及陳舊</option>
+                <option value="only">僅看停牌及陳舊</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <label for="q-liq">第 2 層 · 流動性分層</label>
+              <select id="q-liq" class="ctrl-select">
+                <option value="ALL">全部流動性</option>
+                <option value="core_10m">核心活躍（≥ 1,000 萬港元）</option>
+                <option value="mid_2m">中等流動（200–1,000 萬港元）</option>
+                <option value="low_liq">低流動風險（&lt; 200 萬港元）</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <label for="q-lot-cost">第 3 層 · 一手入場費</label>
+              <select id="q-lot-cost" class="ctrl-select">
+                <option value="0">不限</option>
+                <option value="5000">≤ 5,000 港元</option>
+                <option value="10000">≤ 10,000 港元</option>
+                <option value="25000">≤ 25,000 港元</option>
+                <option value="50000">≤ 50,000 港元</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <label for="q-tick-pct">第 3 層 · 最小價差 %</label>
+              <select id="q-tick-pct" class="ctrl-select">
+                <option value="ALL">不限</option>
+                <option value="le_0_5">≤ 0.50%（低滑價）</option>
+                <option value="le_1_0">≤ 1.00%</option>
+                <option value="le_2_0">≤ 2.00%</option>
+                <option value="gt_2_0">&gt; 2.00%（高價差警示）</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <label for="q-short">第 4 層 · 賣空資格</label>
+              <select id="q-short" class="ctrl-select">
+                <option value="ALL">全部</option>
+                <option value="yes">指定可賣空證券</option>
+                <option value="no">非可賣空名單</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <label for="q-mcap">第 5 層 · 市值規模</label>
+              <select id="q-mcap" class="ctrl-select">
+                <option value="ALL">全部規模</option>
+                <option value="large_cap">大型權重</option>
+                <option value="mid_cap">中型活躍</option>
+                <option value="small_cap">小型高波</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <label for="q-div">第 6 層 · 背馳與避雷</label>
+              <select id="q-div" class="ctrl-select">
+                <option value="ALL">全部</option>
+                <option value="bottom_div">僅看底背馳訊號</option>
+                <option value="no_top_div">排除頂背馳警告</option>
+                <option value="top_div">僅看頂背馳警告</option>
+                <option value="model_only">僅看站內 DCF 模型</option>
+              </select>
+            </div>
+            <div class="filter-field q-filter-actions">
+              <label class="q-toggle-label" for="q-hide-stale-chk">
+                <input type="checkbox" id="q-hide-stale-chk" />
+                <span>隱藏停牌股</span>
+              </label>
+              <button type="button" class="btn-act" id="q-reset-filters">重置條件</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Collapsible Visual AND/OR Rule Builder -->
+        <details class="q-rb-card" id="hkex-rb-details">
+          <summary>
+            <span>可視化 AND／OR 自訂條件組合器（儲存至瀏覽器 · 支援 JSON 匯入／匯出）</span>
+            <span class="q-rb-status-pill" id="hkex-rb-badge">未啟用自訂規則</span>
+          </summary>
+          <div class="q-rb-body">
+            <div id="hkex-rule-builder-mount">
+              <p class="q-muted-note">正在載入規則組合器…</p>
+            </div>
+          </div>
+        </details>
+
+        <!-- Results Card: Table <-> Mini-Chart Grid Toggle + Pagination -->
+        <section class="card q-results-card" aria-label="港股量化篩選結果">
+          <div class="q-results-toolbar">
+            <div class="q-match-info">
+              <strong id="q-match-summary">載入港股數據中…</strong>
+              <span class="q-muted-note" id="q-sub1-summary"></span>
+            </div>
+            <div class="q-toolbar-right">
+              <div class="q-inline-ctrl">
+                <label for="q-sort-select" class="sr-only">排序欄位</label>
+                <select id="q-sort-select" class="ctrl-select q-compact-select" aria-label="排序方式">
+                  <option value="triggeredCount:desc">觸發策略數 ↓</option>
+                  <option value="avgTo20M:desc">20日均成交額 ↓</option>
+                  <option value="chg1dPct:desc">1日升跌幅 ↓</option>
+                  <option value="chg20dPct:desc">20日升跌幅 ↓</option>
+                  <option value="rawClose:asc">股價（低至高）↑</option>
+                  <option value="rawClose:desc">股價（高至低）↓</option>
+                  <option value="lotEntryCostHkd:asc">一手成本（低至高）↑</option>
+                  <option value="tickSizePct:asc">價差 %（低至高）↑</option>
+                  <option value="rsi14:asc">RSI(14) 低至高 ↑</option>
+                  <option value="rs60dVsHsi:desc">相對恒指 60D ↓</option>
+                  <option value="mcapYi:desc">市值（億港元）↓</option>
+                </select>
+              </div>
+              <div class="q-inline-ctrl">
+                <label for="q-page-size" class="sr-only">每頁筆數</label>
+                <select id="q-page-size" class="ctrl-select q-compact-select" aria-label="每頁顯示筆數">
+                  <option value="25">25 隻／頁</option>
+                  <option value="50" selected>50 隻／頁</option>
+                  <option value="100">100 隻／頁</option>
+                </select>
+              </div>
+              <div class="seg-group" role="group" aria-label="檢視模式">
+                <button type="button" class="seg-btn active" id="btn-view-table" data-q-view="table" aria-pressed="true">高密度表格</button>
+                <button type="button" class="seg-btn" id="btn-view-grid" data-q-view="grid" aria-pressed="false">迷你圖表網格</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- High-Density Sortable Table (sticky first col) -->
+          <div id="q-table-view">
+            <div class="table-wrap q-table-wrap" tabindex="0" role="region" aria-labelledby="q-table-caption">
+              <table class="screener-table q-table" id="q-table">
+                <caption id="q-table-caption" class="sr-only">港股全主板量化篩選結果表，點擊欄首排序，點擊股份列打開交易執行卡與 2,000 日迷你回測。</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" data-q-sort="code"><button type="button">代號 / 名稱 <span class="sort-icon" aria-hidden="true"></span></button></th>
+                    <th scope="col" data-q-sort="rawClose"><button type="button">現價 (HKD) <span class="sort-icon" aria-hidden="true"></span></button></th>
+                    <th scope="col" data-q-sort="chg20dPct"><button type="button">20日 % <span class="sort-icon" aria-hidden="true"></span></button></th>
+                    <th scope="col" data-q-sort="triggeredCount" aria-sort="descending"><button type="button">觸發策略 <span class="sort-icon" aria-hidden="true"></span></button></th>
+                    <th scope="col" data-q-sort="avgTo20M"><button type="button">20日均額 <span class="sort-icon" aria-hidden="true"></span></button></th>
+                    <th scope="col" data-q-sort="lotEntryCostHkd"><button type="button">一手成本 <span class="sort-icon" aria-hidden="true"></span></button></th>
+                    <th scope="col" data-q-sort="tickSizePct"><button type="button">價差 % <span class="sort-icon" aria-hidden="true"></span></button></th>
+                    <th scope="col" data-q-sort="rsi14"><button type="button">RSI(14) <span class="sort-icon" aria-hidden="true"></span></button></th>
+                    <th scope="col" data-q-sort="rs60dVsHsi"><button type="button">60D vs 恒指 <span class="sort-icon" aria-hidden="true"></span></button></th>
+                    <th scope="col" data-q-sort="mcapYi"><button type="button">市值 / 規模 <span class="sort-icon" aria-hidden="true"></span></button></th>
+                    <th scope="col" class="q-th-center">60日走勢</th>
+                    <th scope="col" class="q-th-center">操作</th>
+                  </tr>
+                </thead>
+                <tbody id="q-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Mini-Chart Grid View -->
+          <div id="q-grid-view" class="q-grid-view" hidden></div>
+
+          <div class="empty-state" id="q-empty-state" hidden>目前篩選條件下沒有符合的港股，請放寬陷阱盾或自訂條件，或點擊「重置條件」。</div>
+
+          <!-- Pagination -->
+          <nav class="q-pagination" id="q-pagination" aria-label="分頁導航"></nav>
+        </section>
+
+        <!-- Data Integrity & Sources Footnote -->
+        <p class="q-footnote" id="hkex-quant-footnote">
+          數據來源：騰訊授權行情介面（proxy.finance.qq.com）與站內 RSI v2 背馳引擎同步。所有指標、期望值與手數試算僅供量化研究參考，不構成投資建議。
+        </p>
       </div>
     </section>
 
-    <!-- Filters & Custom Ticker Live Scanner -->
-    <section class="card" aria-label="篩選條件與即時掃描">
-      <div class="filter-top-row">
-        <div class="market-pills" id="market-pills" role="group" aria-label="市場篩選">
-          <button type="button" class="mkt-pill active" data-mkt="ALL">全部市場</button>
-          <button type="button" class="mkt-pill" data-mkt="HK">港股 HK</button>
-          <button type="button" class="mkt-pill" data-mkt="US">美股 US</button>
-          <button type="button" class="mkt-pill" data-mkt="CN">A股 CN</button>
-          <button type="button" class="mkt-pill" data-mkt="INTL">韓澳台 INTL</button>
-          <button type="button" class="mkt-pill" data-mkt="CUSTOM">自訂掃描</button>
-        </div>
-        <div class="search-inline">
-          <select id="flt-sector" class="ctrl-select" style="max-width:145px;" aria-label="板塊篩選">
-            <option value="ALL">全部板塊</option>
-          </select>
-          <input type="search" id="flt-search" class="ctrl-input" placeholder="搜尋代號或名稱（如 00700、NVDA、神華）" aria-label="搜尋代號或名稱" />
-        </div>
-      </div>
+    <!-- ================================================================ -->
+    <!-- TAB 2: Strategy Backtest Lab (24 Variants F1-F7)                 -->
+    <!-- ================================================================ -->
+    <section role="tabpanel" id="panel-lab" aria-labelledby="tab-lab" hidden>
+      <div class="wb-panel-inner">
+        <!-- Lab Header & Interactive Cost Stress Switcher -->
+        <section class="card q-lab-head-card" aria-label="策略回測實驗室總覽">
+          <div class="q-lab-header">
+            <div>
+              <h2>港股 8 年策略回測實驗室（F1–F7 · 24 個預先註冊變體）</h2>
+              <p class="card-sub q-lab-sub" id="lab-meta-sub">載入樣本內外切分、多重檢定統計與 2A 股票池規格中…</p>
+            </div>
+            <div class="q-cost-switcher">
+              <span class="q-inline-label">雙邊成本壓力測試：</span>
+              <div class="seg-group" role="group" aria-label="雙邊交易成本壓力測試">
+                <button type="button" class="seg-btn active" data-q-cost="50" aria-pressed="true">50 bps (0.50%)</button>
+                <button type="button" class="seg-btn" data-q-cost="75" aria-pressed="false">75 bps (0.75%)</button>
+                <button type="button" class="seg-btn" data-q-cost="100" aria-pressed="false">100 bps (1.00%)</button>
+              </div>
+            </div>
+          </div>
+          <div class="q-disclosure-banner" id="lab-survivorship-banner" role="note"></div>
+        </section>
 
-      <div class="filters-grid">
-        <div class="filter-field">
-          <label for="flt-rsi-min">RSI(14) 區間</label>
-          <div class="range-pair">
-            <input type="number" id="flt-rsi-min" class="ctrl-input" min="0" max="100" step="1" placeholder="0" aria-label="RSI 最小值" />
-            <span>–</span>
-            <input type="number" id="flt-rsi-max" class="ctrl-input" min="0" max="100" step="1" placeholder="100" aria-label="RSI 最大值" />
+        <!-- 4 Baselines Comparison -->
+        <section class="card" aria-label="四大基準表現比較">
+          <div class="q-section-head">
+            <h2>四大基準對照（樣本外 OOS vs 樣本內 IS）</h2>
+            <span class="q-muted-note">策略須明顯跑贏隨機進場零假設（random_entry_null）及扣除成本</span>
+          </div>
+          <div class="q-baselines-grid" id="lab-baselines"></div>
+        </section>
+
+        <!-- Bearish Risk Signals -->
+        <section class="card" aria-label="空頭與頂背馳避雷實證訊號">
+          <div class="q-section-head">
+            <h2>體制防守與頂背馳避雷訊號（Risk Signals）</h2>
+            <span class="q-muted-note">輔助減倉及現金防守判準，非做空建議</span>
+          </div>
+          <div class="q-risk-grid" id="lab-risk-signals"></div>
+        </section>
+
+        <!-- Full 24-Strategy Leaderboard -->
+        <section class="card" aria-label="24 個策略樣本外排行榜">
+          <div class="q-lab-toolbar">
+            <div>
+              <h2>24 策略完整樣本外排行榜</h2>
+              <p class="card-sub q-mb0" id="lab-cost-indicator">目前顯示雙邊交易成本：0.50%（50 bps）· 點擊任一策略檢視價格分層／市值／體制明細</p>
+            </div>
+            <div class="q-lab-filters">
+              <div class="q-pill-group" id="lab-family-pills" role="group" aria-label="策略家族篩選">
+                <button type="button" class="mkt-pill active" data-lab-fam="ALL">全部 (24)</button>
+                <button type="button" class="mkt-pill" data-lab-fam="F1">F1</button>
+                <button type="button" class="mkt-pill" data-lab-fam="F2">F2</button>
+                <button type="button" class="mkt-pill" data-lab-fam="F3">F3</button>
+                <button type="button" class="mkt-pill" data-lab-fam="F4">F4</button>
+                <button type="button" class="mkt-pill" data-lab-fam="F5">F5</button>
+                <button type="button" class="mkt-pill" data-lab-fam="F6">F6</button>
+                <button type="button" class="mkt-pill" data-lab-fam="F7">F7</button>
+              </div>
+              <label for="lab-tier-filter" class="sr-only">實證等級篩選</label>
+              <select id="lab-tier-filter" class="ctrl-select q-compact-select">
+                <option value="ALL">全部等級</option>
+                <option value="verified">實證推薦</option>
+                <option value="watch">觀察級</option>
+                <option value="ineffective">已驗證無效</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-wrap q-table-wrap" tabindex="0" role="region" aria-labelledby="lab-table-caption">
+            <table class="screener-table q-lab-table" id="lab-table">
+              <caption id="lab-table-caption" class="sr-only">港股 24 個預先註冊策略樣本外回測排行榜，支援多欄排序與成本壓力切換。</caption>
+              <thead>
+                <tr>
+                  <th scope="col" data-lab-sort="id"><button type="button">策略代碼 / 名稱 <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-lab-sort="promotionRank"><button type="button">實證等級 <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-lab-sort="nTrades"><button type="button">OOS 筆數 <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-lab-sort="netExpectancy" aria-sort="descending"><button type="button">OOS 淨期望 <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-lab-sort="dsr"><button type="button">DSR <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-lab-sort="neweyWestTstat"><button type="button">NW t 值 <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-lab-sort="winRate"><button type="button">勝率 <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-lab-sort="profitFactor"><button type="button">PF <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-lab-sort="maxDrawdown"><button type="button">最大回撤 <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-lab-sort="distinctStocks"><button type="button">獨立股數 <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-lab-sort="stockConc"><button type="button">單股集中 <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-lab-sort="yearConc"><button type="button">單年集中 <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-lab-sort="isNetExp"><button type="button">IS 淨期望 <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" class="q-th-center">分層明細</th>
+                </tr>
+              </thead>
+              <tbody id="lab-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Selected Strategy Deep-Dive: 2A <1 HKD vs >=1 HKD, Mcap, Regime Matrix, Audit -->
+        <section class="card" id="lab-detail-panel" aria-label="策略分層與稽核明細"></section>
+
+        <!-- Corporate Action Anomalies Summary -->
+        <section class="card" id="lab-anomaly-panel" aria-label="企業行動復權異常摘要"></section>
+      </div>
+    </section>
+
+    <!-- ================================================================ -->
+    <!-- TAB 3: Legacy 6-Market 184-Stock Pool (100% DOM IDs Preserved)   -->
+    <!-- ================================================================ -->
+    <section role="tabpanel" id="panel-legacy" aria-labelledby="tab-legacy" hidden>
+      <div class="wb-panel-inner">
+        <div class="status-banner">
+          <div>
+            <span class="dot" id="status-dot"></span>
+            <span id="status-text">正在載入技術指標快照與連線即時行情…</span>
+          </div>
+          <div style="font-size:12px;color:var(--text-muted);" id="match-summary">
+            點擊任意股票「K線圖」可檢視互動日線／週線圖及 7 項趨勢體檢
           </div>
         </div>
-        <div class="filter-field">
-          <label for="flt-score">綜合評分 ≥</label>
-          <select id="flt-score" class="ctrl-select">
-            <option value="0">不限 (0+)</option>
-            <option value="45">45 分以上</option>
-            <option value="60">60 分以上（偏多）</option>
-            <option value="70">70 分以上（強勢）</option>
-            <option value="80">80 分以上（極強）</option>
-          </select>
-        </div>
-        <div class="filter-field">
-          <label for="flt-rs">RS 相對強度 ≥</label>
-          <select id="flt-rs" class="ctrl-select">
-            <option value="0">不限</option>
-            <option value="50">50+</option>
-            <option value="70">70+（領頭區）</option>
-            <option value="80">80+（強勢領漲）</option>
-            <option value="90">90+（前 10%）</option>
-          </select>
-        </div>
-        <div class="filter-field">
-          <label for="flt-vol">量比 (20日均量)</label>
-          <select id="flt-vol" class="ctrl-select">
-            <option value="0">不限</option>
-            <option value="1.2">≥ 1.2x</option>
-            <option value="1.5">≥ 1.5x 放量</option>
-            <option value="2.0">≥ 2.0x 爆量</option>
-          </select>
-        </div>
-        <div class="filter-field">
-          <label for="flt-ma">均線結構</label>
-          <select id="flt-ma" class="ctrl-select">
-            <option value="ALL">全部</option>
-            <option value="bull_stack">多頭排列 (現&gt;20&gt;50&gt;200)</option>
-            <option value="above_200">站上 MA200</option>
-            <option value="above_50">站上 MA50</option>
-            <option value="golden_cross">5日內均線金叉</option>
-            <option value="bear_stack">空頭排列</option>
-          </select>
-        </div>
-        <div class="filter-field">
-          <label for="flt-macd">MACD 狀態</label>
-          <select id="flt-macd" class="ctrl-select">
-            <option value="ALL">全部</option>
-            <option value="golden_cross">近期金叉 (3日內)</option>
-            <option value="bullish">多頭 (DIF &gt; DEA)</option>
-            <option value="death_cross">近期死叉 (3日內)</option>
-            <option value="bearish">空頭 (DIF &lt; DEA)</option>
-          </select>
-        </div>
-        <div class="filter-field">
-          <label for="flt-weekly">週線趨勢 (EMA10)</label>
-          <select id="flt-weekly" class="ctrl-select">
-            <option value="ALL">全部</option>
-            <option value="up_any">週線多頭 / 突破</option>
-            <option value="cross_up">週線剛突破 EMA10</option>
-            <option value="down">週線偏弱</option>
-          </select>
-        </div>
-        <div class="filter-field">
-          <label for="flt-bb">布林通道 (20,2)</label>
-          <select id="flt-bb" class="ctrl-select">
-            <option value="ALL">全部</option>
-            <option value="squeeze">布林縮口 (低波動蓄勢)</option>
-            <option value="upper">突破上軌 (%B ≥ 1.0)</option>
-            <option value="lower">回測下軌 (%B ≤ 0.1)</option>
-          </select>
-        </div>
-        <div class="filter-field">
-          <label for="flt-52h">距 52 週高點</label>
-          <select id="flt-52h" class="ctrl-select">
-            <option value="ALL">不限</option>
-            <option value="near5">≤ 5%（創高區）</option>
-            <option value="near15">≤ 15%（強勢區）</option>
-            <option value="near25">≤ 25%（Minervini）</option>
-            <option value="deep25">≥ 25%（深跌區）</option>
-          </select>
-        </div>
-        <div class="filter-field" style="justify-content:flex-end;">
-          <button type="button" class="btn-act" id="btn-reset-filters">重置全部條件</button>
-        </div>
-      </div>
 
-      <!-- Browser-Direct Live Custom Ticker Scanner -->
-      <div class="custom-scan-bar">
-        <span class="custom-scan-label">即時自訂掃描（HK/US/CN）：</span>
-        <input type="text" id="custom-ticker-input" class="ctrl-input custom-scan-input" placeholder="輸入代碼，如 00700, 09988, AAPL, 600519（逗號或空格分隔）" aria-label="輸入自訂股票代碼" />
-        <button type="button" class="btn-act primary" id="btn-scan-custom">即時掃描並加入</button>
-        <button type="button" class="btn-act" id="btn-clear-custom">清除自訂</button>
-        <span class="custom-scan-status" id="custom-scan-status" role="status">支援免代理直連騰訊前復權 K 線（localStorage 保存）</span>
+        <!-- Market Breadth KPI Strip -->
+        <section class="kpi-grid" id="breadth-kpis" aria-label="市場技術寬度統計"></section>
+
+        <!-- One-Click Strategy Preset Tabs (single-row scrollable, modern-web-guidance tabs) -->
+        <section class="preset-tabs-wrap" aria-label="預設選股策略">
+          <div class="preset-tablist" role="tablist" id="preset-tabs" aria-label="技術分析選股策略">
+            <button type="button" class="preset-tab" role="tab" id="tab-all" data-preset="all" aria-selected="true">全部標的 <span class="tab-count" data-cnt="all">0</span></button>
+            <button type="button" class="preset-tab" role="tab" id="tab-stage2" data-preset="stage2" aria-selected="false">Minervini Stage 2 <span class="tab-count" data-cnt="stage2">0</span></button>
+            <button type="button" class="preset-tab" role="tab" id="tab-bull" data-preset="bull" aria-selected="false">均線多頭排列 <span class="tab-count" data-cnt="bull">0</span></button>
+            <button type="button" class="preset-tab" role="tab" id="tab-macd" data-preset="macd" aria-selected="false">MACD 金叉啟動 <span class="tab-count" data-cnt="macd">0</span></button>
+            <button type="button" class="preset-tab" role="tab" id="tab-oversold" data-preset="oversold" aria-selected="false">RSI / KDJ 超賣反彈 <span class="tab-count" data-cnt="oversold">0</span></button>
+            <button type="button" class="preset-tab" role="tab" id="tab-breakout" data-preset="breakout" aria-selected="false">放量突破新高 <span class="tab-count" data-cnt="breakout">0</span></button>
+            <button type="button" class="preset-tab" role="tab" id="tab-squeeze" data-preset="squeeze" aria-selected="false">布林縮口蓄勢 <span class="tab-count" data-cnt="squeeze">0</span></button>
+            <button type="button" class="preset-tab" role="tab" id="tab-model" data-preset="model" aria-selected="false">站內估值模型連動 <span class="tab-count" data-cnt="model">0</span></button>
+          </div>
+        </section>
+
+        <!-- Filters & Custom Ticker Live Scanner -->
+        <section class="card" aria-label="篩選條件與即時掃描">
+          <div class="filter-top-row">
+            <div class="market-pills" id="market-pills" role="group" aria-label="市場篩選">
+              <button type="button" class="mkt-pill active" data-mkt="ALL">全部市場</button>
+              <button type="button" class="mkt-pill" data-mkt="HK">港股 HK</button>
+              <button type="button" class="mkt-pill" data-mkt="US">美股 US</button>
+              <button type="button" class="mkt-pill" data-mkt="CN">A股 CN</button>
+              <button type="button" class="mkt-pill" data-mkt="INTL">韓澳台 INTL</button>
+              <button type="button" class="mkt-pill" data-mkt="CUSTOM">自訂掃描</button>
+            </div>
+            <div class="search-inline">
+              <select id="flt-sector" class="ctrl-select" style="max-width:145px;" aria-label="板塊篩選">
+                <option value="ALL">全部板塊</option>
+              </select>
+              <input type="search" id="flt-search" class="ctrl-input" placeholder="搜尋代號或名稱（如 00700、NVDA、神華）" aria-label="搜尋代號或名稱" />
+            </div>
+          </div>
+
+          <div class="filters-grid">
+            <div class="filter-field">
+              <label for="flt-rsi-min">RSI(14) 區間</label>
+              <div class="range-pair">
+                <input type="number" id="flt-rsi-min" class="ctrl-input" min="0" max="100" step="1" placeholder="0" aria-label="RSI 最小值" />
+                <span>–</span>
+                <input type="number" id="flt-rsi-max" class="ctrl-input" min="0" max="100" step="1" placeholder="100" aria-label="RSI 最大值" />
+              </div>
+            </div>
+            <div class="filter-field">
+              <label for="flt-score">綜合評分 ≥</label>
+              <select id="flt-score" class="ctrl-select">
+                <option value="0">不限 (0+)</option>
+                <option value="45">45 分以上</option>
+                <option value="60">60 分以上（偏多）</option>
+                <option value="70">70 分以上（強勢）</option>
+                <option value="80">80 分以上（極強）</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <label for="flt-rs">RS 相對強度 ≥</label>
+              <select id="flt-rs" class="ctrl-select">
+                <option value="0">不限</option>
+                <option value="50">50+</option>
+                <option value="70">70+（領頭區）</option>
+                <option value="80">80+（強勢領漲）</option>
+                <option value="90">90+（前 10%）</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <label for="flt-vol">量比 (20日均量)</label>
+              <select id="flt-vol" class="ctrl-select">
+                <option value="0">不限</option>
+                <option value="1.2">≥ 1.2x</option>
+                <option value="1.5">≥ 1.5x 放量</option>
+                <option value="2.0">≥ 2.0x 爆量</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <label for="flt-ma">均線結構</label>
+              <select id="flt-ma" class="ctrl-select">
+                <option value="ALL">全部</option>
+                <option value="bull_stack">多頭排列 (現&gt;20&gt;50&gt;200)</option>
+                <option value="above_200">站上 MA200</option>
+                <option value="above_50">站上 MA50</option>
+                <option value="golden_cross">5日內均線金叉</option>
+                <option value="bear_stack">空頭排列</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <label for="flt-macd">MACD 狀態</label>
+              <select id="flt-macd" class="ctrl-select">
+                <option value="ALL">全部</option>
+                <option value="golden_cross">近期金叉 (3日內)</option>
+                <option value="bullish">多頭 (DIF &gt; DEA)</option>
+                <option value="death_cross">近期死叉 (3日內)</option>
+                <option value="bearish">空頭 (DIF &lt; DEA)</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <label for="flt-weekly">週線趨勢 (EMA10)</label>
+              <select id="flt-weekly" class="ctrl-select">
+                <option value="ALL">全部</option>
+                <option value="up_any">週線多頭 / 突破</option>
+                <option value="cross_up">週線剛突破 EMA10</option>
+                <option value="down">週線偏弱</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <label for="flt-bb">布林通道 (20,2)</label>
+              <select id="flt-bb" class="ctrl-select">
+                <option value="ALL">全部</option>
+                <option value="squeeze">布林縮口 (低波動蓄勢)</option>
+                <option value="upper">突破上軌 (%B ≥ 1.0)</option>
+                <option value="lower">回測下軌 (%B ≤ 0.1)</option>
+              </select>
+            </div>
+            <div class="filter-field">
+              <label for="flt-52h">距 52 週高點</label>
+              <select id="flt-52h" class="ctrl-select">
+                <option value="ALL">不限</option>
+                <option value="near5">≤ 5%（創高區）</option>
+                <option value="near15">≤ 15%（強勢區）</option>
+                <option value="near25">≤ 25%（Minervini）</option>
+                <option value="deep25">≥ 25%（深跌區）</option>
+              </select>
+            </div>
+            <div class="filter-field" style="justify-content:flex-end;">
+              <button type="button" class="btn-act" id="btn-reset-filters">重置全部條件</button>
+            </div>
+          </div>
+
+          <!-- Browser-Direct Live Custom Ticker Scanner -->
+          <div class="custom-scan-bar">
+            <span class="custom-scan-label">即時自訂掃描（HK/US/CN）：</span>
+            <input type="text" id="custom-ticker-input" class="ctrl-input custom-scan-input" placeholder="輸入代碼，如 00700, 09988, AAPL, 600519（逗號或空格分隔）" aria-label="輸入自訂股票代碼" />
+            <button type="button" class="btn-act primary" id="btn-scan-custom">即時掃描並加入</button>
+            <button type="button" class="btn-act" id="btn-clear-custom">清除自訂</button>
+            <span class="custom-scan-status" id="custom-scan-status" role="status">支援免代理直連騰訊前復權 K 線（localStorage 保存）</span>
+          </div>
+        </section>
+
+        <!-- Results Table & Mobile Cards -->
+        <section class="card" aria-label="篩選結果">
+          <div id="sort-status" role="status" class="sr-only"></div>
+          <div class="table-wrap screener-table-wrap hide-mobile-table" tabindex="0" role="region" aria-labelledby="screener-table-caption">
+            <table class="screener-table" id="screener-table">
+              <caption id="screener-table-caption" class="sr-only">多市場股票技術分析篩選結果表，點擊欄首按鈕可排序。</caption>
+              <thead>
+                <tr>
+                  <th scope="col" data-type="string" data-key="id"><button type="button" commandfor="screener-table" command="--sort" aria-description="Sortable">代號 / 名稱 <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-type="number" data-key="techScore" aria-sort="descending"><button type="button" commandfor="screener-table" command="--sort" aria-description="Sortable">綜合評分 <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-type="number" data-key="minerviniScore"><button type="button" commandfor="screener-table" command="--sort" aria-description="Sortable">Stage 2 <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-type="number" data-key="rsRating"><button type="button" commandfor="screener-table" command="--sort" aria-description="Sortable">RS 強度 <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-type="number" data-key="price"><button type="button" commandfor="screener-table" command="--sort" aria-description="Sortable">現價 <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-type="number" data-key="chg1d"><button type="button" commandfor="screener-table" command="--sort" aria-description="Sortable">1日 % <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-type="number" data-key="chg20d"><button type="button" commandfor="screener-table" command="--sort" aria-description="Sortable">20日 % <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-type="number" data-key="rsi14"><button type="button" commandfor="screener-table" command="--sort" aria-description="Sortable">RSI(14) <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-type="number" data-key="macdHist"><button type="button" commandfor="screener-table" command="--sort" aria-description="Sortable">MACD 柱 <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-type="number" data-key="kdjJ"><button type="button" commandfor="screener-table" command="--sort" aria-description="Sortable">KDJ(J) <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-type="number" data-key="distSma50Pct"><button type="button" commandfor="screener-table" command="--sort" aria-description="Sortable">距 MA50 <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-type="number" data-key="distSma200Pct"><button type="button" commandfor="screener-table" command="--sort" aria-description="Sortable">距 MA200 <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-type="number" data-key="volRatio"><button type="button" commandfor="screener-table" command="--sort" aria-description="Sortable">量比 <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" data-type="number" data-key="pctFrom52wHigh"><button type="button" commandfor="screener-table" command="--sort" aria-description="Sortable">距52W高 <span class="sort-icon" aria-hidden="true"></span></button></th>
+                  <th scope="col" style="text-align:center;">操作</th>
+                </tr>
+              </thead>
+              <tbody id="screener-tbody"></tbody>
+            </table>
+          </div>
+          <div class="mobile-cards" id="screener-mobile-cards"></div>
+          <div class="empty-state" id="empty-state" hidden>目前篩選條件下沒有符合的股票，請放寬條件或點擊「重置全部條件」。</div>
+        </section>
+
+        <!-- GitHub Open-Source Reference & Methodology Accordion -->
+        <details class="meth-card">
+          <summary>參考之 GitHub 開源技術分析篩選器專案與指標公式說明</summary>
+          <div class="meth-body">
+            <p style="margin:0;">本篩選器參考以下經實查之 GitHub 開源專案設計架構，並採用與本站完全相容之「GitHub Actions 定時掃描 JSON ＋ 瀏覽器免代理直連騰訊前復權 K 線」雙軌模式：</p>
+            <div class="meth-table-wrap">
+              <table class="meth-table">
+                <thead>
+                  <tr>
+                    <th>GitHub 專案</th>
+                    <th>語言 / 授權</th>
+                    <th>核心特色與本工具借鑑之處</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><a href="https://github.com/myhhub/stock" target="_blank" rel="noopener">myhhub/stock</a> (InStock)</td>
+                    <td>Python · Apache-2.0</td>
+                    <td>指標計算、K 線形態、綜合選股與回測生態（參考其 KDJ/MACD/布林多維訊號架構）</td>
+                  </tr>
+                  <tr>
+                    <td><a href="https://github.com/ZhuLinsen/alphasift" target="_blank" rel="noopener">ZhuLinsen/alphasift</a></td>
+                    <td>Python · Apache-2.0</td>
+                    <td>7 市場多因子量化選股與靜態看板架構（與帳號內 daily_stock_analysis 同作者）</td>
+                  </tr>
+                  <tr>
+                    <td><a href="https://github.com/xang1234/stock-screener" target="_blank" rel="noopener">xang1234/stock-screener</a></td>
+                    <td>Python · Apache-2.0</td>
+                    <td>12 市場 CANSLIM / Minervini Stage 2 模板、RS 相對強度與市場寬度 KPI 統計</td>
+                  </tr>
+                  <tr>
+                    <td><a href="https://github.com/pkjmesra/PKScreener" target="_blank" rel="noopener">pkjmesra/PKScreener</a></td>
+                    <td>Python · MIT</td>
+                    <td>盤整蓄勢（布林縮口）與放量突破偵測條件設計</td>
+                  </tr>
+                  <tr>
+                    <td><a href="https://github.com/RyanJHamby/stock-screener" target="_blank" rel="noopener">RyanJHamby/stock-screener</a></td>
+                    <td>Python · MIT</td>
+                    <td>Mark Minervini 趨勢模板每日 GitHub Actions 自動化掃描流程</td>
+                  </tr>
+                  <tr>
+                    <td><a href="https://github.com/Ittipat10/market-intelligence-terminal" target="_blank" rel="noopener">Ittipat10/market-intelligence-terminal</a></td>
+                    <td>JS / Python</td>
+                    <td>純靜態 HTML/JS ＋ Actions JSON 管線、日線 EMA/RSI/MACD 及週線 EMA10 突破框架</td>
+                  </tr>
+                  <tr>
+                    <td><a href="https://github.com/AnalyzerREST/python-tradingview-ta" target="_blank" rel="noopener">AnalyzerREST/python-tradingview-ta</a></td>
+                    <td>Python · MIT</td>
+                    <td>多空綜合評分儀表與分級訊號（強力偏多 / 偏多 / 中性 / 超賣觀察 / 偏弱）設計</td>
+                  </tr>
+                  <tr>
+                    <td><a href="https://github.com/tradingview/lightweight-charts" target="_blank" rel="noopener">tradingview/lightweight-charts</a></td>
+                    <td>TS / Canvas · Apache-2.0</td>
+                    <td>互動式 K 線圖十字線 HUD 與副圖對齊視覺參考</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <p style="margin:0;line-height:1.6;">
+              <strong>指標與綜合評分（0–100）：</strong>趨勢結構 30 分（MA20/50/200 排列、站上 MA50、MA200 斜率、週線 EMA10 突破／多頭、近期均線金叉）＋ 動能 25 分（MACD 金叉/多頭/柱體放大、Wilder RSI(14)、KDJ(9,3,3)）＋ 相對強度 25 分（跨全池 63/126/189/250 日加權報酬 IBD 風格 RS 百分位 1–99 ＋ 距 52 週高點）＋ 形態與量能 20 分（Minervini 7 項檢核、放量突破／20 日新高、布林縮口蓄勢）。
+            </p>
+            <p style="margin:0;font-size:11.5px;color:var(--text-muted);">
+              免責聲明：本頁面所有技術指標、評分與訊號僅供量化研究與資訊篩選參考，不構成任何投資建議或買賣依據。
+            </p>
+          </div>
+        </details>
       </div>
     </section>
-
-    <!-- Results Table & Mobile Cards -->
-    <section class="card" aria-label="篩選結果">
-      <div id="sort-status" role="status" class="sr-only"></div>
-      <div class="table-wrap screener-table-wrap hide-mobile-table" tabindex="0" role="region" aria-labelledby="screener-table-caption">
-        <table class="screener-table" id="screener-table">
-          <caption id="screener-table-caption" class="sr-only">多市場股票技術分析篩選結果表，點擊欄首按鈕可排序。</caption>
-          <thead>
-            <tr>
-              <th scope="col" data-type="string" data-key="id"><button type="button" commandfor="screener-table" command="--sort" aria-description="Sortable">代號 / 名稱 <span class="sort-icon" aria-hidden="true"></span></button></th>
-              <th scope="col" data-type="number" data-key="techScore" aria-sort="descending"><button type="button" commandfor="screener-table" command="--sort" aria-description="Sortable">綜合評分 <span class="sort-icon" aria-hidden="true"></span></button></th>
-              <th scope="col" data-type="number" data-key="minerviniScore"><button type="button" commandfor="screener-table" command="--sort" aria-description="Sortable">Stage 2 <span class="sort-icon" aria-hidden="true"></span></button></th>
-              <th scope="col" data-type="number" data-key="rsRating"><button type="button" commandfor="screener-table" command="--sort" aria-description="Sortable">RS 強度 <span class="sort-icon" aria-hidden="true"></span></button></th>
-              <th scope="col" data-type="number" data-key="price"><button type="button" commandfor="screener-table" command="--sort" aria-description="Sortable">現價 <span class="sort-icon" aria-hidden="true"></span></button></th>
-              <th scope="col" data-type="number" data-key="chg1d"><button type="button" commandfor="screener-table" command="--sort" aria-description="Sortable">1日 % <span class="sort-icon" aria-hidden="true"></span></button></th>
-              <th scope="col" data-type="number" data-key="chg20d"><button type="button" commandfor="screener-table" command="--sort" aria-description="Sortable">20日 % <span class="sort-icon" aria-hidden="true"></span></button></th>
-              <th scope="col" data-type="number" data-key="rsi14"><button type="button" commandfor="screener-table" command="--sort" aria-description="Sortable">RSI(14) <span class="sort-icon" aria-hidden="true"></span></button></th>
-              <th scope="col" data-type="number" data-key="macdHist"><button type="button" commandfor="screener-table" command="--sort" aria-description="Sortable">MACD 柱 <span class="sort-icon" aria-hidden="true"></span></button></th>
-              <th scope="col" data-type="number" data-key="kdjJ"><button type="button" commandfor="screener-table" command="--sort" aria-description="Sortable">KDJ(J) <span class="sort-icon" aria-hidden="true"></span></button></th>
-              <th scope="col" data-type="number" data-key="distSma50Pct"><button type="button" commandfor="screener-table" command="--sort" aria-description="Sortable">距 MA50 <span class="sort-icon" aria-hidden="true"></span></button></th>
-              <th scope="col" data-type="number" data-key="distSma200Pct"><button type="button" commandfor="screener-table" command="--sort" aria-description="Sortable">距 MA200 <span class="sort-icon" aria-hidden="true"></span></button></th>
-              <th scope="col" data-type="number" data-key="volRatio"><button type="button" commandfor="screener-table" command="--sort" aria-description="Sortable">量比 <span class="sort-icon" aria-hidden="true"></span></button></th>
-              <th scope="col" data-type="number" data-key="pctFrom52wHigh"><button type="button" commandfor="screener-table" command="--sort" aria-description="Sortable">距52W高 <span class="sort-icon" aria-hidden="true"></span></button></th>
-              <th scope="col" style="text-align:center;">操作</th>
-            </tr>
-          </thead>
-          <tbody id="screener-tbody"></tbody>
-        </table>
-      </div>
-      <div class="mobile-cards" id="screener-mobile-cards"></div>
-      <div class="empty-state" id="empty-state" hidden>目前篩選條件下沒有符合的股票，請放寬條件或點擊「重置全部條件」。</div>
-    </section>
-
-    <!-- GitHub Open-Source Reference & Methodology Accordion -->
-    <details class="meth-card">
-      <summary>參考之 GitHub 開源技術分析篩選器專案與指標公式說明</summary>
-      <div class="meth-body">
-        <p style="margin:0;">本篩選器參考以下經實查之 GitHub 開源專案設計架構，並採用與本站完全相容之「GitHub Actions 定時掃描 JSON ＋ 瀏覽器免代理直連騰訊前復權 K 線」雙軌模式：</p>
-        <div class="meth-table-wrap">
-          <table class="meth-table">
-            <thead>
-              <tr>
-                <th>GitHub 專案</th>
-                <th>語言 / 授權</th>
-                <th>核心特色與本工具借鑑之處</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><a href="https://github.com/myhhub/stock" target="_blank" rel="noopener">myhhub/stock</a> (InStock)</td>
-                <td>Python · Apache-2.0</td>
-                <td>指標計算、K 線形態、綜合選股與回測生態（參考其 KDJ/MACD/布林多維訊號架構）</td>
-              </tr>
-              <tr>
-                <td><a href="https://github.com/ZhuLinsen/alphasift" target="_blank" rel="noopener">ZhuLinsen/alphasift</a></td>
-                <td>Python · Apache-2.0</td>
-                <td>7 市場多因子量化選股與靜態看板架構（與帳號內 daily_stock_analysis 同作者）</td>
-              </tr>
-              <tr>
-                <td><a href="https://github.com/xang1234/stock-screener" target="_blank" rel="noopener">xang1234/stock-screener</a></td>
-                <td>Python · Apache-2.0</td>
-                <td>12 市場 CANSLIM / Minervini Stage 2 模板、RS 相對強度與市場寬度 KPI 統計</td>
-              </tr>
-              <tr>
-                <td><a href="https://github.com/pkjmesra/PKScreener" target="_blank" rel="noopener">pkjmesra/PKScreener</a></td>
-                <td>Python · MIT</td>
-                <td>盤整蓄勢（布林縮口）與放量突破偵測條件設計</td>
-              </tr>
-              <tr>
-                <td><a href="https://github.com/RyanJHamby/stock-screener" target="_blank" rel="noopener">RyanJHamby/stock-screener</a></td>
-                <td>Python · MIT</td>
-                <td>Mark Minervini 趨勢模板每日 GitHub Actions 自動化掃描流程</td>
-              </tr>
-              <tr>
-                <td><a href="https://github.com/Ittipat10/market-intelligence-terminal" target="_blank" rel="noopener">Ittipat10/market-intelligence-terminal</a></td>
-                <td>JS / Python</td>
-                <td>純靜態 HTML/JS ＋ Actions JSON 管線、日線 EMA/RSI/MACD 及週線 EMA10 突破框架</td>
-              </tr>
-              <tr>
-                <td><a href="https://github.com/AnalyzerREST/python-tradingview-ta" target="_blank" rel="noopener">AnalyzerREST/python-tradingview-ta</a></td>
-                <td>Python · MIT</td>
-                <td>多空綜合評分儀表與分級訊號（強力偏多 / 偏多 / 中性 / 超賣觀察 / 偏弱）設計</td>
-              </tr>
-              <tr>
-                <td><a href="https://github.com/tradingview/lightweight-charts" target="_blank" rel="noopener">tradingview/lightweight-charts</a></td>
-                <td>TS / Canvas · Apache-2.0</td>
-                <td>互動式 K 線圖十字線 HUD 與副圖對齊視覺參考</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-        <p style="margin:0;line-height:1.6;">
-          <strong>指標與綜合評分（0–100）：</strong>趨勢結構 30 分（MA20/50/200 排列、站上 MA50、MA200 斜率、週線 EMA10 突破／多頭、近期均線金叉）＋ 動能 25 分（MACD 金叉/多頭/柱體放大、Wilder RSI(14)、KDJ(9,3,3)）＋ 相對強度 25 分（跨全池 63/126/189/250 日加權報酬 IBD 風格 RS 百分位 1–99 ＋ 距 52 週高點）＋ 形態與量能 20 分（Minervini 7 項檢核、放量突破／20 日新高、布林縮口蓄勢）。
-        </p>
-        <p style="margin:0;font-size:11.5px;color:var(--text-muted);">
-          免責聲明：本頁面所有技術指標、評分與訊號僅供量化研究與資訊篩選參考，不構成任何投資建議或買賣依據。
-        </p>
-      </div>
-    </details>
   </main>
 
-  <!-- Interactive Native <dialog> K-Line & Diagnostics Modal -->
+  <!-- 4-Stock Floating Compare Dock -->
+  <aside class="q-compare-dock" id="hkex-compare-dock" aria-label="並排對比選取列" hidden>
+    <div class="q-compare-dock-items" id="hkex-compare-dock-items"></div>
+    <div class="q-compare-dock-actions">
+      <span class="q-compare-dock-cnt" id="hkex-compare-dock-cnt">已選 0 / 4</span>
+      <button type="button" class="dlg-btn" id="btn-clear-compare">清空</button>
+      <button type="button" class="nav-btn nav-btn-teal" id="btn-open-compare">開啟並排對比</button>
+    </div>
+  </aside>
+
+  <!-- HKEX Trade Execution & 2,000-Bar Mini-Backtest Drawer (<dialog closedby="any">) -->
+  <dialog id="hkex-drawer-dialog" class="q-drawer-dialog" closedby="any" aria-labelledby="drawer-title">
+    <div class="dlg-header">
+      <div class="dlg-title-group">
+        <h1 id="drawer-title">—</h1>
+        <div class="dlg-sub" id="drawer-sub"></div>
+      </div>
+      <div class="dlg-header-actions">
+        <button type="button" class="dlg-btn" id="drawer-btn-compare">加入對比</button>
+        <form method="dialog" style="margin:0;">
+          <button type="submit" class="dlg-btn close" autofocus>關閉</button>
+        </form>
+      </div>
+    </div>
+    <div class="dlg-body q-drawer-body">
+      <div class="q-drawer-badges" id="drawer-shield-badges"></div>
+      <section class="q-drawer-section" aria-label="交易執行與風險倉位試算卡">
+        <h2 class="q-drawer-h2">交易執行卡（2026 價位表對齊 · 整數手數 · 法定費用明細）</h2>
+        <div id="drawer-trade-card-mount"></div>
+      </section>
+      <section class="q-drawer-section" aria-label="瀏覽器端 2,000 日即時回測">
+        <h2 class="q-drawer-h2">即時 2,000 日 K 線迷你回測器（乘法總回報復權）</h2>
+        <div id="drawer-mini-backtest-mount"></div>
+      </section>
+    </div>
+  </dialog>
+
+  <!-- 4-Stock Side-by-Side Compare Modal (<dialog closedby="any">) -->
+  <dialog id="hkex-compare-dialog" class="q-compare-dialog" closedby="any" aria-labelledby="compare-title">
+    <div class="dlg-header">
+      <div class="dlg-title-group">
+        <h1 id="compare-title">港股並排對比（最多 4 隻）</h1>
+        <div class="dlg-sub" id="compare-sub">60 日收市價正規化至基期 100 比較相對收益，並對照流動性、一手成本、價差與訊號</div>
+      </div>
+      <div class="dlg-header-actions">
+        <form method="dialog" style="margin:0;">
+          <button type="submit" class="dlg-btn close" autofocus>關閉</button>
+        </form>
+      </div>
+    </div>
+    <div class="dlg-body">
+      <div class="q-compare-legend" id="hkex-compare-legend"></div>
+      <div class="chart-hud" id="hkex-compare-hud">移動滑鼠或輕觸曲線圖以檢視各股正規化相對收益（起點 = 100）</div>
+      <div class="canvas-wrap">
+        <canvas id="hkex-compare-canvas" aria-label="最多 4 隻港股 60 日正規化相對收益曲線圖"></canvas>
+      </div>
+      <div class="table-wrap" tabindex="0" role="region" aria-labelledby="compare-table-caption">
+        <table class="screener-table q-compare-table" id="hkex-compare-table">
+          <caption id="compare-table-caption" class="sr-only">選取港股之流動性、入場費、價差、估值與策略訊號並排比較表。</caption>
+          <tbody id="hkex-compare-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Existing Legacy Interactive Native <dialog> K-Line & Diagnostics Modal (100% Preserved) -->
   <dialog id="chart-dialog" closedby="any" aria-labelledby="dialog-title">
     <div class="dlg-header">
       <div class="dlg-title-group">
@@ -323,5 +733,9 @@
   <script src="../assets/live-quotes.js"></script>
   <script src="./indicators.js"></script>
   <script src="./screener.js"></script>
+  <script src="./trade-card.js"></script>
+  <script src="./mini-backtest.js"></script>
+  <script src="./rule-builder.js"></script>
+  <script src="./hkex-quant.js"></script>
 </body>
 </html>
