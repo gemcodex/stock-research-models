@@ -32,7 +32,12 @@ from hkex_backtest.data_loader import (
 )
 from hkex_backtest.engine import BacktestConfig, build_market_context, simulate_strategy
 from hkex_backtest.indicators import sma
-from hkex_backtest.portfolio import build_portfolio_oos_tape, simulate_portfolio_curve
+from hkex_backtest.portfolio import (
+    IMPACT_MODES,
+    RANK_MODES,
+    build_portfolio_audit_tables,
+    build_portfolio_oos_tape,
+)
 from hkex_backtest.stats import (
     compute_baselines,
     deflated_sharpe_ratio,
@@ -523,38 +528,45 @@ def run_backtest(
             f"trades={tape['meta']['totalOosTrades']} out={output_portfolio_json}",
             flush=True,
         )
-        top4 = ["F7b_RS_NEW_HIGH", "F1b_MINERVINI_S2_RG", "F7a_XS_RS_MOM", "F6b_MTF_WK_RSI50_SQZ"]
-        rank_audit: dict[str, Any] = {}
-        for r_mode in ("rs_desc", "liq_desc", "fifo_code"):
-            for ov in ("native", "cash_100"):
-                sim = simulate_portfolio_curve(
-                    tape,
-                    strategy_ids=top4,
-                    initial_capital_hkd=500_000.0,
-                    max_positions=10,
-                    cost_bps=50.0,
-                    bear_overlay=ov,
-                    price_filter="all",
-                    rank_mode=r_mode,
-                )
-                sm = sim["metrics"]
-                rank_audit[f"{r_mode}__{ov}"] = {
-                    "rankMode": r_mode,
-                    "bearOverlay": ov,
-                    "finalEquityHkd": sm["finalEquityHkd"],
-                    "totalReturn": sm["totalReturn"],
-                    "cagr": sm["cagr"],
-                    "sharpe": sm["sharpe"],
-                    "maxDrawdown": sm["maxDrawdown"],
-                    "executedTrades": sm["executedTrades"],
-                    "skippedFullSlot": sm["skippedFullSlot"],
-                }
+        audits = build_portfolio_audit_tables(tape)
         if "survivorshipAudit" in summary:
-            summary["survivorshipAudit"]["portfolioRankAudit"] = rank_audit
+            summary["survivorshipAudit"]["portfolioRankAudit"] = audits["portfolioRankAudit"]
+            summary["survivorshipAudit"]["portfolioScalabilityAudit"] = audits["portfolioScalabilityAudit"]
         else:
-            summary["portfolioRankAudit"] = rank_audit
+            summary["portfolioRankAudit"] = audits["portfolioRankAudit"]
+            summary["portfolioScalabilityAudit"] = audits["portfolioScalabilityAudit"]
 
     _atomic_write_json(Path(output_json), summary)
+    return summary
+
+
+def refresh_portfolio_audit_only(*, output_json: str, output_portfolio_json: str) -> dict[str, Any]:
+    """Upgrade existing OOS tape metadata to v1.2.0 and refresh v4 portfolio audit tables."""
+    tape_path = Path(output_portfolio_json)
+    summary_path = Path(output_json)
+    if not tape_path.is_file():
+        raise FileNotFoundError(f"Missing portfolio tape: {tape_path}")
+    if not summary_path.is_file():
+        raise FileNotFoundError(f"Missing summary JSON: {summary_path}")
+
+    tape = json.loads(tape_path.read_text(encoding="utf-8"))
+    summary = json.loads(summary_path.read_text(encoding="utf-8"))
+
+    tape_meta = tape.setdefault("meta", {})
+    tape_meta["schemaVersion"] = "1.2.0"
+    tape_meta["rankModes"] = list(RANK_MODES)
+    tape_meta["impactModes"] = list(IMPACT_MODES)
+    _atomic_write_json(tape_path, tape, compact=True)
+
+    audits = build_portfolio_audit_tables(tape)
+    summary.setdefault("meta", {})["generatedAtHkt"] = datetime.datetime.now(HKT).strftime("%Y-%m-%d %H:%M HKT")
+    if isinstance(summary.get("survivorshipAudit"), dict):
+        summary["survivorshipAudit"]["portfolioRankAudit"] = audits["portfolioRankAudit"]
+        summary["survivorshipAudit"]["portfolioScalabilityAudit"] = audits["portfolioScalabilityAudit"]
+    else:
+        summary["portfolioRankAudit"] = audits["portfolioRankAudit"]
+        summary["portfolioScalabilityAudit"] = audits["portfolioScalabilityAudit"]
+    _atomic_write_json(summary_path, summary)
     return summary
 
 
@@ -593,6 +605,11 @@ def main(argv: list[str] | None = None) -> int:
         help="Optional active-only summary JSON path to compute survivorship-bias strategyDeltas",
     )
     parser.add_argument(
+        "--refresh-portfolio-audit-only",
+        action="store_true",
+        help="Upgrade existing portfolio tape schemaVersion and recompute v4 audit tables without rerunning full 2,781-stock engine",
+    )
+    parser.add_argument(
         "--workers",
         type=int,
         default=16,
@@ -609,6 +626,22 @@ def main(argv: list[str] | None = None) -> int:
         help="Optional comma-separated HKEX stock codes (e.g. 00700,00883,01211,02800,03800,00604)",
     )
     args = parser.parse_args(argv)
+
+    if args.refresh_portfolio_audit_only:
+        if not args.output_portfolio_json:
+            raise SystemExit("--refresh-portfolio-audit-only requires --output-portfolio-json")
+        summary = refresh_portfolio_audit_only(
+            output_json=args.output_json,
+            output_portfolio_json=args.output_portfolio_json,
+        )
+        target = summary.get("survivorshipAudit") if isinstance(summary.get("survivorshipAudit"), dict) else summary
+        print(
+            f"REFRESH_PORTFOLIO_AUDIT_OK "
+            f"rank_rows={len(target.get('portfolioRankAudit') or {})} "
+            f"scale_rows={len(target.get('portfolioScalabilityAudit') or {})} "
+            f"output={args.output_json}"
+        )
+        return 0
 
     sample_list = (
         [c.strip() for c in args.sample_codes.split(",") if c.strip()]
