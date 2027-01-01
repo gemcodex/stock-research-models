@@ -1,0 +1,584 @@
+"""Unit and integration tests for scripts/update_hkex_screener_daily.py."""
+
+from __future__ import annotations
+
+import ast
+import datetime
+import json
+import math
+from pathlib import Path
+import sys
+import urllib.request
+
+import pytest
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+SCRIPTS_DIR = REPO_ROOT / "scripts"
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+
+from hkex_backtest.data_loader import TENCENT_KLINE_URL
+from hkex_backtest.microstructure import get_tick_size_2026, snap_to_tick_2026
+from hkex_backtest.strategies import STRATEGY_REGISTRY
+import update_hkex_screener_daily as daily
+
+REQUIRED_META_KEYS = {
+    "schemaVersion",
+    "asOfDate",
+    "generatedAtHkt",
+    "listDate",
+    "dataSource",
+    "totalMainBoard",
+    "totalMainboardActive",
+    "staleCount",
+    "sub1HkdCount",
+    "liquid10mCount",
+    "minAvgTurnover20dHkd",
+    "minPriceHkd",
+    "priceFloorRemoved",
+}
+
+REQUIRED_STOCK_KEYS = {
+    "code",
+    "name",
+    "category",
+    "asOfDate",
+    "rawClose",
+    "chg1dPct",
+    "chg20dPct",
+    "priceTier",
+    "avgTurnover20dHkd",
+    "avgTo20M",
+    "liquidityTier",
+    "lot",
+    "lotEntryCostHkd",
+    "tickSize",
+    "tickSizePct",
+    "shortSell",
+    "mcapYi",
+    "mcapTier",
+    "pe",
+    "pb",
+    "divYield",
+    "isStale",
+    "staleDays",
+    "rsi6",
+    "rsi14",
+    "weeklyRsi14",
+    "ema10",
+    "ema20",
+    "sma50",
+    "sma200",
+    "atr14",
+    "bbWidthPctile",
+    "rs60dVsHsi",
+    "volRatio20",
+    "trendAligned",
+    "bbSqueeze",
+    "donchian55High",
+    "pocketPivot",
+    "obv60dHigh",
+    "weeklyBull",
+    "triggeredStrategies",
+    "triggeredFamilies",
+    "rsiDivSignal",
+    "topDivWarning",
+    "bottomDivSignal",
+    "rsiDivGrade",
+    "modelLink",
+    "suggestedEntry",
+    "atrStop",
+    "targets1to3R",
+    "antiChaseFlag",
+    "distFromTriggerAtr",
+    "sparkline60d",
+}
+
+VALID_STRATEGY_IDS = {spec.id for spec in STRATEGY_REGISTRY}
+VALID_FAMILIES = {f"F{i}" for i in range(1, 8)}
+
+
+def _trading_dates(count: int, end: datetime.date = datetime.date(2026, 12, 31)) -> list[str]:
+    dates: list[str] = []
+    cur = end
+    while len(dates) < count:
+        if cur.weekday() < 5:
+            dates.append(cur.isoformat())
+        cur -= datetime.timedelta(days=1)
+    dates.reverse()
+    return dates
+
+
+def _write_kline(cache_dir: Path, symbol: str, rows: list[list]) -> None:
+    kdir = cache_dir / "klines"
+    kdir.mkdir(parents=True, exist_ok=True)
+    payload = {"code": 0, "msg": "", "data": {symbol: {"day": rows}}}
+    (kdir / f"{symbol}_2000.json").write_text(json.dumps(payload), encoding="utf-8")
+
+
+def _make_series(
+    dates: list[str],
+    closes: list[float],
+    *,
+    volume: float = 1_000_000.0,
+    amount_10k: float = 1500.0,
+    spread_pct: float = 0.01,
+) -> list[list]:
+    rows: list[list] = []
+    for dt, c in zip(dates, closes):
+        o = c * (1.0 - spread_pct * 0.2)
+        h = c * (1.0 + spread_pct)
+        l = max(0.001, c * (1.0 - spread_pct))
+        rows.append([dt, f"{o:.6f}", f"{c:.6f}", f"{h:.6f}", f"{l:.6f}", f"{volume:.0f}", {}, "1.0", f"{amount_10k:.2f}"])
+    return rows
+
+
+def test_stdlib_only_imports() -> None:
+    source = (SCRIPTS_DIR / "update_hkex_screener_daily.py").read_text(encoding="utf-8")
+    tree = ast.parse(source)
+    banned = {"numpy", "pandas", "scipy", "requests", "openpyxl", "httpx", "aiohttp"}
+    imported: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                imported.add(alias.name.split(".")[0])
+        elif isinstance(node, ast.ImportFrom) and node.module:
+            imported.add(node.module.split(".")[0])
+    assert not (imported & banned), f"Forbidden third-party imports found: {imported & banned}"
+
+
+def test_authorized_endpoint_only_in_script_and_workflow() -> None:
+    script_text = (SCRIPTS_DIR / "update_hkex_screener_daily.py").read_text(encoding="utf-8")
+    wf_text = (REPO_ROOT / ".github" / "workflows" / "update-hkex-screener.yml").read_text(encoding="utf-8")
+    assert TENCENT_KLINE_URL in script_text
+    assert TENCENT_KLINE_URL in wf_text
+    assert "ifzq.gtimg.cn" not in script_text
+    assert "ifzq.gtimg.cn" not in wf_text
+
+
+def test_offline_requires_universe_file(tmp_path: Path) -> None:
+    with pytest.raises(FileNotFoundError):
+        daily.build_daily_screener(
+            cache_dir=str(tmp_path / "empty_cache"),
+            out_path=tmp_path / "out.json",
+            offline=True,
+            summary_json=None,
+            rsi_div_json=None,
+            mainboard_index_json=None,
+            tech_screener_json=None,
+        )
+
+
+def test_offline_synthetic_pipeline_2a_merge_tiers_and_regime_gating(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Block any network access in offline mode.
+    def _deny_urlopen(*args, **kwargs):
+        raise AssertionError("Network access attempted during --offline run")
+
+    monkeypatch.setattr(urllib.request, "urlopen", _deny_urlopen)
+
+    dates = _trading_dates(260)
+    cache_dir = tmp_path / "cache"
+    cache_dir.mkdir()
+
+    # Bear-regime HSI series (falling steadily below SMA50 and SMA200)
+    hsi_closes = [26000.0 - i * 18.0 for i in range(260)]
+    hstech_closes = [4800.0 - i * 4.0 for i in range(260)]
+    _write_kline(cache_dir, "hkHSI", _make_series(dates, hsi_closes, volume=1e9, amount_10k=1e7))
+    _write_kline(cache_dir, "hkHSTECH", _make_series(dates, hstech_closes, volume=1e8, amount_10k=1e6))
+
+    # 1) Sub-1 HKD active liquid stock with Donchian 55 breakout on final bar
+    sub1_closes = [0.20 + i * 0.0005 for i in range(259)] + [0.4234]
+    _write_kline(cache_dir, "hk00380", _make_series(dates, sub1_closes, volume=5e7, amount_10k=1200.0))
+
+    # 2) Sub-0.25 HKD active mid-liquidity stock (4dp precision test)
+    sub025_closes = [0.1234 + (0.0002 if i % 2 == 0 else -0.0001) for i in range(259)] + [0.1237]
+    _write_kline(cache_dir, "hk00088", _make_series(dates, sub025_closes, volume=3e7, amount_10k=350.0))
+
+    # 3) Large-cap >= 20 HKD active core-liquidity stock (2dp rounding)
+    lc_closes = [90.0 + i * 0.1 for i in range(259)] + [125.678]
+    _write_kline(cache_dir, "hk00700", _make_series(dates, lc_closes, volume=1e7, amount_10k=50000.0))
+
+    # 4) Stale stock (stopped 20 bars ago)
+    stale_rows = _make_series(dates[:-20], [2.5] * 240, volume=1e6, amount_10k=50.0)
+    _write_kline(cache_dir, "hk00999", stale_rows)
+
+    # 5) Zero-volume tail suspended stock (still emits dates up to latest, volume=0 for last 25 bars)
+    zvol_rows = _make_series(dates[:-25], [6.5] * 235, volume=1e6, amount_10k=80.0) + _make_series(
+        dates[-25:], [6.5] * 25, volume=0.0, amount_10k=0.0
+    )
+    _write_kline(cache_dir, "hk01111", zvol_rows)
+
+    # 6) Minimum HKEX price edge case (0.01 HKD)
+    penny_rows = _make_series(dates, [0.01] * 260, volume=1e6, amount_10k=1.0, spread_pct=0.0)
+    _write_kline(cache_dir, "hk02222", penny_rows)
+
+    # 7) Extended breakout stock for antiChaseFlag (> 1.5 ATR above Donchian/EMA20 trigger)
+    chase_closes = [10.0] * 258 + [10.0, 15.0]
+    _write_kline(cache_dir, "hk03333", _make_series(dates, chase_closes, volume=5e6, amount_10k=2500.0, spread_pct=0.005))
+
+    universe = {
+        "listDate": "31/12/2026",
+        "count": 7,
+        "items": [
+            {"code": "00380", "name": "SubOneBreak", "category": "EQ", "lot": 2000, "shortSell": True, "mcapYi": 150.0, "pe": 8.5, "pb": 0.9, "divYield": 3.2},
+            {"code": "00088", "name": "MicroPenny", "category": "EQ", "lot": 10000, "shortSell": False, "mcapYi": 5.0, "pe": None, "pb": 0.4, "divYield": 0.0},
+            {"code": "00700", "name": "TencentMock", "category": "EQ", "lot": 100, "shortSell": True, "mcapYi": 35000.0, "pe": 20.1, "pb": 3.8, "divYield": 1.1},
+            {"code": "00999", "name": "StaleDate", "category": "EQ", "lot": 1000, "shortSell": False, "mcapYi": None, "pe": None, "pb": None, "divYield": None},
+            {"code": "01111", "name": "ZeroVolTail", "category": "REIT", "lot": 500, "shortSell": False, "mcapYi": 20.0, "pe": 12.0, "pb": 0.7, "divYield": 7.5},
+            {"code": "02222", "name": "OneCent", "category": "EQ", "lot": 20000, "shortSell": False, "mcapYi": 1.2, "pe": None, "pb": 0.1, "divYield": None},
+            {"code": "03333", "name": "AntiChase", "category": "EQ", "lot": 500, "shortSell": True, "mcapYi": 80.0, "pe": 15.0, "pb": 2.0, "divYield": 2.0},
+        ],
+    }
+    (cache_dir / "hkex_universe.json").write_text(json.dumps(universe), encoding="utf-8")
+
+    summary_path = tmp_path / "summary.json"
+    summary_path.write_text(
+        json.dumps(
+            {
+                "strategies": [
+                    {"id": "F1b_MINERVINI_S2_RG", "promotionStatus": "watch", "regimeGated": True},
+                    {"id": "F1b_MINERVINI_S2", "promotionStatus": "watch", "regimeGated": False},
+                    {"id": "F2b_DONCHIAN_55", "promotionStatus": "watch", "regimeGated": False},
+                    {"id": "F4a_RSI_DIV_V2", "promotionStatus": "ineffective", "regimeGated": False},
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    rsi_div_path = tmp_path / "rsi_div.json"
+    rsi_div_path.write_text(
+        json.dumps(
+            {
+                "listDate": "31/12/2026",
+                "signals": [
+                    {"code": "00380", "pattern": "double_top", "direction": "bearish", "tf": "day", "status": "forming", "grade": "B", "divScore": 65, "confirmed3": False, "entryZone": "early"},
+                    {"code": "00380", "pattern": "triple_bottom", "direction": "bullish", "tf": "week", "status": "confirmed", "grade": "S", "divScore": 92, "confirmed3": True, "entryZone": "sweet_spot"},
+                    {"code": "00700", "pattern": "triple_top", "direction": "bearish", "tf": "day", "status": "confirmed", "grade": "A", "divScore": 80, "confirmed3": True, "entryZone": "breakdown"},
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    idx_path = tmp_path / "mainboard_idx.json"
+    idx_path.write_text(
+        json.dumps(
+            {
+                "columns": ["code", "name", "modelLink"],
+                "rows": [["00700", "TencentMock", "../models/tencent.html"]],
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    ts_path = tmp_path / "tech_screener.json"
+    ts_path.write_text(
+        json.dumps(
+            {
+                "stocks": [
+                    {"id": "00380.HK", "qt": "hk00380", "market": "HK", "modelLink": "../value/sub1.html"},
+                    {"id": "00700.HK", "qt": "hk00700", "market": "HK", "modelLink": "../should-not-override.html"},
+                    {"id": "AAPL", "qt": "usAAPL", "market": "US", "modelLink": "../us/aapl.html"},
+                ]
+            }
+        ),
+        encoding="utf-8",
+    )
+
+    out_path = tmp_path / "hkex-screener-daily.json"
+    payload = daily.build_daily_screener(
+        cache_dir=str(cache_dir),
+        out_path=out_path,
+        offline=True,
+        summary_json=summary_path,
+        rsi_div_json=rsi_div_path,
+        mainboard_index_json=idx_path,
+        tech_screener_json=ts_path,
+    )
+
+    assert out_path.exists()
+    raw_out = out_path.read_text(encoding="utf-8")
+    parsed = json.loads(raw_out, parse_constant=lambda c: (_ for _ in ()).throw(AssertionError(f"Bad const {c}")))
+
+    # Meta invariants
+    meta = parsed["meta"]
+    assert REQUIRED_META_KEYS.issubset(meta.keys())
+    assert meta["dataSource"] == TENCENT_KLINE_URL
+    assert meta["minAvgTurnover20dHkd"] == 10_000_000
+    assert meta["minPriceHkd"] is None
+    assert meta["priceFloorRemoved"] is True
+    assert meta["totalMainBoard"] == 7
+    assert meta["totalMainboardActive"] == 5
+    assert meta["staleCount"] == 2
+    assert meta["sub1HkdCount"] == 3  # 00380, 00088, 02222
+    assert meta["liquid10mCount"] == 3  # 00380 (12M), 00700 (500M), 03333 (25M)
+
+    # Regime section aligned with bear market
+    regime = parsed["regime"]
+    assert regime["regime"] == "bear"
+    assert regime["recommendedActiveStrategies"] == ["F1b_MINERVINI_S2", "F2b_DONCHIAN_55"]
+    assert set(regime["hsi"].keys()) >= {"latestDate", "close", "sma50", "sma200", "ret60d"}
+    assert set(regime["hstech"].keys()) >= {"latestDate", "close", "sma50", "sma200", "ret60d"}
+
+    by_code = {row["code"]: row for row in parsed["stocks"]}
+    assert set(by_code.keys()) == {"00380", "00088", "00700", "00999", "01111", "02222", "03333"}
+    for row in parsed["stocks"]:
+        assert REQUIRED_STOCK_KEYS.issubset(row.keys())
+
+    # Sub-1 HKD precision & Donchian 55 breakout with bear-regime RG suppression
+    s380 = by_code["00380"]
+    assert s380["rawClose"] == 0.4234
+    assert s380["priceTier"] == "lt_1_hkd"
+    assert s380["liquidityTier"] == "core_10m"
+    assert s380["mcapTier"] == "mid_cap"
+    assert s380["tickSize"] == get_tick_size_2026(0.4234)
+    assert s380["donchian55High"] is True
+    assert "F2b_DONCHIAN_55" in s380["triggeredStrategies"]
+    assert "F2b_DONCHIAN_55_RG" not in s380["triggeredStrategies"]
+    assert "F2" in s380["triggeredFamilies"]
+    assert s380["rsiDivGrade"] == "S"
+    assert s380["topDivWarning"] is True
+    assert s380["bottomDivSignal"] is True
+    assert s380["rsiDivSignal"]["count"] == 2
+    assert s380["modelLink"] == "../value/sub1.html"
+    assert len(s380["sparkline60d"]) == 60
+    assert s380["sparkline60d"][-1] == 0.4234
+    assert s380["suggestedEntry"] == snap_to_tick_2026(0.4234)
+    assert s380["atrStop"] < s380["suggestedEntry"]
+    assert len(s380["targets1to3R"]) == 3
+    assert s380["targets1to3R"][0] > s380["suggestedEntry"]
+
+    # Sub-0.25 HKD mid-liquidity stock
+    s088 = by_code["00088"]
+    assert s088["rawClose"] == 0.1237
+    assert s088["priceTier"] == "lt_1_hkd"
+    assert s088["liquidityTier"] == "mid_2m"
+    assert s088["tickSize"] == 0.001
+    assert s088["mcapTier"] == "small_cap"
+
+    # Large-cap 2dp rounding & mainboard-index modelLink precedence
+    s700 = by_code["00700"]
+    assert s700["rawClose"] == 125.68
+    assert s700["priceTier"] == "gte_20_hkd"
+    assert s700["mcapTier"] == "large_cap"
+    assert s700["modelLink"] == "../models/tencent.html"
+    assert s700["topDivWarning"] is True
+    assert s700["bottomDivSignal"] is False
+    assert s700["rsiDivGrade"] == "A"
+
+    # Stale & zero-vol-tail stocks sorted last with empty triggers
+    assert by_code["00999"]["isStale"] is True
+    assert by_code["00999"]["staleDays"] >= 20
+    assert by_code["00999"]["triggeredStrategies"] == []
+    assert by_code["01111"]["isStale"] is True
+    assert by_code["01111"]["staleDays"] >= 25
+    assert by_code["01111"]["triggeredStrategies"] == []
+    assert parsed["stocks"][-1]["isStale"] is True
+    assert parsed["stocks"][-2]["isStale"] is True
+
+    # Minimum price 0.01 HKD edge case: never emit stop >= entry
+    s2222 = by_code["02222"]
+    assert s2222["rawClose"] == 0.01
+    assert s2222["suggestedEntry"] == 0.01
+    assert s2222["atrStop"] is None
+    assert s2222["targets1to3R"] == []
+
+    # Anti-chase trigger (> 1.5 ATR extension)
+    s3333 = by_code["03333"]
+    assert s3333["distFromTriggerAtr"] is not None and s3333["distFromTriggerAtr"] > 1.5
+    assert s3333["antiChaseFlag"] is True
+
+
+def test_validate_daily_payload_rejects_bad_data() -> None:
+    base = {
+        "meta": {
+            "dataSource": TENCENT_KLINE_URL,
+            "minPriceHkd": None,
+            "priceFloorRemoved": True,
+            "minAvgTurnover20dHkd": 10_000_000,
+            "totalMainBoard": 1,
+            "totalMainboardActive": 1,
+            "staleCount": 0,
+            "sub1HkdCount": 1,
+        },
+        "regime": {"regime": "bear"},
+        "stocks": [{"code": "00380"}],
+    }
+    daily.validate_daily_payload(base)
+
+    # Reject NaN
+    nan_bad = json.loads(json.dumps(base))
+    nan_bad["stocks"][0]["rawClose"] = float("nan")
+    with pytest.raises(ValueError):
+        daily.validate_daily_payload(nan_bad)
+
+    # Reject 2A regression
+    floor_bad = json.loads(json.dumps(base))
+    floor_bad["meta"]["minPriceHkd"] = 1.0
+    with pytest.raises(ValueError, match="2A violation"):
+        daily.validate_daily_payload(floor_bad)
+
+    removed_bad = json.loads(json.dumps(base))
+    removed_bad["meta"]["priceFloorRemoved"] = False
+    with pytest.raises(ValueError, match="2A violation"):
+        daily.validate_daily_payload(removed_bad)
+
+    # Reject threshold gates
+    with pytest.raises(ValueError, match="totalMainboardActive"):
+        daily.validate_daily_payload(base, min_active=2000)
+    with pytest.raises(ValueError, match="sub1HkdCount"):
+        daily.validate_daily_payload(base, min_sub1=500)
+
+
+def test_generated_daily_json_contract() -> None:
+    out_path = REPO_ROOT / "data" / "hkex-screener-daily.json"
+    if not out_path.exists():
+        pytest.skip("data/hkex-screener-daily.json not generated yet")
+
+    def _reject_const(tok: str):
+        raise AssertionError(f"Non-RFC-8259 constant in output JSON: {tok}")
+
+    raw_text = out_path.read_text(encoding="utf-8")
+    data = json.loads(raw_text, parse_constant=_reject_const)
+
+    meta = data["meta"]
+    assert REQUIRED_META_KEYS.issubset(meta.keys())
+    assert meta["schemaVersion"] == "1.0.0"
+    assert meta["dataSource"] == TENCENT_KLINE_URL
+    assert meta["minAvgTurnover20dHkd"] == 10_000_000
+    assert meta["minPriceHkd"] is None
+    assert meta["priceFloorRemoved"] is True
+    assert meta["totalMainboardActive"] > 2000
+    assert meta["sub1HkdCount"] > 500
+    assert meta["totalMainboardActive"] + meta["staleCount"] == meta["totalMainBoard"]
+    assert len(data["stocks"]) == meta["totalMainBoard"]
+
+    # Alignment with backtest summary currentRegime
+    summary_path = REPO_ROOT / "data" / "hkex-backtest-summary.json"
+    if summary_path.exists():
+        summary = json.loads(summary_path.read_text(encoding="utf-8"))
+        cur = summary["currentRegime"]
+        assert data["regime"]["regime"] == cur["regime"]
+        assert data["regime"]["hsi"]["latestDate"] == cur["hsi"]["latestDate"]
+        assert data["regime"]["hstech"]["latestDate"] == cur["hstech"]["latestDate"]
+        assert data["regime"]["recommendedActiveStrategies"] == cur["recommendedActiveStrategies"]
+
+    # Spot-check key HKEX equities + sub-1 HKD names
+    by_code = {row["code"]: row for row in data["stocks"]}
+    for code in ("00700", "00883", "01211", "00941", "03800", "00604", "00020"):
+        assert code in by_code, f"Missing expected stock {code}"
+        row = by_code[code]
+        assert REQUIRED_STOCK_KEYS.issubset(row.keys())
+        assert row["rawClose"] is not None and row["rawClose"] > 0
+        assert len(row["sparkline60d"]) > 0
+        if row["rawClose"] < 1.0:
+            assert row["priceTier"] == "lt_1_hkd"
+
+    # Full-array schema, strategy ID, finiteness & sort order checks
+    prev_sort_key = None
+    for row in data["stocks"]:
+        assert set(row.keys()) == REQUIRED_STOCK_KEYS
+        assert row["priceTier"] in {"lt_1_hkd", "1_to_5_hkd", "5_to_20_hkd", "gte_20_hkd"}
+        assert row["liquidityTier"] in {"core_10m", "mid_2m", "low_liq"}
+        assert row["mcapTier"] in {"large_cap", "mid_cap", "small_cap", "unknown"}
+        for sid in row["triggeredStrategies"]:
+            assert sid in VALID_STRATEGY_IDS
+        for fam in row["triggeredFamilies"]:
+            assert fam in VALID_FAMILIES
+        if row["isStale"]:
+            assert row["triggeredStrategies"] == []
+        if row["atrStop"] is not None and row["suggestedEntry"] is not None:
+            assert row["atrStop"] < row["suggestedEntry"]
+            assert len(row["targets1to3R"]) == 3
+            assert row["targets1to3R"][0] > row["suggestedEntry"]
+        for k, v in row.items():
+            if isinstance(v, float):
+                assert math.isfinite(v), f"Non-finite value in {row['code']}.{k}"
+        cur_key = (
+            1 if row["isStale"] else 0,
+            -len(row["triggeredStrategies"]),
+            -(row["avgTurnover20dHkd"] or 0.0),
+            row["code"],
+        )
+        if prev_sort_key is not None:
+            assert prev_sort_key <= cur_key, f"Sort order violated at {row['code']}: {prev_sort_key} > {cur_key}"
+        prev_sort_key = cur_key
+
+
+def test_workflow_file_requirements() -> None:
+    wf_path = REPO_ROOT / ".github" / "workflows" / "update-hkex-screener.yml"
+    assert wf_path.exists()
+    txt = wf_path.read_text(encoding="utf-8")
+    assert "15 10 * * 1-5" in txt
+    assert "workflow_dispatch" in txt
+    assert "python-version: '3.12'" in txt
+    assert "timeout-minutes: 30" in txt
+    assert "--count 420" in txt
+    assert "git pull --rebase --autostash origin main" in txt
+    assert "pip install" not in txt
+    assert "totalMainboardActive" in txt
+    assert "sub1HkdCount" in txt
+    assert "minPriceHkd" in txt
+    assert "priceFloorRemoved" in txt
+    assert "data/hkex-screener-daily.json" in txt
+
+
+def test_count_420_cache_loading_and_invariants(tmp_path: Path) -> None:
+    cache_dir = tmp_path / "cache_420"
+    kdir = cache_dir / "klines"
+    kdir.mkdir(parents=True, exist_ok=True)
+    dates = _trading_dates(420)
+    closes_idx = [20000.0 + i * 5.0 for i in range(420)]
+    closes_sub1 = [0.35 + (i % 7) * 0.004 for i in range(420)]
+    closes_ge1 = [25.0 + i * 0.05 for i in range(420)]
+
+    def _write_kline_count(symbol: str, rows: list[list], cnt: int = 420) -> None:
+        payload = {"code": 0, "msg": "", "data": {symbol: {"day": rows}}}
+        (kdir / f"{symbol}_{cnt}.json").write_text(json.dumps(payload), encoding="utf-8")
+
+    for bm in ("hkHSI", "hkHSTECH", "hkHSCEI", "hk02800", "hk03033"):
+        _write_kline_count(bm, _make_series(dates, closes_idx, volume=10_000_000.0, amount_10k=100_000.0))
+    _write_kline_count("hk03800", _make_series(dates, closes_sub1, volume=5_000_000.0, amount_10k=1800.0))
+    _write_kline_count("hk00700", _make_series(dates, closes_ge1, volume=2_000_000.0, amount_10k=5000.0))
+    # Also verify fallback to *_2000.json when *_420.json is absent
+    _write_kline_count("hk00005", _make_series(dates, closes_ge1, volume=1_500_000.0, amount_10k=4000.0), cnt=2000)
+
+    universe = {
+        "listDate": "31/12/2026",
+        "items": [
+            {"code": "03800", "name": "協鑫科技", "category": "EQ", "lot": 1000, "shortSell": True},
+            {"code": "00700", "name": "騰訊控股", "category": "EQ", "lot": 100, "shortSell": True},
+            {"code": "00005", "name": "匯豐控股", "category": "EQ", "lot": 400, "shortSell": True},
+        ],
+    }
+    (cache_dir / "hkex_universe.json").write_text(json.dumps(universe, ensure_ascii=False), encoding="utf-8")
+
+    out_path = tmp_path / "daily_420.json"
+    rc = daily.main([
+        "--cache-dir", str(cache_dir),
+        "--out", str(out_path),
+        "--count", "420",
+        "--offline",
+        "--summary-json", str(tmp_path / "missing_summary.json"),
+        "--rsi-div-json", str(tmp_path / "missing_rsi.json"),
+        "--mainboard-index-json", str(tmp_path / "missing_idx.json"),
+        "--tech-screener-json", str(tmp_path / "missing_tech.json"),
+    ])
+    assert rc == 0
+    data = json.loads(out_path.read_text(encoding="utf-8"), parse_constant=lambda t: (_ for _ in ()).throw(ValueError(t)))
+    assert set(data["meta"].keys()) == REQUIRED_META_KEYS
+    assert data["meta"]["totalMainBoard"] == 3
+    assert data["meta"]["totalMainboardActive"] == 3
+    assert data["meta"]["sub1HkdCount"] == 1
+    assert data["meta"]["minPriceHkd"] is None
+    assert data["meta"]["priceFloorRemoved"] is True
+    by_code = {r["code"]: r for r in data["stocks"]}
+    assert set(by_code.keys()) == {"03800", "00700", "00005"}
+    for r in data["stocks"]:
+        assert set(r.keys()) == REQUIRED_STOCK_KEYS
+        assert r["rawClose"] is not None and r["rawClose"] > 0
+
