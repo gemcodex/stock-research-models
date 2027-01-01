@@ -91,7 +91,7 @@
 
 ## 七、下一步
 
-**10、待 Don 決策與 v4 候選方向**：第一步，審閱並決定是否合併v3 PR #7 #7 至 `main`（合併後將自動觸發 GitHub Pages 部署 v3）；第二步，於具 `workflow` scope 環境執行 `cp docs/workflow-v2-node24.yml .github/workflows/update-hkex-screener.yml` 啟用 Node.js 24 `@v7` 與每日自動更新退市歸檔；第三步，v4 可評估「RS × 流動性雙因子綜合評分（結合 `liq_desc` 低回撤與 `rs_desc` 高動能）」及動態市場衝擊滑點模型，檢驗能否降低前 5 大盈利股集中度。
+**10、待 Don 決策與 v4 候選方向**：第一步，審閱並決定是否合併 v3 PR #7 至 `main`（合併後將自動觸發 GitHub Pages 部署 v3）；第二步，於具 `workflow` scope 環境執行 `cp docs/workflow-v2-node24.yml .github/workflows/update-hkex-screener.yml` 啟用 Node.js 24 `@v7` 與每日自動更新退市歸檔；第三步，v4 可評估「RS × 流動性雙因子綜合評分（結合 `liq_desc` 低回撤與 `rs_desc` 高動能）」及動態市場衝擊滑點模型，檢驗能否降低前 5 大盈利股集中度。
 
 ---
 
