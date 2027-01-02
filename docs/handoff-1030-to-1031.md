@@ -1,6 +1,6 @@
 # HKEX 港股技術分析 8 年實證回測與「100 倍好用」雙模式篩選器｜1030 與 1031 現行靜態交接書（v4 已上線＋v5 待審閱 PR 版）
 
-**核心結論**：本輪已完成兩大階段。第一階段，**v4 PR #8 已合併至 `main`（Merge Commit `bf7f371462cf06c66f37d7774babb90eec5cffbb`）並正式上線 GitHub Pages**（部署 Run `53201531517` 成功、6 大生產端點全數 HTTP 200、保留 `feat/hkex-quant-screener-v4` 分支、線上雙視窗 Playwright `LIVE_V4_PROD_SMOKE_OK`）。第二階段，已於新分支 **`feat/hkex-quant-screener-v5`** 完成 **嚴格因果訊號日 Wilder ATR14% 波動率平價倉位配置**（`equal_slot`／`inv_atr_400`／`inv_atr_300_def`／`risk_1pct_2atr`）、**3×3 桌面與 2 欄＋末項滿寬手機控制網格** 及 **Node.js 24 季度 8 年回測排程範本**（`docs/workflow-v5-quarterly-backtest.yml`），並提交待審閱 PR #9（絕不自動合併 `main`）。實證誠實顯示：**等槽位配置（`equal_slot`）於動能領先排隊（`rs_liq_blend`／`rs_desc`）維持最高總回報與 Sharpe**（故保留為預設基準），而 **反 ATR 防守配置（`inv_atr_300_def`）顯著壓低最大回撤**（`rs_liq_blend` MDD 由 `21.37%` 降至 `14.81%`、`rs_desc` MDD 由 `26.76%` 降至 `13.45%` 且 Top-5 利潤集中度由 `85.2%` 降至 `73.4%`）；在 **`liq_desc`（20 日均成交額優先）** 下，`inv_atr_400` 更於回報、回撤、Sharpe 及集中度全面超越等槽位（`+43.51%` vs `+35.28%`、MDD `14.32%` vs `18.61%`、Sharpe `+0.9497` vs `+0.7428`、Top-5 `84.5%` vs `126.4%`）。全程嚴守 **2A 修訂（`minPriceHkd: null`）** 與 **6A 紅線（三個自動接力系統檔零觸碰）**。
+**核心結論**：本輪已完成兩大階段。第一階段，**v4 PR #8 已合併至 `main`（Merge Commit `bf7f371462cf06c66f37d7774babb90eec5cffbb`）並正式上線 GitHub Pages**（部署 Run `53201531517` 成功、6 大生產端點全數 HTTP 200、保留 `feat/hkex-quant-screener-v4` 分支、線上雙視窗 Playwright `LIVE_V4_PROD_SMOKE_OK`）。第二階段，已於新分支 **`feat/hkex-quant-screener-v5`** 完成 **嚴格因果訊號日 Wilder ATR14% 波動率平價倉位配置**（`equal_slot`／`inv_atr_400`／`inv_atr_300_def`／`risk_1pct_2atr`）、**3×3 桌面與 2 欄＋末項滿寬手機控制網格** 及 **Node.js 24 季度 8 年回測排程範本**（`docs/workflow-v5-quarterly-backtest.yml`），並提交待審閱 PR #10（絕不自動合併 `main`）。實證誠實顯示：**等槽位配置（`equal_slot`）於動能領先排隊（`rs_liq_blend`／`rs_desc`）維持最高總回報與 Sharpe**（故保留為預設基準），而 **反 ATR 防守配置（`inv_atr_300_def`）顯著壓低最大回撤**（`rs_liq_blend` MDD 由 `21.37%` 降至 `14.81%`、`rs_desc` MDD 由 `26.76%` 降至 `13.45%` 且 Top-5 利潤集中度由 `85.2%` 降至 `73.4%`）；在 **`liq_desc`（20 日均成交額優先）** 下，`inv_atr_400` 更於回報、回撤、Sharpe 及集中度全面超越等槽位（`+43.51%` vs `+35.28%`、MDD `14.32%` vs `18.61%`、Sharpe `+0.9497` vs `+0.7428`、Top-5 `84.5%` vs `126.4%`）。全程嚴守 **2A 修訂（`minPriceHkd: null`）** 與 **6A 紅線（三個自動接力系統檔零觸碰）**。
 
 ---
 
@@ -12,11 +12,11 @@
 
 | 決策編號 | 現行落地狀態 |
 | :--- | :--- |
-| 1A 入口方案 | v4 已於生產網址運行；v5 於 PR 升級 Tab 2 組合模擬器為 9 控制項平衡網格（桌面 3×3／手機 2 欄＋末項滿寬），`screener.js`／`indicators.js` 零修改。 |
+| 1A 入口方案 | v4 已於生產網址運行；v5 於 PR #10 升級 Tab 2 組合模擬器為 9 控制項平衡網格（桌面 3×3／手機 2 欄＋末項滿寬），`screener.js`／`indicators.js` 零修改。 |
 | 2A 修訂股票池 | 持續強制執行 **`minPriceHkd: null`、`priceFloorRemoved: true`**；含 308 隻已除牌股與低於 1 港元股，無股價下限過濾。 |
 | 3A 週期與成本 | 維持 50／75／100 bps 固定基準、平方根衝擊（`sqrt_hkex`／`sqrt_stress`）與 2%／5% ADT 參與率上限，v5 倉位縮放位於參與率上限之前執行。 |
 | 4A 互動功能 | Tab 2 新增 `#ps-sizing`（預設 `equal_slot`），於 `[data-ps="rank-diff"]` 非預設時即時附加「倉位配置對照 vs 等槽位」，於 `[data-ps="diag-bar"]` 顯示「執行中位數 ATR14」。 |
-| 5A 交付切分 | v4（PR #8）已合併上線 `main`；v5 切獨立分支 `feat/hkex-quant-screener-v5` 提交待審閱 PR，絕不自動合併 `main`。 |
+| 5A 交付切分 | v4（PR #8）已合併上線 `main`；v5 切獨立分支 `feat/hkex-quant-screener-v5` 提交待審閱 PR #10，絕不自動合併 `main`。 |
 | 6A 靜態交接紅線 | **嚴禁改動、覆寫或留言於**自動接力狀態機 `1AMeR_Qz5BlTbMn-bqR7UJyOf5u6ADL-m`、執行看板 `1xJlTv2oD3nJCTh27sz5KfDY5ztkWkp9F` 及 Don 派工指令板 `1LtTtwR29pNe9lmtzG_Dj2IC_KyfsTvTx-XAmzHTb5ig`。 |
 
 表註：全篇禁用貨幣符號字元，統一以「港元」或「HKD」標示；本機 `gdrive` CLI 通道綁定 `anthonylam1030@gmail.com`，並如實標記執行角色。
@@ -36,7 +36,7 @@
 | 項目類型 | 現行識別與狀態 |
 | :--- | :--- |
 | 線上生產 `main`（v4） | PR #8 合併 `bf7f371462cf06c66f37d7774babb90eec5cffbb`；Pages Run `53201531517` 成功；`feat/hkex-quant-screener-v4` 分支保留（`83539e97`） |
-| v5 開發分支與 PR | 分支 `feat/hkex-quant-screener-v5`（切自 `bf7f371`）；待開立／待審閱 PR（絕不自動合併 `main`） |
+| v5 開發分支與 PR | 分支 `feat/hkex-quant-screener-v5`（切自 `bf7f371`）；PR #10 待審閱（`open`、`mergeable: clean`，主提交 `a8b1228610bf77a6de5d2babfac511f1719fcff6`，絕不自動合併 `main`） |
 | v5 數據檔案體積 | `data/hkex-backtest-summary.json`（`378,688` bytes，含 `8` 筆 rank＋`20` 筆 scalability＋`20` 筆 sizing 稽核）；`data/hkex-portfolio-oos-trades.json`（`2,866,155` bytes = `2.73 MB < 4 MB`，`schemaVersion: "1.3.0"`） |
 | Node 24 工作流暫存 | `docs/workflow-v2-node24.yml`（每日篩選器 `@v7`）及 `docs/workflow-v5-quarterly-backtest.yml`（季度 8 年回測 `@v7`，待 Don 於具 `workflow` scope 環境套用） |
 | Drive 交接資料夾與檔案 | 資料夾 `17GGeNXSa3N4bfbhWT3Frf259l7BrFi_t`；`00_`（`1MVfFmlNpklBi2tdK-X5j7OaE6L1Y4ASP`）；`12_` 同步誌（`1Wak1HFQ3gOH8dZ7caZyXxfxGHM2n2uwR`，追加 `**19、**`） |
@@ -88,7 +88,7 @@
 
 ## 七、下一步
 
-**10、待 Don 決策與後續操作**：第一步，審閱並決定是否合併 v5 PR 至 `main`（合併後 GitHub Pages 將自動上線 3×3 控制網格與 `#ps-sizing` 波動率平價模擬器）；第二步，於具 `workflow` scope 環境執行 `cp docs/workflow-v2-node24.yml .github/workflows/update-hkex-screener.yml` 及 `cp docs/workflow-v5-quarterly-backtest.yml .github/workflows/quarterly-hkex-backtest.yml`；第三步，v6 可評估動態止損跟隨（ATR 移動止損／時間止損參數網格壓力測試）或跨策略相關性上限（產業／風格分散限制）。
+**10、待 Don 決策與後續操作**：第一步，審閱並決定是否合併 v5 PR #10 至 `main`（合併後 GitHub Pages 將自動上線 3×3 控制網格與 `#ps-sizing` 波動率平價模擬器）；第二步，於具 `workflow` scope 環境執行 `cp docs/workflow-v2-node24.yml .github/workflows/update-hkex-screener.yml` 及 `cp docs/workflow-v5-quarterly-backtest.yml .github/workflows/quarterly-hkex-backtest.yml`；第三步，v6 可評估動態止損跟隨（ATR 移動止損／時間止損參數網格壓力測試）或跨策略相關性上限（產業／風格分散限制）。
 
 ---
 
@@ -98,15 +98,15 @@
 
 | 交付欄位 | 本輪實況紀錄 |
 | :--- | :--- |
-| 日期時間（香港） | 2027-01-02 05:35 HKT |
-| 帳戶與階段 | `anthonylam1031@gmail.com`（1031 角色；`gdrive` CLI 通道為 `anthonylam1030@gmail.com`）｜Phase 1 v4 PR #8 合併上線驗證完畢；Phase 2 v5 開發實證完畢，待開立 PR 審閱（不自動合併） |
-| 現行檔版本 | 線上 `main`：PR #8 Merge `bf7f371462cf06c66f37d7774babb90eec5cffbb`；v5 分支 `feat/hkex-quant-screener-v5`（切自 `bf7f371`） |
+| 日期時間（香港） | 2027-01-02 05:37 HKT |
+| 帳戶與階段 | `anthonylam1031@gmail.com`（1031 角色；`gdrive` CLI 通道為 `anthonylam1030@gmail.com`）｜Phase 1 v4 PR #8 合併上線驗證完畢；Phase 2 v5 開發實證完畢並開立 PR #10（不自動合併） |
+| 現行檔版本 | 線上 `main`：PR #8 Merge `bf7f371462cf06c66f37d7774babb90eec5cffbb`；v5 分支 `feat/hkex-quant-screener-v5`（切自 `bf7f371`，PR #10 主提交 `a8b1228610bf77a6de5d2babfac511f1719fcff6`） |
 | 改動分頁及格位 | v5 共 12 檔：`engine.py`、`portfolio.py`、`run_hkex_backtest.py`、`portfolio-sim.js`、`screener.css`、`hkex-backtest-summary.json`、`hkex-portfolio-oos-trades.json`、`tests/` 3 檔、`docs/workflow-v5-quarterly-backtest.yml` 與本檔；零改動 `.github/workflows/`、`rsi-divergence/`、`models/`、`screener.js`、`indicators.js`、`hkex-screener-daily.json` |
 | 原值／重算值 | `rs_liq_blend/native`：`equal_slot` `+77.86%`／MDD `21.37%`／Sharpe `1.1543` vs `inv_atr_300_def` `+34.83%`／MDD `14.81%`／Sharpe `0.9817`；`liq_desc/native`：`equal_slot` `+35.28%`／MDD `18.61%` vs `inv_atr_400` **`+43.51%`**／MDD **`14.32%`** |
 | 來源 | 授權 `proxy.finance.qq.com` 本機快取 `1,149` 隻 2,000 根復權 K 線（`88,381/88,381` 精準回填）及披露易官方退市名錄 |
 | 測試 | v4 線上 6 端點 HTTP 200＋`LIVE_V4_PROD_SMOKE_OK`；v5 `node --check` 7/7、`pytest` `200 passed, 1 skipped`、Playwright `E2E_SCREENER_PLAYWRIGHT_OK`＋2 張實圖覆核、`HYGIENE_CHECK_OK` |
-| 未完成 | v5 PR 待 Don 審閱合併；套用兩份 `@v7` 工作流範本（需 `workflow` scope） |
-| 驗收結論 | **v4 已穩定上線生產環境**；**v5 因果 ATR14% 倉位配置、誠實回報／回撤對照、3×3／手機網格與季度工作流範本全部就緒**，提請 PR 審閱 |
+| 未完成 | v5 PR #10 待 Don 審閱合併；套用兩份 `@v7` 工作流範本（需 `workflow` scope） |
+| 驗收結論 | **v4 已穩定上線生產環境**；**v5 因果 ATR14% 倉位配置、誠實回報／回撤對照、3×3／手機網格與季度工作流範本全部就緒**，提請 PR #10 審閱 |
 
 表註：所有數值均來自本輪工具實測與原子寫入 JSON 檔案，無虛構或佔位符。
 
@@ -114,13 +114,14 @@
 
 ## 九、交回
 
-**12、後續接手指引**：請勿自動合併 v5 PR 至 `main`；任何帳戶後續接手時請先讀本檔 `00_`（`1MVfFmlNpklBi2tdK-X5j7OaE6L1Y4ASP`）、`12_HKEX與跨項目_對話同步誌.md`（`1Wak1HFQ3gOH8dZ7caZyXxfxGHM2n2uwR`）第 `**19、**` 條及 v5 PR 審閱意見，並嚴守 6A 三檔零觸碰。
+**12、後續接手指引**：請勿自動合併 v5 PR #10 至 `main`；任何帳戶後續接手時請先讀本檔 `00_`（`1MVfFmlNpklBi2tdK-X5j7OaE6L1Y4ASP`）、`12_HKEX與跨項目_對話同步誌.md`（`1Wak1HFQ3gOH8dZ7caZyXxfxGHM2n2uwR`）第 `**19、**` 條及 v5 PR #10 審閱意見，並嚴守 6A 三檔零觸碰。
 
 ---
 
 ## 參考來源
 
 線上生產篩選器（v4 已上線）：https://gemcodex.github.io/stock-research-models/screener/
+GitHub Pull Request #10（v5 待審閱）：https://github.com/gemcodex/stock-research-models/pull/10
 GitHub Pull Request #8（v4 已合併）：https://github.com/gemcodex/stock-research-models/pull/8
 GitHub Pages 部署 Run `53201531517`：https://github.com/gemcodex/stock-research-models/actions/runs/53201531517
 GitHub Pull Request #7（v3 已合併）：https://github.com/gemcodex/stock-research-models/pull/7
