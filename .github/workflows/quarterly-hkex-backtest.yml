@@ -1,0 +1,84 @@
+name: Quarterly HKEX 8-Year Backtest Refresh
+
+on:
+  schedule:
+    - cron: '0 2 2 1,4,7,10 *'   # HKT 10:00 on Jan/Apr/Jul/Oct 2nd (quarterly full 8Y OOS refresh)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  quarterly-hkex-backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+
+      - name: Run full HKEX 8-year backtest with delisted archive
+        run: |
+          python3 scripts/run_hkex_backtest.py \
+            --cache-dir "${RUNNER_TEMP}/hkex_backtest_2000d" \
+            --include-delisted-archive data/hkex-delisted-archive.json \
+            --workers 16 \
+            --output-json data/hkex-backtest-summary.json \
+            --output-portfolio-json data/hkex-portfolio-oos-trades.json
+
+      - name: Sanity gate (strict RFC 8259, survivorship mitigation, v1.3.0 tape)
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          def reject_non_rfc8259(token: str):
+              raise AssertionError(f"Non-RFC-8259 constant detected: {token}")
+
+          sum_raw = Path("data/hkex-backtest-summary.json").read_text(encoding="utf-8")
+          summary = json.loads(sum_raw, parse_constant=reject_non_rfc8259)
+          sm = summary["meta"]
+          assert sm.get("survivorshipMitigated") is True, f"survivorshipMitigated={sm.get('survivorshipMitigated')}"
+          assert sm["universeRule"]["minPriceHkd"] is None, "minPriceHkd must stay null (2A)"
+          assert sm["universeRule"]["priceFloorRemoved"] is True, "priceFloorRemoved must stay true (2A)"
+          assert sm["dataSource"] == "https://proxy.finance.qq.com/ifzqgtimg/appstock/app/newfqkline/get"
+
+          tape_raw = Path("data/hkex-portfolio-oos-trades.json").read_text(encoding="utf-8")
+          tape = json.loads(tape_raw, parse_constant=reject_non_rfc8259)
+          tm = tape["meta"]
+          assert tm.get("schemaVersion") == "1.3.0", f"schemaVersion={tm.get('schemaVersion')}"
+          assert "equal_slot" in (tm.get("sizingModes") or []), "sizingModes missing equal_slot"
+          assert len(tape_raw.encode("utf-8")) < 4 * 1024 * 1024, f"tape too large: {len(tape_raw.encode('utf-8'))} bytes"
+          for sid, col in (tape.get("strategies") or {}).items():
+              assert len(col.get("a") or []) == len(col.get("e") or []), f"ATR column mismatch on {sid}"
+
+          sa = summary.get("survivorshipAudit") or {}
+          print(
+              f"OK active={sm.get('activeMainBoardCount')} delistedLoaded={sm.get('delistedLoadedCount')} "
+              f"strategies={tm['strategyCount']} oosTrades={tm['totalOosTrades']} "
+              f"sizingRows={len(sa.get('portfolioSizingAudit') or {})} "
+              f"sumBytes={len(sum_raw.encode('utf-8'))} tapeBytes={len(tape_raw.encode('utf-8'))}"
+          )
+          PY
+
+      - name: Commit and push updated quarterly backtest JSONs
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/hkex-backtest-summary.json data/hkex-portfolio-oos-trades.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: quarterly HKEX 8Y backtest & v1.3.0 ATR14 tape refresh"
+            for attempt in 1 2 3; do
+              if git pull --rebase --autostash origin main && git push origin main; then
+                exit 0
+              fi
+              echo "Push attempt ${attempt} failed; retrying..."
+              sleep 5
+            done
+            echo "ERROR: failed to push after 3 attempts" >&2
+            exit 1
+          fi
