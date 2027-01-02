@@ -1010,7 +1010,7 @@
     const highs = bars.map((b) => Number(b.high));
     const lows = bars.map((b) => Number(b.low));
     const closes = bars.map((b) => Number(b.close));
-    const vols = bars.map((b) => Number(b.volume));
+    const vols = bars.map((b) => { const rv = Number(b.volume); if (!(rv > 0)) return 0; const av = Number(b.adjVolume != null ? b.adjVolume : b.adj_volume); return Number.isFinite(av) && av > 0 ? av : rv; });
 
     const bb = bollingerBands(closes, 20, 2.0);
     const bbL22 = bb.mid.map((m, i) => (m != null && bb.lower[i] != null ? m - 1.1 * (m - bb.lower[i]) : null));
@@ -1291,14 +1291,15 @@
       const { closes, vols, dates } = ind;
       const hsiR60 = mctx.ret60Map || {};
       const out = [];
-      let lastRebIdx = -999;
       for (let i = 125; i < closes.length; i += 1) {
-        if (vols[i] <= 0 || i - lastRebIdx < 20) continue;
+        if (vols[i] <= 0) continue;
         const r60Skip5 = closes[i - 5] / closes[i - 65] - 1.0;
-        const bench = hsiR60[dates[i]] || 0.0;
+        const bench = hsiR60[dates[i]] ?? 0.0;
         if (r60Skip5 > bench + 0.08) {
-          lastRebIdx = i;
-          out.push({ barIdx: i, reason: "RS動能領先恒指(跳過近5日)" });
+          const prevOk = (i - 1 >= 125) && ((closes[i - 6] / closes[i - 66] - 1.0) > ((hsiR60[dates[i - 1]] ?? 0.0) + 0.08));
+          if (dates[i].slice(0, 7) !== dates[i - 1].slice(0, 7) || !prevOk) {
+            out.push({ barIdx: i, reason: "RS動能領先恒指(跳過近5日)" });
+          }
         }
       }
       return out;
@@ -1547,7 +1548,7 @@
         exitPrice,
         rawEntryPrice: bars[entryIdx].rawOpen ?? entryPrice,
         rawExitPrice: bars[exitIdx].rawClose ?? exitPrice,
-        holdDays: exitIdx - entryIdx + 1,
+        holdDays: Math.max(1, exitIdx - entryIdx),
         exitReason,
         entryReason: sig.reason,
         grossReturn,

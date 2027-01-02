@@ -12,6 +12,7 @@ strict RFC 8259 JSON summary to ``--output-json``.
 from __future__ import annotations
 
 import argparse
+from bisect import bisect_right
 import datetime
 import json
 import math
@@ -41,6 +42,7 @@ from hkex_backtest.portfolio import (
     build_portfolio_oos_tape,
 )
 from hkex_backtest.stats import (
+    _norm_cdf,
     compute_baselines,
     deflated_sharpe_ratio,
     evaluate_promotion_gate,
@@ -126,6 +128,38 @@ def _aggregate_daily_returns(trades: list[Any], bps_key: str = "50") -> list[flo
     for t in trades:
         by_date.setdefault(t.exit_date, []).append(t.net_returns[bps_key])
     return [sum(by_date[d]) / len(by_date[d]) for d in sorted(by_date.keys())]
+
+
+def _build_sorted_bench_series(bars: list[Any]) -> tuple[list[str], list[float]]:
+    pairs: dict[str, float] = {}
+    for b in bars:
+        dt = str(b.get("date", "")) if isinstance(b, dict) else str(getattr(b, "date", ""))
+        c = b.get("close", 0.0) if isinstance(b, dict) else getattr(b, "close", 0.0)
+        if dt and isinstance(c, (int, float)) and not isinstance(c, bool):
+            cf = float(c)
+            if math.isfinite(cf) and cf > 0.0:
+                pairs[dt] = cf
+    sorted_dates = sorted(pairs.keys())
+    return sorted_dates, [pairs[d] for d in sorted_dates]
+
+
+def _horizon_benchmark_return(
+    bench_dates: list[str],
+    bench_closes: list[float],
+    entry_date: str,
+    exit_date: str,
+) -> float:
+    if not bench_dates or not bench_closes:
+        return 0.0
+    idx_entry = bisect_right(bench_dates, entry_date) - 1
+    idx_exit = bisect_right(bench_dates, exit_date) - 1
+    if idx_entry < 0 or idx_exit < 0:
+        return 0.0
+    c_entry = bench_closes[idx_entry]
+    c_exit = bench_closes[idx_exit]
+    if c_entry > 0.0 and c_exit > 0.0 and math.isfinite(c_entry) and math.isfinite(c_exit):
+        return c_exit / c_entry - 1.0
+    return 0.0
 
 
 def run_backtest(
@@ -279,28 +313,68 @@ def run_backtest(
     else:
         var_sr_trials = 0.0
 
-    # Benchmark OOS daily return map for excess-return Newey-West HAC
-    hsi_daily_ret: dict[str, float] = {}
-    hsi_bars = benchmarks.get("hkHSI") or []
-    for i in range(1, len(hsi_bars)):
-        if hsi_bars[i - 1].close > 0:
-            hsi_daily_ret[hsi_bars[i].date] = hsi_bars[i].close / hsi_bars[i - 1].close - 1.0
+    # Sorted benchmark series for horizon-matched excess-return Newey-West HAC
+    hsi_dates, hsi_closes = _build_sorted_bench_series(list(benchmarks.get("hkHSI") or []))
+    raw_2800_bars = (
+        benchmarks.get("hk02800")
+        or (dataset.get("stocks") or {}).get("02800")
+        or benchmarks.get("02800")
+        or []
+    )
+    d2800, c2800 = _build_sorted_bench_series(list(raw_2800_bars))
+    has_2800 = len(d2800) >= 2
+    prim_dates, prim_closes = (d2800, c2800) if has_2800 else (hsi_dates, hsi_closes)
+    nw_bench_label = "02800_horizon_matched" if has_2800 else "hkHSI_horizon_matched"
 
     trades_out_path = Path(output_trades_dir) if output_trades_dir else None
     strategy_rows: list[dict[str, Any]] = []
 
     for (spec, res), oos_rets in zip(raw_results, per_strategy_oos_returns):
         dsr_info = deflated_sharpe_ratio(oos_rets, n_trials=n_trials, var_sr_trials=var_sr_trials)
+        clean_oos = [float(r) for r in oos_rets if math.isfinite(float(r))]
+        n_oos = len(clean_oos)
+        denom_ac = 0.0
+        if n_oos >= 3:
+            m_oos = sum(clean_oos) / n_oos
+            diffs_oos = [r - m_oos for r in clean_oos]
+            denom_ac = sum(d * d for d in diffs_oos)
+            if denom_ac > 0.0:
+                num_ac = sum(diffs_oos[k] * diffs_oos[k - 1] for k in range(1, n_oos))
+                rho1 = num_ac / denom_ac
+            else:
+                rho1 = 0.0
+        else:
+            rho1 = 0.0
+        if n_oos >= 2:
+            n_eff = max(2.0, min(float(n_oos), n_oos * (1.0 - rho1) / max(0.05, 1.0 + rho1)))
+        else:
+            n_eff = float(n_oos)
+        sr_v = dsr_info["sr"]
+        sr0_v = dsr_info["sr_0"]
+        skew_v = dsr_info["skew"]
+        kurt_v = dsr_info["kurtosis"]
+        denom_sq_eff = 1.0 - skew_v * sr_v + ((kurt_v - 1.0) / 4.0) * (sr_v * sr_v)
+        denom_eff = math.sqrt(max(denom_sq_eff, 1e-12))
+        if n_eff >= 2.0 and dsr_info["n_obs"] >= 2.0 and not (dsr_info["sr"] == 0.0 and dsr_info["dsr"] == 0.0):
+            z_eff = (sr_v - sr0_v) * math.sqrt(max(1.0, n_eff - 1.0)) / denom_eff
+            dsr_eff = _norm_cdf(z_eff)
+        else:
+            dsr_eff = 0.0
+
         oos_trades = [t for t in res.trades if t.split == "OOS"]
-        # Excess returns per chronological exit date vs HSI daily return over the same date
-        by_dt: dict[str, list[float]] = {}
+        # Horizon-matched excess returns averaged by chronological exit date
+        by_dt_prim: dict[str, list[float]] = {}
+        by_dt_hsi: dict[str, list[float]] = {}
         for t in oos_trades:
-            by_dt.setdefault(t.exit_date, []).append(t.net_returns["50"])
-        excess_series = [
-            (sum(by_dt[d]) / len(by_dt[d])) - hsi_daily_ret.get(d, 0.0)
-            for d in sorted(by_dt.keys())
-        ]
-        nw_t = newey_west_tstat(excess_series) if len(excess_series) >= 3 else 0.0
+            r_net = t.net_returns["50"]
+            ret_prim = _horizon_benchmark_return(prim_dates, prim_closes, t.entry_date, t.exit_date)
+            ret_hsi = _horizon_benchmark_return(hsi_dates, hsi_closes, t.entry_date, t.exit_date)
+            by_dt_prim.setdefault(t.exit_date, []).append(r_net - ret_prim)
+            by_dt_hsi.setdefault(t.exit_date, []).append(r_net - ret_hsi)
+        excess_prim = [sum(by_dt_prim[d]) / len(by_dt_prim[d]) for d in sorted(by_dt_prim.keys())]
+        excess_hsi = [sum(by_dt_hsi[d]) / len(by_dt_hsi[d]) for d in sorted(by_dt_hsi.keys())]
+        nw_t = newey_west_tstat(excess_prim) if len(excess_prim) >= 3 else 0.0
+        nw_t_hsi = newey_west_tstat(excess_hsi) if len(excess_hsi) >= 3 else 0.0
         gate = evaluate_promotion_gate(
             res.oos_metrics,
             dsr=dsr_info["dsr"],
@@ -356,8 +430,13 @@ def run_backtest(
                     "pearsonKurtosis": round(dsr_info["kurtosis"], 4),
                     "zScore": round(dsr_info["z"], 4),
                     "nObs": int(dsr_info["n_obs"]),
+                    "lag1Autocorr": round(rho1, 4),
+                    "effectiveSampleSize": round(n_eff, 1),
+                    "dsrEffective": round(dsr_eff, 6),
                 },
                 "neweyWestTstat": round(nw_t, 4),
+                "neweyWestBenchmark": nw_bench_label,
+                "neweyWestTstatVsHsi": round(nw_t_hsi, 4),
                 "regimeBreakdown": res.regime_breakdown,
                 "priceTierBreakdown": res.price_tier_breakdown,
                 "mcapTierBreakdown": res.mcap_tier_breakdown,

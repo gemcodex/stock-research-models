@@ -35,6 +35,8 @@ REQUIRED_META_KEYS = {
     "liquid10mCount",
     "southboundEligibleCount",
     "delistedArchiveCount",
+    "backtestVerifiedTriggerCount",
+    "exploratoryIlliquidTriggerCount",
     "minAvgTurnover20dHkd",
     "minPriceHkd",
     "priceFloorRemoved",
@@ -51,11 +53,14 @@ REQUIRED_STOCK_KEYS = {
     "priceTier",
     "avgTurnover20dHkd",
     "avgTo20M",
+    "laggedAvgTo20M",
+    "backtestVerifiedLiquidity",
     "liquidityTier",
     "lot",
     "lotEntryCostHkd",
     "tickSize",
     "tickSizePct",
+    "estRoundTripBps",
     "shortSell",
     "sbEligible",
     "sbHoldingPct",
@@ -853,4 +858,173 @@ def test_workflow_v5_quarterly_template() -> None:
     assert "survivorshipMitigated" in text
     assert 'schemaVersion") == "1.3.0"' in text
     assert chr(36) not in text or "RUNNER_TEMP" in text
+
+
+def test_v6_lagged_liquidity_and_est_round_trip_bps(tmp_path: Path) -> None:
+    # Today's massive 300M spike (amount_10k=30000) pushes raw_bars[-20:] avg >= 10M,
+    # while strictly lagged raw_bars[-21:-1] stays at 2.0M -> backtestVerifiedLiquidity must stay False!
+    dates = _trading_dates(260)
+    cache_dir = tmp_path / "cache_lag"
+    cache_dir.mkdir()
+    _write_kline(cache_dir, "hkHSI", _make_series(dates, [20000.0] * 260, volume=1e9, amount_10k=1e7))
+    _write_kline(cache_dir, "hkHSTECH", _make_series(dates, [4000.0] * 260, volume=1e8, amount_10k=1e6))
+    spike_rows = _make_series(dates[:-1], [0.265] * 259, volume=5e7, amount_10k=200.0) + _make_series(
+        dates[-1:], [0.265], volume=5e8, amount_10k=30000.0
+    )
+    _write_kline(cache_dir, "hk01728", spike_rows)
+    (cache_dir / "hkex_universe.json").write_text(
+        json.dumps(
+            {
+                "listDate": "31/12/2026",
+                "items": [
+                    {"code": "01728", "name": "LagTest", "category": "EQ", "lot": 4000, "shortSell": False, "mcapYi": 5.0}
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    out_path = tmp_path / "daily_lag.json"
+    parsed = daily.build_daily_screener(
+        cache_dir=str(cache_dir),
+        out_path=out_path,
+        offline=True,
+        summary_json=None,
+        rsi_div_json=None,
+        mainboard_index_json=None,
+        tech_screener_json=None,
+    )
+    row = parsed["stocks"][0]
+    assert row["avgTo20M"] > 10.0
+    assert row["laggedAvgTo20M"] == pytest.approx(2.0, abs=0.01)
+    assert row["backtestVerifiedLiquidity"] is False
+    expected_tick = get_tick_size_2026(0.265)
+    expected_rt = round(22.54 + 6.0 + (expected_tick / 0.265) * 10_000.0, 1)
+    assert row["estRoundTripBps"] == pytest.approx(expected_rt, abs=0.1)
+
+
+def test_v6_has_share_split_event_ccass_guard(tmp_path: Path) -> None:
+    from hkex_backtest.corporate_actions import AdjustedBar
+
+    def _bar(dt: str, *, share_step: float = 1.0, has_ca: bool = False, note: str = "") -> AdjustedBar:
+        return AdjustedBar(
+            date=dt,
+            open=1.0,
+            high=1.0,
+            low=1.0,
+            close=1.0,
+            raw_open=1.0,
+            raw_high=1.0,
+            raw_low=1.0,
+            raw_close=1.0,
+            volume=1000.0,
+            adj_volume=1000.0,
+            amount_hkd=1e6,
+            cum_factor=1.0,
+            has_corp_action=has_ca,
+            action_note=note,
+            share_step=share_step,
+        )
+
+    dates = _trading_dates(10)
+    # Pure cash dividend must NOT suppress 1D or 5D Southbound flow
+    div_bars = [_bar(d, share_step=1.0, has_ca=(i == 9), note="派末期息0.5港元" if i == 9 else "") for i, d in enumerate(dates)]
+    assert daily._has_share_split_event(div_bars[-2:]) is False
+    assert daily._has_share_split_event(div_bars[-6:]) is False
+
+    # Split at -3 bar (index 7): suppresses 5D window (-6:), leaves 1D window (-2:) clean
+    split_m3 = [_bar(d, share_step=(2.0 if i == 7 else 1.0), has_ca=(i == 7), note="每1股拆分成2股" if i == 7 else "") for i, d in enumerate(dates)]
+    assert daily._has_share_split_event(split_m3[-2:]) is False
+    assert daily._has_share_split_event(split_m3[-6:]) is True
+
+    # Rights issue at -1 bar (index 9): suppresses both 1D and 5D windows
+    rights_last = [_bar(d, share_step=1.0, has_ca=(i == 9), note="供股 100股供15股" if i == 9 else "") for i, d in enumerate(dates)]
+    assert daily._has_share_split_event(rights_last[-2:]) is True
+    assert daily._has_share_split_event(rights_last[-6:]) is True
+
+
+def test_v6_extract_adj_vol_and_zero_vol_suspension() -> None:
+    from hkex_backtest.corporate_actions import RawBar, build_multiplicative_adjusted_bars
+    from hkex_backtest.strategies import _extract_adj_vol, build_stock_indicators
+
+    raw = [
+        RawBar("2025-01-01", 10.0, 10.0, 10.5, 9.5, 100.0, 1e8, turnover_pct=1.0),
+        RawBar("2025-01-02", 5.0, 5.0, 5.2, 4.8, 200.0, 1e8, turnover_pct=1.0, corp_action={"hgcgContent": "每1股拆分成2股"}),
+        RawBar("2025-01-03", 5.0, 5.0, 5.0, 5.0, 0.0, 0.0, turnover_pct=0.0),
+    ]
+    adj, _ = build_multiplicative_adjusted_bars(raw)
+    assert adj[1].share_step == 2.0
+    assert _extract_adj_vol(adj[0]) == pytest.approx(200.0)
+    assert _extract_adj_vol(adj[1]) == pytest.approx(200.0)
+    assert _extract_adj_vol(adj[2]) == 0.0
+    # Synthetic dict with raw volume=0 must stay suspended even if adj_volume is positive
+    assert _extract_adj_vol({"volume": 0.0, "adj_volume": 9999.0}) == 0.0
+    assert _extract_adj_vol({"volume": 10.0, "adjVolume": 40.0}) == 40.0
+    ind = build_stock_indicators(adj)
+    assert ind["vols"] == [200.0, 200.0, 0.0]
+
+
+def test_v6_stateless_f7a_count_invariance() -> None:
+    from hkex_backtest.strategies import _gen_f7a_xs_rs_mom
+
+    dates = _trading_dates(1000)
+    bars_1000 = [
+        {
+            "date": d,
+            "open": 1.0 * (1.003 ** i),
+            "high": 1.01 * (1.003 ** i),
+            "low": 0.99 * (1.003 ** i),
+            "close": 1.0 * (1.003 ** i),
+            "volume": 1000.0,
+            "adj_volume": 1000.0,
+        }
+        for i, d in enumerate(dates)
+    ]
+    bars_420 = bars_1000[1000 - 420 :]
+    xs_top = {d: {"00700"} for i, d in enumerate(dates) if (i // 7) % 2 == 0}
+
+    # Cross-sectional path: identical trigger dates on overlapping tail after warmup
+    overlap_start = dates[1000 - 420 + 130]
+    ev1000_xs = [e.date for e in _gen_f7a_xs_rs_mom({"code": "00700", "bars": bars_1000}, {"xs_top_decile_by_date": xs_top}) if e.date >= overlap_start]
+    ev420_xs = [e.date for e in _gen_f7a_xs_rs_mom({"code": "00700", "bars": bars_420}, {"xs_top_decile_by_date": xs_top}) if e.date >= overlap_start]
+    assert len(ev420_xs) > 0
+    assert ev1000_xs == ev420_xs
+
+    # Fallback path: identical trigger dates on overlapping tail after warmup
+    ev1000_fb = [e.date for e in _gen_f7a_xs_rs_mom({"code": "00700", "bars": bars_1000}, {}) if e.date >= overlap_start]
+    ev420_fb = [e.date for e in _gen_f7a_xs_rs_mom({"code": "00700", "bars": bars_420}, {}) if e.date >= overlap_start]
+    assert len(ev420_fb) > 0
+    assert ev1000_fb == ev420_fb
+
+
+def test_v6_pit_mcap_micro_cost_delisting_haircut_and_horizon_nw() -> None:
+    from hkex_backtest.engine import TradeRecord, _aggregate_metrics, _estimate_micro_cost_bps, _point_in_time_mcap_tier
+    from run_hkex_backtest import _horizon_benchmark_return
+
+    # PIT mcap: 1e8 / (1.0 * 1e6) = 100.0 yi -> mid_cap (overrides fallback large_cap=900.0)
+    pit_bars = [{"amount_hkd": 1e8, "turnover_pct": 1.0} for _ in range(25)]
+    assert _point_in_time_mcap_tier(pit_bars, 20, 900.0) == "mid_cap"
+    assert _point_in_time_mcap_tier([], 0, 900.0) == "large_cap"
+
+    # Micro cost bps: statutory (22.54) + buffer (6.0) + 1 tick spread
+    assert _estimate_micro_cost_bps(0.0) == 50
+    assert _estimate_micro_cost_bps(0.01) == 1029
+    assert _estimate_micro_cost_bps(500.0) == 33
+
+    # Delisting 50% haircut expectancy + netExpectancyMicroCost
+    tr = [
+        TradeRecord("00001", "S", "2024-04-01", "2024-04-02", "2024-04-10", 1.0, 1.05, 1.0, 5, "target_hit", "1_to_5_hkd", "mid_cap", "bull", "OOS", 0.05, {"50": 0.045, "75": 0.0425, "100": 0.04}, micro_cost_bps=80),
+        TradeRecord("00002", "S", "2024-04-01", "2024-04-02", "2024-04-10", 1.0, 0.90, 1.0, 5, "delisted_last_bar", "lt_1_hkd", "small_cap", "bull", "OOS", -0.10, {"50": -0.105, "75": -0.1075, "100": -0.11}, micro_cost_bps=120),
+    ]
+    m = _aggregate_metrics(tr, (50.0, 75.0, 100.0))
+    assert m["delistedExitCount"] == 1
+    assert m["netExpectancyMicroCost"] == pytest.approx(((0.05 - 0.008) + (-0.10 - 0.012)) / 2.0, abs=1e-6)
+    assert m["delistingHaircut50Expectancy"] == pytest.approx((0.045 + (-0.105 - 0.50)) / 2.0, abs=1e-6)
+
+    # Horizon-matched benchmark return via bisect_right
+    bd = ["2024-04-01", "2024-04-03", "2024-04-10"]
+    bc = [100.0, 110.0, 121.0]
+    assert _horizon_benchmark_return(bd, bc, "2024-04-02", "2024-04-10") == pytest.approx(0.21, abs=1e-9)
+    assert _horizon_benchmark_return(bd, bc, "2024-04-03", "2024-04-09") == pytest.approx(0.0, abs=1e-9)
+    assert _horizon_benchmark_return(bd, bc, "2024-03-01", "2024-04-10") == 0.0
+
 

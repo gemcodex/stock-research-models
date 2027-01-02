@@ -25,6 +25,7 @@
 
   const LIQ_TIER_LABELS = {
     core_10m: "核心 ≥1,000萬",
+    bt_verified_10m: "回測實證池（滯後20日 ≥1,000萬）",
     mid_2m: "中等 200–1,000萬",
     low_liq: "低流動 <200萬",
   };
@@ -219,6 +220,21 @@
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;")
       .replace(/'/g, "&#39;");
+  }
+
+  function safeModelHref(raw) {
+    if (typeof raw !== "string") return null;
+    const u = raw.trim();
+    if (!u) return null;
+    if (/^(\.\.\/models\/|\.\/models\/)[A-Za-z0-9_./-]+$/.test(u)) {
+      const rest = u.replace(/^(\.\.\/models\/|\.\/models\/)/, "");
+      if (rest.includes("..")) return null;
+      return u;
+    }
+    if (/^https:\/\/[A-Za-z0-9.-]+\//.test(u)) {
+      return u;
+    }
+    return null;
   }
 
   function isFiniteNum(v) {
@@ -427,9 +443,13 @@
   /* ===== 6-Layer Trap Shield Badges Builder ===== */
   function buildTrapBadges(s, limit = 6) {
     const badges = [];
+    const { trigStrats } = normalizeStockArrays(s);
     if (s.isStale) {
       const d = isFiniteNum(s.staleDays) ? ` ${s.staleDays}日` : "";
       badges.push(`<span class="stag stale" title="最後成交落後大市或長期零成交">停牌/陳舊${esc(d)}</span>`);
+    }
+    if (trigStrats.length > 0 && s.backtestVerifiedLiquidity === false) {
+      badges.push(`<span class="stag unverified" title="今日有策略觸發，但滯後20日均額低於1,000萬港元回測實證門檻（僅供探索參考）">低流動未驗證</span>`);
     }
     if (s.priceTier === "lt_1_hkd" || (isFiniteNum(s.rawClose) && s.rawClose < 1)) {
       badges.push(`<span class="stag sub1" title="2A 修訂全量保留低於 1 港元股份">低於1元</span>`);
@@ -456,7 +476,7 @@
     if (s.antiChaseFlag) {
       badges.push(`<span class="stag warn" title="現價偏離觸發點逾 1.5×ATR，防追高警戒">勿追高</span>`);
     }
-    if (s.modelLink) {
+    if (safeModelHref(s.modelLink)) {
       badges.push(`<span class="stag model" title="站內已有專屬 DCF 估值模型">估值模型</span>`);
     }
     return badges.slice(0, limit).join("");
@@ -964,6 +984,20 @@
       </button>`);
     }
 
+    const dMeta = (state.daily && state.daily.meta) || {};
+    if (dMeta.backtestVerifiedTriggerCount != null && els.presetMeta) {
+      const btVer = Number(dMeta.backtestVerifiedTriggerCount) || 0;
+      const btExp = dMeta.exploratoryIlliquidTriggerCount != null
+        ? Number(dMeta.exploratoryIlliquidTriggerCount) || 0
+        : Math.max(0, famCounts.ANY_TRIG - btVer);
+      const list = (state.summary && Array.isArray(state.summary.strategies)) ? state.summary.strategies : [];
+      const totalTrials = state.summary && state.summary.meta && state.summary.meta.totalTrialsN;
+      const baseMeta = list.length
+        ? `共檢驗 ${totalTrials || list.length} 個變體 · DSR 多重檢定校正 · 徽章：實證推薦 / 觀察級 / 已驗證無效`
+        : "策略回測摘要尚未載入";
+      els.presetMeta.textContent = `${baseMeta} · 今日觸發：實證池 ${fmtInt(btVer)} 隻 / 低流動未驗證 ${fmtInt(btExp)} 隻`;
+    }
+
     els.strategyChips.innerHTML = chipsHtml.join("");
 
     // Render sub-variants row when a specific family F1-F7 is selected
@@ -1057,7 +1091,11 @@
       if (state.staleMode === "only" && !s.isStale) return false;
 
       // Layer 2: Liquidity
-      if (state.liqTier !== "ALL" && s.liquidityTier !== state.liqTier) return false;
+      if (state.liqTier === "bt_verified_10m") {
+        if (!Boolean(s.backtestVerifiedLiquidity)) return false;
+      } else if (state.liqTier !== "ALL" && s.liquidityTier !== state.liqTier) {
+        return false;
+      }
 
       // Layer 3: Lot cost & Tick size %
       if (state.maxLotCost > 0) {
@@ -1087,7 +1125,7 @@
       if (state.divMode === "bottom_div" && !s.bottomDivSignal) return false;
       if (state.divMode === "no_top_div" && s.topDivWarning) return false;
       if (state.divMode === "top_div" && !s.topDivWarning) return false;
-      if (state.divMode === "model_only" && !s.modelLink) return false;
+      if (state.divMode === "model_only" && !safeModelHref(s.modelLink)) return false;
 
       // Custom Visual AND/OR Rules
       if (hasCustomRules) {
@@ -1239,7 +1277,7 @@
             <td class="q-th-center">
               <div class="row-actions">
                 <button type="button" class="btn-row" data-q-open="${esc(s.code)}">執行/回測</button>
-                ${s.modelLink ? `<a class="btn-row model" href="${esc(s.modelLink)}" aria-label="${esc(s.code)} 估值模型">模型</a>` : ""}
+                ${safeModelHref(s.modelLink) ? `<a class="btn-row model" href="${esc(safeModelHref(s.modelLink))}" aria-label="${esc(s.code)} 估值模型">模型</a>` : ""}
               </div>
             </td>
           </tr>`;
@@ -1287,7 +1325,7 @@
             </div>
             <div class="q-card-footer">
               <button type="button" class="btn-row" data-q-open="${esc(s.code)}">執行卡與 2,000 日回測</button>
-              ${s.modelLink ? `<a class="btn-row model" href="${esc(s.modelLink)}">模型 →</a>` : ""}
+              ${safeModelHref(s.modelLink) ? `<a class="btn-row model" href="${esc(safeModelHref(s.modelLink))}">模型 →</a>` : ""}
             </div>
           </article>`;
         })
@@ -1868,7 +1906,7 @@
       state.portfolioLoading = true;
       els.labPortfolioPanel.innerHTML = `<div class="q-muted-note">正在按需載入 OOS 組合交易磁帶…</div>`;
       tasks.push(
-        fetch("../data/hkex-portfolio-oos-trades.json", { cache: "no-store" })
+        fetch("../data/hkex-portfolio-oos-trades.json", { cache: "no-cache" })
           .then((res) => {
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             return res.json();
@@ -1891,7 +1929,7 @@
       state.delistedLoading = true;
       els.labDelistedPanel.innerHTML = `<div class="q-muted-note">正在載入退市股與長期停牌歸檔…</div>`;
       tasks.push(
-        fetch("../data/hkex-delisted-archive.json", { cache: "no-store" })
+        fetch("../data/hkex-delisted-archive.json", { cache: "no-cache" })
           .then((res) => {
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             return res.json();
@@ -2145,6 +2183,26 @@
       .join("");
 
     const dsrD = st.dsrDetails || {};
+    const oo = st.oosMetrics || {};
+    const extraAuditRows = [
+      isFiniteNum(st.neweyWestTstatVsHsi)
+        ? `<div class="level-item"><span>NW t 值（vs ${esc(st.neweyWestBenchmark || "HSI")}）</span><span>${fmtNum(st.neweyWestTstatVsHsi, 3)}</span></div>`
+        : (st.neweyWestBenchmark
+          ? `<div class="level-item"><span>NW 超額基準</span><span>${esc(st.neweyWestBenchmark)}</span></div>`
+          : ""),
+      isFiniteNum(dsrD.effectiveSampleSize)
+        ? `<div class="level-item"><span>有效樣本數 N_eff</span><span>${fmtNum(dsrD.effectiveSampleSize, 1)}</span></div>`
+        : "",
+      isFiniteNum(dsrD.dsrEffective)
+        ? `<div class="level-item"><span>有效樣本 DSR（N_eff）</span><span>${fmtNum(dsrD.dsrEffective, 4)}</span></div>`
+        : "",
+      isFiniteNum(oo.netExpectancyMicroCost)
+        ? `<div class="level-item"><span>真實價位成本淨期望值</span><span class="${oo.netExpectancyMicroCost >= 0 ? "up" : "down"}">${fmtPctFromRatio(oo.netExpectancyMicroCost, 2)}</span></div>`
+        : "",
+      isFiniteNum(oo.delistingHaircut50Expectancy)
+        ? `<div class="level-item"><span>退市 50% 折價壓力期望值</span><span class="${oo.delistingHaircut50Expectancy >= 0 ? "up" : "down"}">${fmtPctFromRatio(oo.delistingHaircut50Expectancy, 2)}</span></div>`
+        : "",
+    ].join("");
     els.labDetailPanel.innerHTML = `
       <div class="q-section-head">
         <div>
@@ -2193,6 +2251,7 @@
             <div class="level-item"><span>峰態 Kurtosis</span><span>${fmtNum(dsrD.pearsonKurtosis, 3)}</span></div>
             <div class="level-item"><span>Z 分數</span><span>${fmtNum(dsrD.zScore, 3)}</span></div>
             <div class="level-item"><span>觀測期數</span><span>${fmtInt(dsrD.nObs)}</span></div>
+            ${extraAuditRows}
           </div>
         </div>
       </div>
@@ -2620,8 +2679,8 @@
     }
 
     const [sumRes, dailyRes] = await Promise.allSettled([
-      fetch("../data/hkex-backtest-summary.json", { cache: "no-store" }),
-      fetch("../data/hkex-screener-daily.json", { cache: "no-store" }),
+      fetch("../data/hkex-backtest-summary.json", { cache: "no-cache" }),
+      fetch("../data/hkex-screener-daily.json", { cache: "no-cache" }),
     ]);
 
     let sumErr = null;

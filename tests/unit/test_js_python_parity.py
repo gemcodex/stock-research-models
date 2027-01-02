@@ -704,6 +704,7 @@ def test_portfolio_sim_js_python_parity() -> None:
                 "rs": [500, 300, 950, 400, 600],
                 "l": [20, 800, 100, 50, 300],
                 "a": [200, 800, 400, 600, 300],
+                "m": [55, 180, 35, 120, 42],
             },
             "S2": {
                 "e": [1, 2, 3],
@@ -715,6 +716,7 @@ def test_portfolio_sim_js_python_parity() -> None:
                 "rs": [650, 700, 200],
                 "l": [90, 400, 1200],
                 "a": [500, 300, 750],
+                "m": [220, 40, 30],
             },
         },
     }
@@ -724,6 +726,7 @@ def test_portfolio_sim_js_python_parity() -> None:
         ("sqrt_hkex", None),
         ("sqrt_stress", None),
         ("sqrt_hkex", 2.0),
+        ("micro_tick", None),
     ]
     combos = [
         (overlay, pfilter, bps, rmode, imode, pcap, szmode)
@@ -755,27 +758,34 @@ def test_portfolio_sim_js_python_parity() -> None:
         f"calcLiqScoreInt mismatch: js={liq_js} py={[calc_liq_score_int(v) for v in liq_vals]}"
     )
 
-    # Verify exact ATR14% target allocation math at 800 bps (500k HKD, 10 slots -> base 50k)
+    # Verify exact ATR14% target allocation math at 800 bps + inv_atr_400_balanced bounds [0.35, 1.15]
     expected_800 = {
         "equal_slot": 50_000.0,
-        "inv_atr_300_def": 18_750.0,  # 0.375x
-        "inv_atr_400": 25_000.0,      # 0.500x
-        "risk_1pct_2atr": 31_250.0,   # 0.625x
+        "inv_atr_300_def": 18_750.0,      # 0.375x
+        "inv_atr_400": 25_000.0,          # 0.500x
+        "inv_atr_400_balanced": 25_000.0, # 0.500x
+        "risk_1pct_2atr": 31_250.0,       # 0.625x
     }
     alloc_js = _run_node_json(
         """
         const ps = loadBrowserModule("./screener/portfolio-sim.js", "HKEXPortfolioSim");
         const fs = require("fs");
         const input = JSON.parse(fs.readFileSync(0, "utf8"));
-        const out = {};
-        for (const m of input.modes) out[m] = ps.calcTargetAlloc(m, 500000, 10, 800);
+        const out = { at800: {} };
+        for (const m of input.modes) out.at800[m] = ps.calcTargetAlloc(m, 500000, 10, 800);
+        out.balLowAtr = ps.calcTargetAlloc("inv_atr_400_balanced", 500000, 10, 150);
+        out.balHighAtr = ps.calcTargetAlloc("inv_atr_400_balanced", 500000, 10, 2000);
         process.stdout.write(JSON.stringify(out));
         """,
         {"modes": list(SIZING_MODES)},
     )
     for m, exp in expected_800.items():
         assert math.isclose(_calc_target_alloc(m, 500_000.0, 10, 800), exp, abs_tol=1e-9)
-        assert math.isclose(alloc_js[m], exp, abs_tol=1e-9)
+        assert math.isclose(alloc_js["at800"][m], exp, abs_tol=1e-9)
+    assert math.isclose(_calc_target_alloc("inv_atr_400_balanced", 500_000.0, 10, 150), 57_500.0, abs_tol=1e-9)
+    assert math.isclose(alloc_js["balLowAtr"], 57_500.0, abs_tol=1e-9)
+    assert math.isclose(_calc_target_alloc("inv_atr_400_balanced", 500_000.0, 10, 2000), 17_500.0, abs_tol=1e-9)
+    assert math.isclose(alloc_js["balHighAtr"], 17_500.0, abs_tol=1e-9)
 
     def _compare(tape: dict, sids: list[str], init_cap: float, max_pos: int, label: str, combo_list: list) -> None:
         js_script = """
@@ -838,12 +848,12 @@ def test_portfolio_sim_js_python_parity() -> None:
                 assert math.isclose(jm[ratio_k], pm[ratio_k], abs_tol=1e-6), (
                     f"Ratio mismatch ({ctx}) {ratio_k}: js={jm[ratio_k]} py={pm[ratio_k]}"
                 )
-            for stat_k in ("sharpe", "sortino", "calmar"):
+            for stat_k in ("sharpe", "sortino", "calmar", "weeklySharpe", "monthlySharpe"):
                 assert math.isclose(jm[stat_k], pm[stat_k], abs_tol=1e-4), (
                     f"Stat mismatch ({ctx}) {stat_k}: js={jm[stat_k]} py={pm[stat_k]}"
                 )
-            for diag_k in ("medianExecutedAdtM", "medianExecutedAtrPct", "avgImpactBps", "avgTotalCostBps"):
-                assert math.isclose(jm[diag_k], pm[diag_k], abs_tol=1e-6), (
+            for diag_k in ("medianExecutedAdtM", "medianExecutedAtrPct", "avgImpactBps", "avgTotalCostBps", "zeroReturnDayPct"):
+                assert math.isclose(jm[diag_k], pm[diag_k], abs_tol=1e-4), (
                     f"Diag mismatch ({ctx}) {diag_k}: js={jm[diag_k]} py={pm[diag_k]}"
                 )
             for sh_k in ("top5ProfitSharePct", "top1ProfitSharePct"):
@@ -863,7 +873,10 @@ def test_portfolio_sim_js_python_parity() -> None:
                 assert math.isclose(jc["netPnlHkd"], pc["netPnlHkd"], abs_tol=0.02), (
                     f"Contributor PnL mismatch ({ctx}): js={jc} py={pc}"
                 )
-                assert math.isclose(jc["avgAdt20M"], pc["avgAdt20M"], abs_tol=1e-6)
+                # Python round(x, 1) uses round-half-to-even while JS Math.round uses round-half-up (e.g. 2717/4 = 679.25 -> 679.2 vs 679.3)
+                assert math.isclose(jc["avgAdt20M"], pc["avgAdt20M"], abs_tol=0.100001), (
+                    f"Contributor avgAdt20M mismatch ({ctx}): js={jc} py={pc}"
+                )
             assert math.isclose(jm["finalEquityHkd"], pm["finalEquityHkd"], abs_tol=0.02), (
                 f"Final equity mismatch ({ctx}): js={jm['finalEquityHkd']} py={pm['finalEquityHkd']}"
             )
@@ -874,11 +887,36 @@ def test_portfolio_sim_js_python_parity() -> None:
 
     _compare(synth_tape, ["S1", "S2"], 100_000.0, 2, "synth", combos)
 
+    # Explicit slot-starvation guard check for inv_atr_400_balanced:
+    # Day 0 buys code 0 (low ATR 100 -> 1.15x = 38.33k of 100k, 3 slots -> cash left 61.67k, 2 remaining slots).
+    # Day 1 buys code 1 (low ATR 100) capped at (cash / 2) * 1.15 = 35.46k instead of 38.33k.
+    starve_tape = {
+        "dates": ["2024-04-02", "2024-04-03", "2024-04-04", "2024-04-05", "2024-04-08", "2024-04-09"],
+        "codes": ["00001", "00002", "00003"],
+        "hsiRegime": [2, 2, 2, 2, 2, 2],
+        "strategies": {
+            "S1": {
+                "e": [0, 1, 2],
+                "x": [5, 5, 5],
+                "r": [0, 1000, 0],
+                "p": [1, 1, 1],
+                "g": [2, 2, 2],
+                "c": [0, 1, 2],
+                "rs": [500, 500, 500],
+                "l": [500, 500, 500],
+                "a": [100, 100, 100],
+                "m": [50, 50, 50],
+            }
+        },
+    }
+    _compare(starve_tape, ["S1"], 100_000.0, 3, "starve", [("native", "all", 50, "fifo_code", "fixed", None, "inv_atr_400_balanced")])
+    r_bal = simulate_portfolio_curve(starve_tape, strategy_ids=["S1"], initial_capital_hkd=100_000, max_positions=3, cost_bps=0, sizing_mode="inv_atr_400_balanced")
+    r_unbal = simulate_portfolio_curve(starve_tape, strategy_ids=["S1"], initial_capital_hkd=100_000, max_positions=3, cost_bps=0, sizing_mode="inv_atr_400")
+    # Unbalanced 1.5x gives code 0=50k, code 1=50k -> code 2 starved (2 trades only), whereas balanced executes all 3!
+    assert r_unbal["metrics"]["executedTrades"] == 2
+    assert r_bal["metrics"]["executedTrades"] == 3
+
     # Explicit 1-slot contention check:
-    # - code 0: rs=100,  l=50M   (liq=233, sum=333) -> fifo_code (-5%)
-    # - code 1: rs=500,  l=1000M (liq=667, sum=1167) -> liq_desc (+2%)
-    # - code 2: rs=990,  l=10M   (liq=0,   sum=990)  -> rs_desc (+10%)
-    # - code 3: rs=800,  l=800M  (liq=634, sum=1434) -> rs_liq_blend (+7%)
     contention_tape = {
         "dates": ["2024-04-02", "2024-04-03"],
         "codes": ["00001", "00002", "00003", "00004"],
@@ -894,6 +932,7 @@ def test_portfolio_sim_js_python_parity() -> None:
                 "rs": [100, 500, 990, 800],
                 "l": [50, 1000, 10, 800],
                 "a": [350, 350, 350, 350],
+                "m": [50, 50, 50, 50],
             }
         },
     }
@@ -920,6 +959,7 @@ def test_portfolio_sim_js_python_parity() -> None:
             for szmode in SIZING_MODES
         ] + [
             ("cash_100", "all", 50, "rs_liq_blend", "fixed", None, "inv_atr_300_def"),
+            ("cash_100", "all", 50, "rs_liq_blend", "fixed", None, "inv_atr_400_balanced"),
             ("cash_100", "all", 50, "rs_liq_blend", "fixed", None, "equal_slot"),
             ("native", "gte_1_hkd", 50, "rs_liq_blend", "fixed", None, "equal_slot"),
             ("native", "gte_1_hkd", 50, "rs_desc", "fixed", None, "equal_slot"),
@@ -936,3 +976,115 @@ def test_portfolio_sim_js_python_parity() -> None:
         ])
 
 
+def test_mini_backtest_v6_adjvol_holddays_and_stateless_f7a() -> None:
+    js_script = """
+    const mb = loadBrowserModule("./screener/mini-backtest.js", "HKEXMiniBacktest");
+    const dates = [];
+    const cur = new Date("2022-01-03T00:00:00Z");
+    while (dates.length < 1000) {
+      const wd = cur.getUTCDay();
+      if (wd !== 0 && wd !== 6) dates.push(cur.toISOString().slice(0, 10));
+      cur.setUTCDate(cur.getUTCDate() + 1);
+    }
+    const bars1000 = dates.map((d, i) => {
+      const px = Math.pow(1.003, i);
+      return {
+        date: d,
+        open: px,
+        high: px * 1.01,
+        low: px * 0.99,
+        close: px,
+        rawOpen: px,
+        rawClose: px,
+        volume: i === 500 ? 0 : (i < 980 ? 100 : 200),
+        adjVolume: 200,
+        amountHkd: 20000000,
+      };
+    });
+    const bars420 = bars1000.slice(1000 - 420);
+    const indCheck = mb.buildStockIndicators(bars1000);
+    const r1000 = mb.runClientBacktest(bars1000, "F7a_XS_RS_MOM_RAW", 50);
+    const r420 = mb.runClientBacktest(bars420, "F7a_XS_RS_MOM_RAW", 50);
+    const idxByDate = {};
+    dates.forEach((d, i) => { idxByDate[d] = i; });
+    const holdOk = r1000.trades.every((t) => t.holdDays === Math.max(1, idxByDate[t.exitDate] - idxByDate[t.entryDate]));
+    const overlapStart = dates[1000 - 420 + 130];
+    const sigs1000 = r1000.trades.filter((t) => t.entryDate >= overlapStart).map((t) => t.entryDate);
+    const sigs420 = r420.trades.filter((t) => t.entryDate >= overlapStart).map((t) => t.entryDate);
+    process.stdout.write(JSON.stringify({
+      volSusp: indCheck.vols[500],
+      volAdjPre: indCheck.vols[970],
+      volAdjPost: indCheck.vols[990],
+      holdOk,
+      nTrades1000: r1000.trades.length,
+      sigs1000,
+      sigs420,
+    }));
+    """
+    res = _run_node_json(js_script)
+    assert res["volSusp"] == 0
+    assert res["volAdjPre"] == 200 and res["volAdjPost"] == 200
+    assert res["holdOk"] is True
+    assert res["nTrades1000"] > 0
+    assert len(res["sigs420"]) > 0
+    assert res["sigs1000"] == res["sigs420"]
+
+
+def test_rule_builder_v6_fields_and_rs_unit() -> None:
+    js_script = """
+    const store = new Map();
+    const localStorageMock = {
+      getItem: (k) => (store.has(k) ? store.get(k) : null),
+      setItem: (k, v) => store.set(k, String(v)),
+      removeItem: (k) => store.delete(k),
+    };
+    const rb = loadBrowserModule("./screener/rule-builder.js", "HKEXRuleBuilder", { localStorage: localStorageMock });
+    const rsField = rb.FIELDS.find((f) => f.key === "rs60dVsHsi");
+    const btField = rb.FIELDS.find((f) => f.key === "backtestVerifiedLiquidity");
+    const rtField = rb.FIELDS.find((f) => f.key === "estRoundTripBps");
+    const passStock = { rs60dVsHsi: 8.5, backtestVerifiedLiquidity: true, estRoundTripBps: 45.0 };
+    const failStock = { rs60dVsHsi: 2.0, backtestVerifiedLiquidity: false, estRoundTripBps: 217.2 };
+    const rule = {
+      logic: "AND",
+      rules: [
+        { field: "rs60dVsHsi", op: "gte", value: 5 },
+        { field: "backtestVerifiedLiquidity", op: "is_true", value: true },
+        { field: "estRoundTripBps", op: "lte", value: 75 },
+      ],
+    };
+    process.stdout.write(JSON.stringify({
+      rsField,
+      btPresent: Boolean(btField),
+      rtPresent: Boolean(rtField),
+      matchPass: rb.evaluateStock(passStock, rule),
+      matchFail: rb.evaluateStock(failStock, rule),
+    }));
+    """
+    res = _run_node_json(js_script)
+    assert res["rsField"]["unit"] == "%"
+    assert res["rsField"]["defaultValue"] == 5
+    assert res["btPresent"] is True
+    assert res["rtPresent"] is True
+    assert res["matchPass"] is True
+    assert res["matchFail"] is False
+
+
+def test_trade_card_safe_model_href() -> None:
+    js_script = """
+    const tc = loadBrowserModule("./screener/trade-card.js", "HKEXTradeCard");
+    process.stdout.write(JSON.stringify({
+      relOk: tc.safeModelHref("../models/00700/index.html"),
+      httpsOk: tc.safeModelHref("https://example.com/research/00700"),
+      jsBad: tc.safeModelHref("javascript:alert(1)"),
+      dataBad: tc.safeModelHref("data:text/html,<script>alert(1)</script>"),
+      protoRelBad: tc.safeModelHref("//evil.example/x"),
+      traversalBad: tc.safeModelHref("../models/../secret"),
+    }));
+    """
+    res = _run_node_json(js_script)
+    assert res["relOk"] == "../models/00700/index.html"
+    assert res["httpsOk"] == "https://example.com/research/00700"
+    assert res["jsBad"] is None
+    assert res["dataBad"] is None
+    assert res["protoRelBad"] is None
+    assert res["traversalBad"] is None

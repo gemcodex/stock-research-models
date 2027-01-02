@@ -44,7 +44,7 @@
     { key: "pocketPivot", label: "口袋支點放量訊號", type: "boolean", group: "量價與多週期", defaultOp: "is_true", defaultValue: true },
     { key: "obv60dHigh", label: "OBV 創 60 日新高", type: "boolean", group: "量價與多週期", defaultOp: "is_true", defaultValue: true },
     { key: "weeklyBull", label: "週線趨勢向上", type: "boolean", group: "量價與多週期", defaultOp: "is_true", defaultValue: true },
-    { key: "rs60dVsHsi", label: "相對恒指 60 日超額強弱", type: "number", group: "動能與指標", step: 0.01, defaultOp: "gt", defaultValue: 0.05 },
+    { key: "rs60dVsHsi", label: "相對恒指 60 日超額強弱（%）", type: "number", group: "動能與指標", unit: "%", step: 1, defaultOp: "gt", defaultValue: 5 },
     { key: "volRatio20", label: "成交量／20 日均量（倍）", type: "number", group: "量價與多週期", unit: "倍", step: 0.1, defaultOp: "gte", defaultValue: 1.5 },
     { key: "topDivWarning", label: "頂背馳避雷警示（RSI v2）", type: "boolean", group: "風險盾與資格", defaultOp: "is_false", defaultValue: false },
     { key: "bottomDivSignal", label: "底背馳訊號（RSI v2）", type: "boolean", group: "風險盾與資格", defaultOp: "is_true", defaultValue: true },
@@ -59,6 +59,8 @@
     { key: "sbNetInflow1dM", label: "南向 1 日淨流入估算（百萬港元）", type: "number", group: "南向資金流", unit: "百萬港元", step: 10, defaultOp: "gt", defaultValue: 0 },
     { key: "sbNetInflow5dM", label: "南向 5 日淨流入估算（百萬港元）", type: "number", group: "南向資金流", unit: "百萬港元", step: 50, defaultOp: "gt", defaultValue: 0 },
     { key: "triggeredFamilies", label: "觸發策略家族（F1–F7）", type: "array", group: "策略訊號", options: FAMILY_OPTIONS, defaultOp: "contains_any", defaultValue: ["F1", "F7"] },
+    { key: "backtestVerifiedLiquidity", label: "符合回測流動門檻（滯後20日均額 ≥ 1,000萬港元）", type: "boolean", group: "價格與流動性", defaultOp: "is_true", defaultValue: true },
+    { key: "estRoundTripBps", label: "預估雙邊真實摩擦成本（bps）", type: "number", group: "價格與流動性", unit: "bps", step: 10, defaultOp: "lte", defaultValue: 75 },
   ];
 
   const FIELD_MAP = new Map(FIELDS.map((f) => [f.key, f]));

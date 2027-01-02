@@ -595,6 +595,32 @@ def validate_daily_payload(
         )
 
 
+_SPLIT_ACTION_TOKENS = (
+    "split",
+    "consolidat",
+    "bonus",
+    "rights",
+    "送",
+    "轉",
+    "合股",
+    "拆細",
+    "供股",
+)
+
+
+def _has_share_split_event(bar_slice: Any) -> bool:
+    """Return True if any bar reflects a split, consolidation, bonus, or rights event."""
+    for b in bar_slice:
+        raw_step = getattr(b, "share_step", 1.0)
+        if abs(float(1.0 if raw_step is None else raw_step) - 1.0) > 1e-6:
+            return True
+        if bool(getattr(b, "has_corp_action", False)):
+            note = (getattr(b, "action_note", "") or "").lower()
+            if any(tok in note for tok in _SPLIT_ACTION_TOKENS):
+                return True
+    return False
+
+
 def _process_single_stock(
     info: dict[str, Any],
     raw_bars: list[RawBar],
@@ -650,6 +676,17 @@ def _process_single_stock(
     avg_to_20m = _clean_float(avg_to_20d_exact / 1_000_000.0, 2) or 0.0
     liq_tier = _classify_liquidity_tier(avg_to_20d_exact)
 
+    lagged_slice = raw_bars[-21:-1] if len(raw_bars) >= 2 else []
+    lagged_adt20_exact = (
+        (sum(float(b.amount_hkd) for b in lagged_slice) / len(lagged_slice))
+        if lagged_slice
+        else 0.0
+    )
+    lagged_avg_to_20m = _clean_float(lagged_adt20_exact / 1_000_000.0, 2) or 0.0
+    backtest_verified_liq = bool(
+        (not is_stale) and len(lagged_slice) >= 20 and lagged_adt20_exact >= MIN_AVG_TURNOVER_20D_HKD
+    )
+
     is_sub1 = bool(raw_close_exact is not None and 0 < raw_close_exact < 1.0)
     is_liq10m = bool((not is_stale) and avg_to_20d_exact >= MIN_AVG_TURNOVER_20D_HKD)
     price_tier = classify_price_tier(raw_close_exact) if raw_close_exact is not None else "lt_1_hkd"
@@ -662,9 +699,12 @@ def _process_single_stock(
 
     tick_size: float | None = None
     tick_size_pct: float | None = None
+    est_rt_bps: float | None = None
     if raw_close_exact is not None and raw_close_exact > 0:
         tick_size = get_tick_size_2026(raw_close_exact)
         tick_size_pct = _clean_float((tick_size / raw_close_exact) * 100.0, 4)
+        if tick_size is not None:
+            est_rt_bps = _clean_float(22.54 + 6.0 + (tick_size / raw_close_exact) * 10_000.0, 1)
 
     mcap_yi = _clean_float(info.get("mcapYi"), 2)
     mcap_tier = classify_mcap_tier(mcap_yi)
@@ -788,9 +828,9 @@ def _process_single_stock(
     if sb_ccass and raw_close_exact is not None and raw_close_exact > 0:
         d1 = sb_ccass.get("deltaShares1d")
         d5 = sb_ccass.get("deltaShares5d")
-        if isinstance(d1, (int, float)):
+        if isinstance(d1, (int, float)) and not _has_share_split_event(adj_bars[-2:]):
             sb_net_1d_m = _clean_float((d1 * raw_close_exact) / 1_000_000.0, 2)
-        if isinstance(d5, (int, float)):
+        if isinstance(d5, (int, float)) and not _has_share_split_event(adj_bars[-6:]):
             sb_net_5d_m = _clean_float((d5 * raw_close_exact) / 1_000_000.0, 2)
     sb_top_net_m = _clean_float(sb_top.get("netM"), 2) if sb_top else None
 
@@ -805,11 +845,14 @@ def _process_single_stock(
         "priceTier": price_tier,
         "avgTurnover20dHkd": avg_to_20d_hkd,
         "avgTo20M": avg_to_20m,
+        "laggedAvgTo20M": lagged_avg_to_20m,
+        "backtestVerifiedLiquidity": backtest_verified_liq,
         "liquidityTier": liq_tier,
         "lot": lot,
         "lotEntryCostHkd": lot_entry_cost_hkd,
         "tickSize": tick_size,
         "tickSizePct": tick_size_pct,
+        "estRoundTripBps": est_rt_bps,
         "shortSell": bool(info.get("shortSell", False)),
         "mcapYi": mcap_yi,
         "mcapTier": mcap_tier,
@@ -1139,6 +1182,13 @@ def build_daily_screener(
             except Exception as exc:
                 print(f"[archive] sibling read warning: {exc}", flush=True)
 
+    backtest_verified_trigger_count = sum(
+        1 for r in stock_rows if len(r["triggeredStrategies"]) > 0 and bool(r["backtestVerifiedLiquidity"])
+    )
+    exploratory_illiquid_trigger_count = sum(
+        1 for r in stock_rows if len(r["triggeredStrategies"]) > 0 and not bool(r["backtestVerifiedLiquidity"])
+    )
+
     generated_at_hkt = datetime.datetime.now(HKT).strftime("%Y-%m-%d %H:%M HKT")
     payload: dict[str, Any] = {
         "meta": {
@@ -1152,6 +1202,8 @@ def build_daily_screener(
             "staleCount": stale_count,
             "sub1HkdCount": sub1_hkd_count,
             "liquid10mCount": liquid_10m_count,
+            "backtestVerifiedTriggerCount": backtest_verified_trigger_count,
+            "exploratoryIlliquidTriggerCount": exploratory_illiquid_trigger_count,
             "southboundEligibleCount": sb_eligible_count,
             "delistedArchiveCount": delisted_archive_count,
             "minAvgTurnover20dHkd": MIN_AVG_TURNOVER_20D_HKD,

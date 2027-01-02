@@ -621,6 +621,21 @@
     return /^https?:\/\//i.test(u) || /^\.\.\//.test(u) || /^\.\//.test(u) || /^\/(?!\/)/.test(u);
   }
 
+  function safeModelHref(raw) {
+    if (typeof raw !== "string") return null;
+    const u = raw.trim();
+    if (!u) return null;
+    if (/^(\.\.\/models\/|\.\/models\/)[A-Za-z0-9_./-]+$/.test(u)) {
+      const rest = u.replace(/^(\.\.\/models\/|\.\/models\/)/, "");
+      if (rest.includes("..")) return null;
+      return u;
+    }
+    if (/^https:\/\/[A-Za-z0-9.-]+\//.test(u)) {
+      return u;
+    }
+    return null;
+  }
+
   function buildDeepLinks(stock) {
     const s = stock || {};
     const code5 = normalizeCode5(s.code || s.id || "");
@@ -634,8 +649,9 @@
       rsiDivergence: `../rsi-divergence/index.html?code=${code5}`,
       modelLink: null,
     };
-    if (s.modelLink && isSafeHref(s.modelLink)) {
-      links.modelLink = s.modelLink;
+    const safeLink = safeModelHref(s.modelLink);
+    if (safeLink) {
+      links.modelLink = safeLink;
     }
     return links;
   }
@@ -1088,6 +1104,7 @@
     calcBoardLotSizing,
     formatHkdPrice,
     formatHkdAmount,
+    safeModelHref,
     buildDeepLinks,
     renderTradeCard,
   };

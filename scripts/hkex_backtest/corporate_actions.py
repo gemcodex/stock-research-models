@@ -189,6 +189,8 @@ class AdjustedBar:
     cum_factor: float
     has_corp_action: bool = False
     action_note: str = ""
+    turnover_pct: float = 0.0
+    share_step: float = 1.0
 
 
 @dataclass
@@ -719,6 +721,8 @@ def build_multiplicative_adjusted_bars(
                 cum_factor=fac,
                 has_corp_action=has_ca[i],
                 action_note=" | ".join(notes[i]),
+                turnover_pct=float(getattr(bar, "turnover_pct", 0.0) or 0.0),
+                share_step=float(share_steps[i]),
             )
         )
 
