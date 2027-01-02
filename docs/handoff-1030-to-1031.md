@@ -39,7 +39,7 @@
 | v5 開發分支與 PR | 分支 `feat/hkex-quant-screener-v5`（切自 `bf7f371`）；PR #10 待審閱（`open`、`mergeable: clean`，主提交 `a8b1228610bf77a6de5d2babfac511f1719fcff6`，絕不自動合併 `main`） |
 | v5 數據檔案體積 | `data/hkex-backtest-summary.json`（`378,688` bytes，含 `8` 筆 rank＋`20` 筆 scalability＋`20` 筆 sizing 稽核）；`data/hkex-portfolio-oos-trades.json`（`2,866,155` bytes = `2.73 MB < 4 MB`，`schemaVersion: "1.3.0"`） |
 | Node 24 工作流暫存 | `docs/workflow-v2-node24.yml`（每日篩選器 `@v7`）及 `docs/workflow-v5-quarterly-backtest.yml`（季度 8 年回測 `@v7`，待 Don 於具 `workflow` scope 環境套用） |
-| Drive 交接資料夾與檔案 | 資料夾 `17GGeNXSa3N4bfbhWT3Frf259l7BrFi_t`；`00_`（`1MVfFmlNpklBi2tdK-X5j7OaE6L1Y4ASP`）；`12_` 同步誌（`1Wak1HFQ3gOH8dZ7caZyXxfxGHM2n2uwR`，追加 `**19、**`） |
+| Drive 交接資料夾與檔案 | 資料夾 `17GGeNXSa3N4bfbhWT3Frf259l7BrFi_t`；`00_`（`1MVfFmlNpklBi2tdK-X5j7OaE6L1Y4ASP`）；`12_` 同步誌（`1Wak1HFQ3gOH8dZ7caZyXxfxGHM2n2uwR`，追加 `**21、**`） |
 
 表註：`01_` 至 `05_` 歷史藍圖、報告與快照完整保留未刪改；未授權倉庫均未觸碰。
 
@@ -98,7 +98,7 @@
 
 | 交付欄位 | 本輪實況紀錄 |
 | :--- | :--- |
-| 日期時間（香港） | 2027-01-02 05:37 HKT |
+| 日期時間（香港） | 2027-01-02 10:42 HKT |
 | 帳戶與階段 | `anthonylam1031@gmail.com`（1031 角色；`gdrive` CLI 通道為 `anthonylam1030@gmail.com`）｜Phase 1 v4 PR #8 合併上線驗證完畢；Phase 2 v5 開發實證完畢並開立 PR #10（不自動合併） |
 | 現行檔版本 | 線上 `main`：PR #8 Merge `bf7f371462cf06c66f37d7774babb90eec5cffbb`；v5 分支 `feat/hkex-quant-screener-v5`（切自 `bf7f371`，PR #10 主提交 `a8b1228610bf77a6de5d2babfac511f1719fcff6`） |
 | 改動分頁及格位 | v5 共 12 檔：`engine.py`、`portfolio.py`、`run_hkex_backtest.py`、`portfolio-sim.js`、`screener.css`、`hkex-backtest-summary.json`、`hkex-portfolio-oos-trades.json`、`tests/` 3 檔、`docs/workflow-v5-quarterly-backtest.yml` 與本檔；零改動 `.github/workflows/`、`rsi-divergence/`、`models/`、`screener.js`、`indicators.js`、`hkex-screener-daily.json` |
@@ -114,7 +114,7 @@
 
 ## 九、交回
 
-**12、後續接手指引**：請勿自動合併 v5 PR #10 至 `main`；任何帳戶後續接手時請先讀本檔 `00_`（`1MVfFmlNpklBi2tdK-X5j7OaE6L1Y4ASP`）、`12_HKEX與跨項目_對話同步誌.md`（`1Wak1HFQ3gOH8dZ7caZyXxfxGHM2n2uwR`）第 `**19、**` 條及 v5 PR #10 審閱意見，並嚴守 6A 三檔零觸碰。
+**12、後續接手指引**：請勿自動合併 v5 PR #10 至 `main`；任何帳戶後續接手時請先讀本檔 `00_`（`1MVfFmlNpklBi2tdK-X5j7OaE6L1Y4ASP`）、`12_HKEX與跨項目_對話同步誌.md`（`1Wak1HFQ3gOH8dZ7caZyXxfxGHM2n2uwR`）第 `**21、**` 條及 v5 PR #10 審閱意見，並嚴守 6A 三檔零觸碰。
 
 ---
 
