@@ -840,3 +840,17 @@ def test_engine_delisted_last_bar_and_rank_fields() -> None:
     assert by_code["00700"].exit_reason == "end_of_data"
     assert by_code["03333"].signal_adt20_m == pytest.approx(25.0, abs=0.01)
     assert 0 <= by_code["03333"].signal_rs_pct <= 1000
+    assert by_code["03333"].signal_atr14_bps == 400
+
+
+def test_workflow_v5_quarterly_template() -> None:
+    wf_path = REPO_ROOT / "docs" / "workflow-v5-quarterly-backtest.yml"
+    assert wf_path.is_file(), "Missing docs/workflow-v5-quarterly-backtest.yml"
+    text = wf_path.read_text(encoding="utf-8")
+    assert "actions/checkout@v7" in text
+    assert "actions/setup-python@v7" in text
+    assert "--include-delisted-archive data/hkex-delisted-archive.json" in text
+    assert "survivorshipMitigated" in text
+    assert 'schemaVersion") == "1.3.0"' in text
+    assert chr(36) not in text or "RUNNER_TEMP" in text
+

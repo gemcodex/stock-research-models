@@ -8,13 +8,16 @@ NAV (no synthetic intratrade interpolation), strict 2A default (includes < 1 HKD
 from __future__ import annotations
 
 import datetime
+import json
 import math
+from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 PRICE_TIER_ENUM: tuple[str, ...] = ("lt_1_hkd", "1_to_5_hkd", "5_to_20_hkd", "gte_20_hkd")
 REGIME_ENUM: tuple[str, ...] = ("bear", "sideways", "bull")
 RANK_MODES: tuple[str, ...] = ("rs_liq_blend", "rs_desc", "liq_desc", "fifo_code")
 IMPACT_MODES: tuple[str, ...] = ("fixed", "sqrt_hkex", "sqrt_stress")
+SIZING_MODES: tuple[str, ...] = ("equal_slot", "inv_atr_400", "inv_atr_300_def", "risk_1pct_2atr")
 DEFAULT_ALPHA_TOP4: tuple[str, ...] = (
     "F7b_RS_NEW_HIGH",
     "F1b_MINERVINI_S2_RG",
@@ -145,6 +148,7 @@ def build_portfolio_oos_tape(
         c_arr: list[int] = []
         rs_arr: list[int] = []
         l_arr: list[int] = []
+        a_arr: list[int] = []
 
         oos_trades = [tr for tr in _field(res, "trades", []) if _field(tr, "split") == "OOS"]
         oos_trades.sort(
@@ -171,6 +175,9 @@ def build_portfolio_oos_tape(
             reg = str(_field(tr, "regime", "sideways"))
             rs_val = max(0, min(1000, int(round(float(_field(tr, "signal_rs_pct", 500))))))
             liq_val = max(0, int(round(float(_field(tr, "signal_adt20_m", 0.0)))))
+            atr_raw = _field(tr, "signal_atr14_bps", 350)
+            atr_f = float(atr_raw) if isinstance(atr_raw, (int, float)) and math.isfinite(atr_raw) else 350.0
+            atr_val = max(25, min(3000, int(math.floor(atr_f + 0.5))))
             e_arr.append(ei)
             x_arr.append(xi)
             r_arr.append(int(round(gross_ret * 10_000.0)))
@@ -179,6 +186,7 @@ def build_portfolio_oos_tape(
             c_arr.append(code_idx_map[code])
             rs_arr.append(rs_val)
             l_arr.append(liq_val)
+            a_arr.append(atr_val)
 
         strategies_out[sid] = {
             "e": e_arr,
@@ -189,12 +197,13 @@ def build_portfolio_oos_tape(
             "c": c_arr,
             "rs": rs_arr,
             "l": l_arr,
+            "a": a_arr,
         }
         total_oos_trades += len(e_arr)
 
     return {
         "meta": {
-            "schemaVersion": "1.2.0",
+            "schemaVersion": "1.3.0",
             "oosStart": oos_start,
             "oosEnd": oos_end,
             "tradingDays": len(dates),
@@ -204,6 +213,7 @@ def build_portfolio_oos_tape(
             "regimeEnum": list(REGIME_ENUM),
             "rankModes": list(RANK_MODES),
             "impactModes": list(IMPACT_MODES),
+            "sizingModes": list(SIZING_MODES),
             "returnUnit": "gross_bps",
             "accountingBasis": "realized_on_exit_book_nav",
             "minPriceHkd": None,
@@ -231,6 +241,18 @@ def _calc_impact_bps(impact_mode: str, alloc_hkd: float, adt_hkd: float) -> floa
     return 0.0
 
 
+def _calc_target_alloc(sizing_mode: str, book_eq: float, max_pos: int, atr_bps: int) -> float:
+    base_slot = book_eq / max_pos
+    if sizing_mode == "inv_atr_400":
+        return base_slot * max(0.25, min(1.50, 400.0 / max(50.0, float(atr_bps))))
+    if sizing_mode == "inv_atr_300_def":
+        return base_slot * max(0.25, min(1.00, 300.0 / max(50.0, float(atr_bps))))
+    if sizing_mode == "risk_1pct_2atr":
+        atr_pct = max(0.005, float(atr_bps) / 10_000.0)
+        return min(base_slot * 1.50, (book_eq * 0.01) / (2.0 * atr_pct))
+    return base_slot
+
+
 def simulate_portfolio_curve(
     tape: Mapping[str, Any],
     *,
@@ -243,6 +265,7 @@ def simulate_portfolio_curve(
     rank_mode: str = "fifo_code",
     impact_mode: str = "fixed",
     max_participation_pct: float | None = None,
+    sizing_mode: str = "equal_slot",
 ) -> dict[str, Any]:
     """Deterministically simulate a zero-leverage slot-constrained OOS portfolio."""
     dates: list[str] = list(tape.get("dates") or [])
@@ -258,14 +281,15 @@ def simulate_portfolio_curve(
     p_flt = price_filter if price_filter in {"all", "gte_1_hkd", "lt_1_hkd"} else "all"
     r_mode = rank_mode if rank_mode in RANK_MODES else "fifo_code"
     imp_mode = impact_mode if impact_mode in IMPACT_MODES else "fixed"
+    sz_mode = sizing_mode if sizing_mode in SIZING_MODES else "equal_slot"
     part_cap_pct: float | None = None
     if isinstance(max_participation_pct, (int, float)) and not isinstance(max_participation_pct, bool):
         f_cap = float(max_participation_pct)
         if math.isfinite(f_cap) and f_cap > 0.0:
             part_cap_pct = f_cap
 
-    # Build day-indexed candidate entries: (s_order, code_idx, exit_idx, gross_ret, rs_val, liq_val)
-    entries_by_day: list[list[tuple[int, int, int, float, int, int]]] = [[] for _ in range(n_days)]
+    # Build day-indexed candidate entries: (s_order, code_idx, exit_idx, gross_ret, rs_val, liq_val, atr_bps)
+    entries_by_day: list[list[tuple[int, int, int, float, int, int, int]]] = [[] for _ in range(n_days)]
     for s_order, sid in enumerate(strategy_ids):
         col = strategies_map.get(sid)
         if not col:
@@ -277,6 +301,7 @@ def simulate_portfolio_curve(
         c_arr = col.get("c") or []
         rs_arr = col.get("rs")
         l_arr = col.get("l")
+        a_arr = col.get("a")
         for idx in range(len(e_arr)):
             ei = int(e_arr[idx])
             if ei < 0 or ei >= n_days:
@@ -294,8 +319,9 @@ def simulate_portfolio_curve(
             ci = int(c_arr[idx])
             rs_val = int(rs_arr[idx]) if (rs_arr is not None and idx < len(rs_arr)) else 500
             liq_val = int(l_arr[idx]) if (l_arr is not None and idx < len(l_arr)) else 0
+            atr_val = int(a_arr[idx]) if (a_arr is not None and idx < len(a_arr)) else 350
             gross_ret = float(r_arr[idx]) / 10_000.0
-            entries_by_day[ei].append((s_order, ci, xi, gross_ret, rs_val, liq_val))
+            entries_by_day[ei].append((s_order, ci, xi, gross_ret, rs_val, liq_val, atr_val))
 
     for d in range(n_days):
         if len(entries_by_day[d]) > 1:
@@ -331,6 +357,7 @@ def simulate_portfolio_curve(
     skipped_bear = 0
     liquidity_capped_trades = 0
     executed_adts: list[int] = []
+    executed_atrs: list[int] = []
     executed_impact_bps: list[float] = []
     by_code: dict[str, dict[str, Any]] = {}
 
@@ -367,7 +394,7 @@ def simulate_portfolio_curve(
             is_bear = hsi_regime[d] == 0
             eff_max_pos = max(1, max_pos // 2) if (overlay == "half_slots" and is_bear) else max_pos
             open_codes = {pos[1] for pos in open_positions}
-            for _, ci, xi, gross_ret, _, liq_v in cands:
+            for _, ci, xi, gross_ret, _, liq_v, atr_v in cands:
                 if ci in open_codes:
                     skipped_dup_code += 1
                     continue
@@ -378,7 +405,8 @@ def simulate_portfolio_curve(
                     skipped_full_slot += 1
                     continue
                 book_eq = cash + sum(pos[2] for pos in open_positions)
-                alloc = min(cash, book_eq / max_pos)
+                target_alloc = _calc_target_alloc(sz_mode, book_eq, max_pos, atr_v)
+                alloc = min(cash, target_alloc)
                 adt_hkd = max(1.0, float(liq_v)) * 1_000_000.0
                 if part_cap_pct is not None and liq_v > 0:
                     cap_alloc = adt_hkd * (part_cap_pct / 100.0)
@@ -394,6 +422,7 @@ def simulate_portfolio_curve(
                 open_codes.add(ci)
                 executed_trades += 1
                 executed_adts.append(liq_v)
+                executed_atrs.append(atr_v)
                 executed_impact_bps.append(extra_bps)
                 if xi <= d:
                     proceeds = alloc * max(0.0, 1.0 + net_ret)
@@ -471,6 +500,17 @@ def simulate_portfolio_curve(
     else:
         median_adt_m = 0.0
 
+    if executed_atrs:
+        s_atrs = sorted(executed_atrs)
+        mid_a = len(s_atrs) // 2
+        if len(s_atrs) % 2 == 0:
+            median_atr_bps = 0.5 * (s_atrs[mid_a - 1] + s_atrs[mid_a])
+        else:
+            median_atr_bps = float(s_atrs[mid_a])
+        median_atr_pct = round(median_atr_bps / 100.0, 2)
+    else:
+        median_atr_pct = 0.0
+
     avg_impact_bps = (
         round(sum(executed_impact_bps) / len(executed_impact_bps), 2)
         if executed_impact_bps
@@ -537,6 +577,7 @@ def simulate_portfolio_curve(
     return {
         "rankMode": r_mode,
         "impactMode": imp_mode,
+        "sizingMode": sz_mode,
         "maxParticipationPct": part_cap_pct,
         "topContributors": top5_contributors,
         "equityHkd": [round(v, 2) for v in equity_hkd],
@@ -561,6 +602,7 @@ def simulate_portfolio_curve(
             "skippedDupCode": int(skipped_dup_code),
             "skippedBear": int(skipped_bear),
             "medianExecutedAdtM": median_adt_m,
+            "medianExecutedAtrPct": median_atr_pct,
             "avgImpactBps": avg_impact_bps,
             "avgTotalCostBps": avg_total_cost_bps,
             "liquidityCappedTrades": int(liquidity_capped_trades),
@@ -571,11 +613,21 @@ def simulate_portfolio_curve(
     }
 
 
-def _pack_audit_row(sim: Mapping[str, Any], *, rank_mode: str, bear_overlay: str, capital_hkd: float, impact_mode: str, max_part_pct: float | None) -> dict[str, Any]:
+def _pack_audit_row(
+    sim: Mapping[str, Any],
+    *,
+    rank_mode: str,
+    bear_overlay: str,
+    capital_hkd: float,
+    impact_mode: str,
+    max_part_pct: float | None,
+    sizing_mode: str = "equal_slot",
+) -> dict[str, Any]:
     sm = sim["metrics"]
     return {
         "rankMode": rank_mode,
         "bearOverlay": bear_overlay,
+        "sizingMode": sizing_mode,
         "initialCapitalHkd": int(round(capital_hkd)),
         "impactMode": impact_mode,
         "maxParticipationPct": max_part_pct,
@@ -587,6 +639,7 @@ def _pack_audit_row(sim: Mapping[str, Any], *, rank_mode: str, bear_overlay: str
         "executedTrades": sm["executedTrades"],
         "skippedFullSlot": sm["skippedFullSlot"],
         "medianExecutedAdtM": sm["medianExecutedAdtM"],
+        "medianExecutedAtrPct": sm["medianExecutedAtrPct"],
         "avgImpactBps": sm["avgImpactBps"],
         "avgTotalCostBps": sm["avgTotalCostBps"],
         "liquidityCappedTrades": sm["liquidityCappedTrades"],
@@ -601,7 +654,7 @@ def build_portfolio_audit_tables(
     *,
     strategy_ids: Sequence[str] = DEFAULT_ALPHA_TOP4,
 ) -> dict[str, Any]:
-    """Compute v4 fixed-cost rank comparison and sqrt market-impact scalability audit tables."""
+    """Compute v4/v5 rank, sqrt market-impact scalability, and causal ATR14% sizing audit tables."""
     rank_audit: dict[str, Any] = {}
     for r_mode in RANK_MODES:
         for ov in ("native", "cash_100"):
@@ -616,6 +669,7 @@ def build_portfolio_audit_tables(
                 rank_mode=r_mode,
                 impact_mode="fixed",
                 max_participation_pct=None,
+                sizing_mode="equal_slot",
             )
             rank_audit[f"{r_mode}__{ov}"] = _pack_audit_row(
                 sim,
@@ -624,6 +678,7 @@ def build_portfolio_audit_tables(
                 capital_hkd=500_000.0,
                 impact_mode="fixed",
                 max_part_pct=None,
+                sizing_mode="equal_slot",
             )
 
     scalability_audit: dict[str, Any] = {}
@@ -641,6 +696,7 @@ def build_portfolio_audit_tables(
                 rank_mode=r_mode,
                 impact_mode="sqrt_hkex",
                 max_participation_pct=None,
+                sizing_mode="equal_slot",
             )
             scalability_audit[f"{cap_tag}__{r_mode}__sqrt_hkex"] = _pack_audit_row(
                 sim,
@@ -649,6 +705,7 @@ def build_portfolio_audit_tables(
                 capital_hkd=cap,
                 impact_mode="sqrt_hkex",
                 max_part_pct=None,
+                sizing_mode="equal_slot",
             )
 
     for r_mode in RANK_MODES:
@@ -663,6 +720,7 @@ def build_portfolio_audit_tables(
             rank_mode=r_mode,
             impact_mode="sqrt_hkex",
             max_participation_pct=2.0,
+            sizing_mode="equal_slot",
         )
         scalability_audit[f"10m__{r_mode}__sqrt_hkex__cap2pct"] = _pack_audit_row(
             sim,
@@ -671,9 +729,116 @@ def build_portfolio_audit_tables(
             capital_hkd=10_000_000.0,
             impact_mode="sqrt_hkex",
             max_part_pct=2.0,
+            sizing_mode="equal_slot",
         )
+
+    sizing_audit: dict[str, Any] = {}
+    sizing_specs = (
+        ("rs_liq_blend", "native"),
+        ("rs_desc", "native"),
+        ("liq_desc", "native"),
+        ("rs_liq_blend", "cash_100"),
+        ("rs_desc", "cash_100"),
+    )
+    for r_mode, ov in sizing_specs:
+        for sz_mode in SIZING_MODES:
+            sim = simulate_portfolio_curve(
+                tape,
+                strategy_ids=strategy_ids,
+                initial_capital_hkd=500_000.0,
+                max_positions=10,
+                cost_bps=50.0,
+                bear_overlay=ov,
+                price_filter="all",
+                rank_mode=r_mode,
+                impact_mode="fixed",
+                max_participation_pct=None,
+                sizing_mode=sz_mode,
+            )
+            sizing_audit[f"{r_mode}__{ov}__{sz_mode}"] = _pack_audit_row(
+                sim,
+                rank_mode=r_mode,
+                bear_overlay=ov,
+                capital_hkd=500_000.0,
+                impact_mode="fixed",
+                max_part_pct=None,
+                sizing_mode=sz_mode,
+            )
 
     return {
         "portfolioRankAudit": rank_audit,
         "portfolioScalabilityAudit": scalability_audit,
+        "portfolioSizingAudit": sizing_audit,
+    }
+
+
+def backfill_tape_atr14_from_cache(tape: dict[str, Any], cache_dir: str | Path) -> dict[str, int]:
+    """Backfill strictly causal signal-day Wilder ATR14% bps column ``a`` from cached 2,000-bar JSONs."""
+    from .corporate_actions import build_multiplicative_adjusted_bars
+    from .data_loader import parse_kline_payload
+    from .indicators import wilder_atr
+
+    root = Path(cache_dir)
+    kline_dir = root if any(root.glob("hk*_2000.json")) else (root / "klines")
+    dates: list[str] = list(tape.get("dates") or [])
+    codes: list[str] = [str(c).zfill(5) for c in (tape.get("codes") or [])]
+
+    atr_by_code_date: dict[int, dict[str, int]] = {}
+    codes_loaded = 0
+    for ci, code in enumerate(codes):
+        p = kline_dir / f"hk{code}_2000.json"
+        if not p.is_file():
+            continue
+        try:
+            payload = json.loads(p.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        raw_bars = parse_kline_payload(payload, code)
+        if not raw_bars:
+            continue
+        adj_bars, _ = build_multiplicative_adjusted_bars(raw_bars)
+        if not adj_bars:
+            continue
+        highs = [float(b.high) for b in adj_bars]
+        lows = [float(b.low) for b in adj_bars]
+        closes = [float(b.close) for b in adj_bars]
+        atr14 = wilder_atr(highs, lows, closes, 14)
+
+        date_map: dict[str, int] = {}
+        last_active_idx = -1
+        for i, bar in enumerate(adj_bars):
+            if last_active_idx >= 0:
+                atr_t = atr14[last_active_idx]
+                c_t = closes[last_active_idx]
+                if atr_t is not None and atr_t > 0.0 and c_t > 0.0:
+                    bps = max(25, min(3000, int(math.floor((atr_t / c_t) * 10_000.0 + 0.5))))
+                    date_map[bar.date] = bps
+            if float(bar.volume) > 0.0:
+                last_active_idx = i
+        atr_by_code_date[ci] = date_map
+        codes_loaded += 1
+
+    exact_hits = 0
+    total_trades = 0
+    for col in (tape.get("strategies") or {}).values():
+        e_arr = col.get("e") or []
+        c_arr = col.get("c") or []
+        a_arr: list[int] = []
+        for idx in range(len(e_arr)):
+            total_trades += 1
+            ei = int(e_arr[idx])
+            ci = int(c_arr[idx])
+            entry_dt = dates[ei] if 0 <= ei < len(dates) else ""
+            hit = atr_by_code_date.get(ci, {}).get(entry_dt)
+            if hit is not None:
+                exact_hits += 1
+                a_arr.append(hit)
+            else:
+                a_arr.append(350)
+        col["a"] = a_arr
+
+    return {
+        "codesLoaded": codes_loaded,
+        "exactHits": exact_hits,
+        "totalTrades": total_trades,
     }

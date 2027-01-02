@@ -687,7 +687,7 @@ def test_rule_builder_southbound_fields() -> None:
 
 
 def test_portfolio_sim_js_python_parity() -> None:
-    from hkex_backtest.portfolio import calc_liq_score_int, simulate_portfolio_curve
+    from hkex_backtest.portfolio import SIZING_MODES, _calc_target_alloc, calc_liq_score_int, simulate_portfolio_curve
 
     synth_tape = {
         "dates": ["2024-04-02", "2024-04-03", "2024-04-04", "2024-04-05", "2024-04-08"],
@@ -703,6 +703,7 @@ def test_portfolio_sim_js_python_parity() -> None:
                 "c": [0, 1, 2, 3, 0],
                 "rs": [500, 300, 950, 400, 600],
                 "l": [20, 800, 100, 50, 300],
+                "a": [200, 800, 400, 600, 300],
             },
             "S2": {
                 "e": [1, 2, 3],
@@ -713,6 +714,7 @@ def test_portfolio_sim_js_python_parity() -> None:
                 "c": [1, 0, 2],
                 "rs": [650, 700, 200],
                 "l": [90, 400, 1200],
+                "a": [500, 300, 750],
             },
         },
     }
@@ -724,15 +726,17 @@ def test_portfolio_sim_js_python_parity() -> None:
         ("sqrt_hkex", 2.0),
     ]
     combos = [
-        (overlay, pfilter, bps, rmode, imode, pcap)
+        (overlay, pfilter, bps, rmode, imode, pcap, szmode)
         for overlay in ("native", "cash_100", "half_slots")
         for pfilter in ("all", "gte_1_hkd", "lt_1_hkd")
         for bps in (50, 75, 100)
         for rmode in ("rs_liq_blend", "rs_desc", "liq_desc", "fifo_code")
         for imode, pcap in impact_combos
+        for szmode in SIZING_MODES
         if (
-            (bps == 50 and imode == "fixed" and pcap is None)
-            or (overlay == "native" and pfilter == "all" and bps == 50)
+            (bps == 50 and imode == "fixed" and pcap is None and szmode == "equal_slot")
+            or (overlay == "native" and pfilter == "all" and bps == 50 and szmode == "equal_slot")
+            or (overlay == "native" and pfilter == "all" and bps == 50 and imode == "fixed" and pcap is None)
         )
     ]
 
@@ -751,12 +755,34 @@ def test_portfolio_sim_js_python_parity() -> None:
         f"calcLiqScoreInt mismatch: js={liq_js} py={[calc_liq_score_int(v) for v in liq_vals]}"
     )
 
+    # Verify exact ATR14% target allocation math at 800 bps (500k HKD, 10 slots -> base 50k)
+    expected_800 = {
+        "equal_slot": 50_000.0,
+        "inv_atr_300_def": 18_750.0,  # 0.375x
+        "inv_atr_400": 25_000.0,      # 0.500x
+        "risk_1pct_2atr": 31_250.0,   # 0.625x
+    }
+    alloc_js = _run_node_json(
+        """
+        const ps = loadBrowserModule("./screener/portfolio-sim.js", "HKEXPortfolioSim");
+        const fs = require("fs");
+        const input = JSON.parse(fs.readFileSync(0, "utf8"));
+        const out = {};
+        for (const m of input.modes) out[m] = ps.calcTargetAlloc(m, 500000, 10, 800);
+        process.stdout.write(JSON.stringify(out));
+        """,
+        {"modes": list(SIZING_MODES)},
+    )
+    for m, exp in expected_800.items():
+        assert math.isclose(_calc_target_alloc(m, 500_000.0, 10, 800), exp, abs_tol=1e-9)
+        assert math.isclose(alloc_js[m], exp, abs_tol=1e-9)
+
     def _compare(tape: dict, sids: list[str], init_cap: float, max_pos: int, label: str, combo_list: list) -> None:
         js_script = """
         const ps = loadBrowserModule("./screener/portfolio-sim.js", "HKEXPortfolioSim");
         const fs = require("fs");
         const input = JSON.parse(fs.readFileSync(0, "utf8"));
-        const out = input.combos.map(([overlay, pfilter, bps, rmode, imode, pcap]) =>
+        const out = input.combos.map(([overlay, pfilter, bps, rmode, imode, pcap, szmode]) =>
           ps.simulatePortfolioCurve(input.tape, {
             strategyIds: input.sids,
             initialCapitalHkd: input.initCap,
@@ -767,6 +793,7 @@ def test_portfolio_sim_js_python_parity() -> None:
             rankMode: rmode,
             impactMode: imode,
             maxParticipationPct: pcap,
+            sizingMode: szmode,
           })
         );
         process.stdout.write(JSON.stringify(out));
@@ -775,7 +802,7 @@ def test_portfolio_sim_js_python_parity() -> None:
             js_script,
             {"tape": tape, "sids": sids, "initCap": init_cap, "maxPos": max_pos, "combos": combo_list},
         )
-        for (overlay, pfilter, bps, rmode, imode, pcap), js_res in zip(combo_list, js_results):
+        for (overlay, pfilter, bps, rmode, imode, pcap, szmode), js_res in zip(combo_list, js_results):
             py_res = simulate_portfolio_curve(
                 tape,
                 strategy_ids=sids,
@@ -787,13 +814,15 @@ def test_portfolio_sim_js_python_parity() -> None:
                 rank_mode=rmode,
                 impact_mode=imode,
                 max_participation_pct=pcap,
+                sizing_mode=szmode,
             )
             assert js_res["rankMode"] == py_res["rankMode"] == rmode
             assert js_res["impactMode"] == py_res["impactMode"] == imode
+            assert js_res["sizingMode"] == py_res["sizingMode"] == szmode
             assert js_res["maxParticipationPct"] == py_res["maxParticipationPct"] == pcap
             jm = js_res["metrics"]
             pm = py_res["metrics"]
-            ctx = f"{label} cap={init_cap} rank={rmode} imp={imode} pcap={pcap} overlay={overlay} price={pfilter} bps={bps}"
+            ctx = f"{label} cap={init_cap} rank={rmode} imp={imode} pcap={pcap} sz={szmode} overlay={overlay} price={pfilter} bps={bps}"
             for cnt_k in (
                 "executedTrades",
                 "closedTrades",
@@ -813,7 +842,7 @@ def test_portfolio_sim_js_python_parity() -> None:
                 assert math.isclose(jm[stat_k], pm[stat_k], abs_tol=1e-4), (
                     f"Stat mismatch ({ctx}) {stat_k}: js={jm[stat_k]} py={pm[stat_k]}"
                 )
-            for diag_k in ("medianExecutedAdtM", "avgImpactBps", "avgTotalCostBps"):
+            for diag_k in ("medianExecutedAdtM", "medianExecutedAtrPct", "avgImpactBps", "avgTotalCostBps"):
                 assert math.isclose(jm[diag_k], pm[diag_k], abs_tol=1e-6), (
                     f"Diag mismatch ({ctx}) {diag_k}: js={jm[diag_k]} py={pm[diag_k]}"
                 )
@@ -864,6 +893,7 @@ def test_portfolio_sim_js_python_parity() -> None:
                 "c": [0, 1, 2, 3],
                 "rs": [100, 500, 990, 800],
                 "l": [50, 1000, 10, 800],
+                "a": [350, 350, 350, 350],
             }
         },
     }
@@ -881,19 +911,28 @@ def test_portfolio_sim_js_python_parity() -> None:
         real_tape = json.loads(real_tape_path.read_text(encoding="utf-8"))
         top4 = ["F7b_RS_NEW_HIGH", "F1b_MINERVINI_S2_RG", "F7a_XS_RS_MOM", "F6b_MTF_WK_RSI50_SQZ"]
         real_combos = [
-            ("native", "all", 50, rmode, imode, pcap)
+            ("native", "all", 50, rmode, imode, pcap, "equal_slot")
             for rmode in ("rs_liq_blend", "rs_desc", "liq_desc", "fifo_code")
             for imode, pcap in impact_combos
         ] + [
-            ("cash_100", "all", 50, "rs_liq_blend", "fixed", None),
-            ("native", "gte_1_hkd", 50, "rs_liq_blend", "fixed", None),
-            ("native", "gte_1_hkd", 50, "rs_desc", "fixed", None),
+            ("native", "all", 50, rmode, "fixed", None, szmode)
+            for rmode in ("rs_liq_blend", "rs_desc", "liq_desc")
+            for szmode in SIZING_MODES
+        ] + [
+            ("cash_100", "all", 50, "rs_liq_blend", "fixed", None, "inv_atr_300_def"),
+            ("cash_100", "all", 50, "rs_liq_blend", "fixed", None, "equal_slot"),
+            ("native", "gte_1_hkd", 50, "rs_liq_blend", "fixed", None, "equal_slot"),
+            ("native", "gte_1_hkd", 50, "rs_desc", "fixed", None, "equal_slot"),
         ]
         _compare(real_tape, top4, 500_000.0, 10, "real_500k", real_combos)
         _compare(real_tape, top4, 10_000_000.0, 10, "real_10m", [
-            ("native", "all", 50, rmode, imode, pcap)
+            ("native", "all", 50, rmode, imode, pcap, "equal_slot")
             for rmode in ("rs_liq_blend", "rs_desc", "liq_desc", "fifo_code")
             for imode, pcap in impact_combos
+        ] + [
+            ("native", "all", 50, rmode, "sqrt_hkex", 2.0, szmode)
+            for rmode in ("rs_liq_blend", "rs_desc")
+            for szmode in SIZING_MODES
         ])
 
 

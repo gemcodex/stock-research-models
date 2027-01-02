@@ -61,6 +61,7 @@
 
   const RANK_MODES = ["rs_liq_blend", "rs_desc", "liq_desc", "fifo_code"];
   const IMPACT_MODES = ["fixed", "sqrt_hkex", "sqrt_stress"];
+  const SIZING_MODES = ["equal_slot", "inv_atr_400", "inv_atr_300_def", "risk_1pct_2atr"];
 
   function calcLiqScoreInt(liqM) {
     const val = isFiniteNum(Number(liqM)) ? Number(liqM) : 10;
@@ -75,6 +76,22 @@
     if (impactMode === "sqrt_hkex") return Math.min(500, 42 * Math.sqrt(part / 0.01));
     if (impactMode === "sqrt_stress") return Math.min(1000, 84 * Math.sqrt(part / 0.01));
     return 0;
+  }
+
+  function calcTargetAlloc(sizingMode, bookEq, maxPos, atrBps) {
+    const baseSlot = bookEq / maxPos;
+    const atrVal = isFiniteNum(Number(atrBps)) ? Number(atrBps) : 350;
+    if (sizingMode === "inv_atr_400") {
+      return baseSlot * Math.max(0.25, Math.min(1.5, 400 / Math.max(50, atrVal)));
+    }
+    if (sizingMode === "inv_atr_300_def") {
+      return baseSlot * Math.max(0.25, Math.min(1.0, 300 / Math.max(50, atrVal)));
+    }
+    if (sizingMode === "risk_1pct_2atr") {
+      const atrPct = Math.max(0.005, atrVal / 10000);
+      return Math.min(baseSlot * 1.5, (bookEq * 0.01) / (2 * atrPct));
+    }
+    return baseSlot;
   }
 
   function simulatePortfolioCurve(tape, options = {}) {
@@ -99,13 +116,14 @@
       : "all";
     const rankMode = RANK_MODES.includes(options.rankMode) ? options.rankMode : "fifo_code";
     const impactMode = IMPACT_MODES.includes(options.impactMode) ? options.impactMode : "fixed";
+    const sizingMode = SIZING_MODES.includes(options.sizingMode) ? options.sizingMode : "equal_slot";
     let partCapPct = null;
     if (options.maxParticipationPct != null && options.maxParticipationPct !== "" && options.maxParticipationPct !== "none") {
       const fCap = Number(options.maxParticipationPct);
       if (Number.isFinite(fCap) && fCap > 0) partCapPct = fCap;
     }
 
-    // Build day-indexed candidate entries: [sOrder, codeIdx, exitIdx, grossRet, rsVal, liqVal]
+    // Build day-indexed candidate entries: [sOrder, codeIdx, exitIdx, grossRet, rsVal, liqVal, atrBps]
     const entriesByDay = new Array(nDays);
     for (let d = 0; d < nDays; d += 1) entriesByDay[d] = [];
 
@@ -120,6 +138,7 @@
       const cArr = col.c || [];
       const rsArr = Array.isArray(col.rs) ? col.rs : null;
       const lArr = Array.isArray(col.l) ? col.l : null;
+      const aArr = Array.isArray(col.a) ? col.a : null;
       for (let i = 0; i < eArr.length; i += 1) {
         const ei = Number(eArr[i]);
         if (!Number.isInteger(ei) || ei < 0 || ei >= nDays) continue;
@@ -132,8 +151,9 @@
         const ci = Number(cArr[i]);
         const rsVal = rsArr && i < rsArr.length ? Number(rsArr[i]) : 500;
         const liqVal = lArr && i < lArr.length ? Number(lArr[i]) : 0;
+        const atrVal = aArr && i < aArr.length ? Number(aArr[i]) : 350;
         const grossRet = Number(rArr[i]) / 10000;
-        entriesByDay[ei].push([sOrder, ci, xi, grossRet, rsVal, liqVal]);
+        entriesByDay[ei].push([sOrder, ci, xi, grossRet, rsVal, liqVal, atrVal]);
       }
     }
 
@@ -191,6 +211,7 @@
     let liquidityCappedTrades = 0;
     let slotSum = 0;
     const executedAdts = [];
+    const executedAtrs = [];
     const executedImpactBps = [];
     const byCode = new Map();
 
@@ -238,6 +259,7 @@
           const xi = cands[k][2];
           const grossRet = cands[k][3];
           const liqV = cands[k][5];
+          const atrV = cands[k][6];
           if (openCodes.has(ci)) {
             skippedDupCode += 1;
             continue;
@@ -253,7 +275,8 @@
           let openAllocSum = 0;
           for (let j = 0; j < openPositions.length; j += 1) openAllocSum += openPositions[j][2];
           const bookEq = cash + openAllocSum;
-          let alloc = Math.min(cash, bookEq / maxPos);
+          const targetAlloc = calcTargetAlloc(sizingMode, bookEq, maxPos, atrV);
+          let alloc = Math.min(cash, targetAlloc);
           const adtHkd = Math.max(1, Number(liqV)) * 1000000;
           if (partCapPct !== null && liqV > 0) {
             const capAlloc = adtHkd * (partCapPct / 100);
@@ -272,6 +295,7 @@
           openCodes.add(ci);
           executedTrades += 1;
           executedAdts.push(liqV);
+          executedAtrs.push(atrV);
           executedImpactBps.push(extraBps);
           if (xi <= d) {
             const proceeds = alloc * Math.max(0, 1 + netRet);
@@ -349,7 +373,7 @@
     for (let d = 0; d < nDays; d += 1) closedTrades += tradesClosedPerDay[d];
     const winRate = closedTrades > 0 ? winningTrades / closedTrades : 0;
 
-    // Liquidity, slippage & top-5 contributor attribution
+    // Liquidity, volatility, slippage & top-5 contributor attribution
     let medianExecutedAdtM = 0;
     if (executedAdts.length > 0) {
       const sAdts = executedAdts.slice().sort((a, b) => a - b);
@@ -357,6 +381,16 @@
       medianExecutedAdtM = sAdts.length % 2 === 0
         ? roundTo(0.5 * (sAdts[mid - 1] + sAdts[mid]), 1)
         : roundTo(Number(sAdts[mid]), 1);
+    }
+
+    let medianExecutedAtrPct = 0;
+    if (executedAtrs.length > 0) {
+      const sAtrs = executedAtrs.slice().sort((a, b) => a - b);
+      const midA = Math.floor(sAtrs.length / 2);
+      const medBps = sAtrs.length % 2 === 0
+        ? 0.5 * (sAtrs[midA - 1] + sAtrs[midA])
+        : Number(sAtrs[midA]);
+      medianExecutedAtrPct = roundTo(medBps / 100, 2);
     }
 
     let impSum = 0;
@@ -422,6 +456,7 @@
     return {
       rankMode,
       impactMode,
+      sizingMode,
       maxParticipationPct: partCapPct,
       topContributors,
       equityHkd: equityHkd.map((v) => roundTo(v, 2)),
@@ -446,6 +481,7 @@
         skippedDupCode,
         skippedBear,
         medianExecutedAdtM,
+        medianExecutedAtrPct,
         avgImpactBps,
         avgTotalCostBps,
         liquidityCappedTrades,
@@ -484,6 +520,7 @@
       priceFilter: "all", // Strict 2A default: includes < 1 HKD
       rankMode: hasRankCols ? "rs_liq_blend" : "fifo_code",
       impactMode: "fixed",
+      sizingMode: "equal_slot",
       maxParticipationPct: null,
       showHsi: true,
       show02800: true,
@@ -582,6 +619,15 @@
                 <option value="5">單倉上限 5%（20日均成交）</option>
               </select>
             </div>
+            <div class="hkex-ps-field">
+              <label for="ps-sizing">倉位波動配置（v5）</label>
+              <select id="ps-sizing" name="sizingMode" class="ctrl-select">
+                <option value="equal_slot"${state.sizingMode === "equal_slot" ? " selected" : ""}>等槽位配置（預設基準）</option>
+                <option value="inv_atr_400">反 ATR 波動平衡（目標 4%）</option>
+                <option value="inv_atr_300_def">反 ATR 防守降回撤（上限 1×）</option>
+                <option value="risk_1pct_2atr">1% 風險預算（2× ATR 止損）</option>
+              </select>
+            </div>
           </div>
           <div class="hkex-ps-bench-row">
             <span class="q-inline-label">基準曲線對照：</span>
@@ -631,6 +677,7 @@
     const elRankMode = containerEl.querySelector("#ps-rank-mode");
     const elImpact = containerEl.querySelector("#ps-impact");
     const elPartCap = containerEl.querySelector("#ps-part-cap");
+    const elSizing = containerEl.querySelector("#ps-sizing");
     const elShowHsi = containerEl.querySelector("#ps-show-hsi");
     const elShow2800 = containerEl.querySelector("#ps-show-2800");
     const elSelCnt = containerEl.querySelector('[data-ps="sel-cnt"]');
@@ -891,6 +938,7 @@
       state.priceFilter = elPrice.value;
       state.rankMode = elRankMode ? elRankMode.value : (hasRankCols ? "rs_liq_blend" : "fifo_code");
       state.impactMode = elImpact ? elImpact.value : "fixed";
+      state.sizingMode = elSizing ? elSizing.value : "equal_slot";
       state.maxParticipationPct = Number.isFinite(partCap) && partCap > 0 ? partCap : null;
       state.showHsi = Boolean(elShowHsi.checked);
       state.show02800 = Boolean(elShow2800.checked);
@@ -904,6 +952,7 @@
         bearOverlay: state.bearOverlay,
         priceFilter: state.priceFilter,
         impactMode: state.impactMode,
+        sizingMode: state.sizingMode,
         maxParticipationPct: state.maxParticipationPct,
       };
       const sim = simulatePortfolioCurve(tape, { ...simOpts, rankMode: state.rankMode });
@@ -929,8 +978,15 @@
           liq_desc: "20 日均成交額優先",
           fifo_code: "代碼順序 FIFO（v2 基準）",
         };
+        const sizingLabels = {
+          equal_slot: "等槽位配置",
+          inv_atr_400: "反 ATR 波動平衡（目標 4%）",
+          inv_atr_300_def: "反 ATR 防守降回撤（上限 1×）",
+          risk_1pct_2atr: "1% 風險預算（2× ATR 止損）",
+        };
+        let diffHtml = "";
         if (state.rankMode === "fifo_code") {
-          elRankDiff.innerHTML = `<span><strong>排隊機制對照：</strong>目前採用 <strong>代碼順序 FIFO（v2 基準）</strong>（累積總回報 ${fmtPct(m.totalReturn, 2, true)} · 最大回撤 -${(m.maxDrawdown * 100).toFixed(2)}% · Sharpe ${m.sharpe.toFixed(2)}）。切換至 RS × 流動性、RS 或成交額優先可即時比較與 FIFO 基準差異。</span>`;
+          diffHtml = `<span><strong>排隊機制對照：</strong>目前採用 <strong>代碼順序 FIFO（v2 基準）</strong>（累積總回報 ${fmtPct(m.totalReturn, 2, true)} · 最大回撤 -${(m.maxDrawdown * 100).toFixed(2)}% · Sharpe ${m.sharpe.toFixed(2)}）。切換至 RS × 流動性、RS 或成交額優先可即時比較與 FIFO 基準差異。</span>`;
         } else {
           const fifoSim = simulatePortfolioCurve(tape, { ...simOpts, rankMode: "fifo_code" });
           const fm = fifoSim.metrics;
@@ -940,13 +996,28 @@
           const retDCls = dRetPp >= 0 ? "up" : "down";
           const mddDCls = dMddPp <= 0 ? "up" : "down";
           const shDCls = dSharpe >= 0 ? "up" : "down";
-          elRankDiff.innerHTML = `<span><strong>排隊機制 A/B 對照（${escHtml(modeLabels[state.rankMode] || state.rankMode)} vs FIFO 基準）：</strong>總回報差異 <strong class="${retDCls}">${dRetPp > 0 ? "+" : ""}${dRetPp.toFixed(2)} pp</strong>（FIFO ${fmtPct(fm.totalReturn, 2, true)}）· 最大回撤差異 <strong class="${mddDCls}">${dMddPp > 0 ? "+" : ""}${dMddPp.toFixed(2)} pp</strong>（FIFO -${(fm.maxDrawdown * 100).toFixed(2)}%）· Sharpe 差異 <strong class="${shDCls}">${dSharpe > 0 ? "+" : ""}${dSharpe.toFixed(2)}</strong></span>`;
+          diffHtml = `<span><strong>排隊機制 A/B 對照（${escHtml(modeLabels[state.rankMode] || state.rankMode)} vs FIFO 基準）：</strong>總回報差異 <strong class="${retDCls}">${dRetPp > 0 ? "+" : ""}${dRetPp.toFixed(2)} pp</strong>（FIFO ${fmtPct(fm.totalReturn, 2, true)}）· 最大回撤差異 <strong class="${mddDCls}">${dMddPp > 0 ? "+" : ""}${dMddPp.toFixed(2)} pp</strong>（FIFO -${(fm.maxDrawdown * 100).toFixed(2)}%）· Sharpe 差異 <strong class="${shDCls}">${dSharpe > 0 ? "+" : ""}${dSharpe.toFixed(2)}</strong></span>`;
         }
+        if (state.sizingMode !== "equal_slot") {
+          const eqSim = simulatePortfolioCurve(tape, { ...simOpts, rankMode: state.rankMode, sizingMode: "equal_slot" });
+          const em = eqSim.metrics;
+          const szRetPp = (m.totalReturn - em.totalReturn) * 100;
+          const szMddPp = (m.maxDrawdown - em.maxDrawdown) * 100;
+          const szSharpe = m.sharpe - em.sharpe;
+          const szRetCls = szRetPp >= 0 ? "up" : "down";
+          const szMddCls = szMddPp <= 0 ? "up" : "down";
+          const szShCls = szSharpe >= 0 ? "up" : "down";
+          diffHtml += `<br /><span><strong>倉位配置對照（${escHtml(sizingLabels[state.sizingMode] || state.sizingMode)} vs 等槽位）：</strong>總回報差異 <strong class="${szRetCls}">${szRetPp > 0 ? "+" : ""}${szRetPp.toFixed(2)} pp</strong>（等槽位 ${fmtPct(em.totalReturn, 2, true)}）· 最大回撤差異 <strong class="${szMddCls}">${szMddPp > 0 ? "+" : ""}${szMddPp.toFixed(2)} pp</strong>（等槽位 -${(em.maxDrawdown * 100).toFixed(2)}%）· Sharpe 差異 <strong class="${szShCls}">${szSharpe > 0 ? "+" : ""}${szSharpe.toFixed(2)}</strong></span>`;
+        }
+        elRankDiff.innerHTML = diffHtml;
       }
 
       if (elDiagBar) {
         const medAdtText = isFiniteNum(m.medianExecutedAdtM) && m.medianExecutedAdtM > 0
           ? `${m.medianExecutedAdtM.toLocaleString("en-US", { maximumFractionDigits: 1 })}M 港元`
+          : "—";
+        const medAtrText = isFiniteNum(m.medianExecutedAtrPct) && m.medianExecutedAtrPct > 0
+          ? `${m.medianExecutedAtrPct.toFixed(2)}%`
           : "—";
         const impNote = m.avgImpactBps > 0 ? `（含 +${m.avgImpactBps.toFixed(1)} bps 衝擊）` : "（無額外衝擊）";
         const capNote = m.liquidityCappedTrades > 0
@@ -963,6 +1034,7 @@
         elDiagBar.innerHTML = `
           <div class="hkex-ps-diag-metrics">
             <span><strong>執行成交中位數 ADT20：</strong>${escHtml(medAdtText)}</span>
+            <span><strong>執行中位數 ATR14：</strong>${escHtml(medAtrText)}</span>
             <span><strong>平均總成本：</strong>${m.avgTotalCostBps.toFixed(1)} bps${escHtml(impNote)}</span>
             ${capNote}
             <span><strong>前 5 大盈利股集中度：</strong>${escHtml(concText)}</span>
@@ -1017,7 +1089,7 @@
     }
 
     [elCap, elSlots].forEach((el) => el.addEventListener("change", recomputeAndRender));
-    [elCost, elBear, elPrice, elRankMode, elImpact, elPartCap, elShowHsi, elShow2800]
+    [elCost, elBear, elPrice, elRankMode, elImpact, elPartCap, elSizing, elShowHsi, elShow2800]
       .filter(Boolean)
       .forEach((el) => el.addEventListener("change", recomputeAndRender));
 
@@ -1064,7 +1136,9 @@
     DEFAULT_ALPHA_TOP4,
     RANK_MODES,
     IMPACT_MODES,
+    SIZING_MODES,
     calcLiqScoreInt,
+    calcTargetAlloc,
     simulatePortfolioCurve,
     renderPortfolioSimulator,
   };

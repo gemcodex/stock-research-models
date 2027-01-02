@@ -35,6 +35,8 @@ from hkex_backtest.indicators import sma
 from hkex_backtest.portfolio import (
     IMPACT_MODES,
     RANK_MODES,
+    SIZING_MODES,
+    backfill_tape_atr14_from_cache,
     build_portfolio_audit_tables,
     build_portfolio_oos_tape,
 )
@@ -532,16 +534,23 @@ def run_backtest(
         if "survivorshipAudit" in summary:
             summary["survivorshipAudit"]["portfolioRankAudit"] = audits["portfolioRankAudit"]
             summary["survivorshipAudit"]["portfolioScalabilityAudit"] = audits["portfolioScalabilityAudit"]
+            summary["survivorshipAudit"]["portfolioSizingAudit"] = audits["portfolioSizingAudit"]
         else:
             summary["portfolioRankAudit"] = audits["portfolioRankAudit"]
             summary["portfolioScalabilityAudit"] = audits["portfolioScalabilityAudit"]
+            summary["portfolioSizingAudit"] = audits["portfolioSizingAudit"]
 
     _atomic_write_json(Path(output_json), summary)
     return summary
 
 
-def refresh_portfolio_audit_only(*, output_json: str, output_portfolio_json: str) -> dict[str, Any]:
-    """Upgrade existing OOS tape metadata to v1.2.0 and refresh v4 portfolio audit tables."""
+def refresh_portfolio_audit_only(
+    *,
+    output_json: str,
+    output_portfolio_json: str,
+    cache_dir: str = DEFAULT_CACHE_DIR,
+) -> dict[str, Any]:
+    """Upgrade existing OOS tape metadata to v1.3.0, backfill ATR14 column, and refresh v5 audit tables."""
     tape_path = Path(output_portfolio_json)
     summary_path = Path(output_json)
     if not tape_path.is_file():
@@ -552,10 +561,27 @@ def refresh_portfolio_audit_only(*, output_json: str, output_portfolio_json: str
     tape = json.loads(tape_path.read_text(encoding="utf-8"))
     summary = json.loads(summary_path.read_text(encoding="utf-8"))
 
+    needs_atr = any(
+        (not isinstance(col.get("a"), list)) or len(col.get("a") or []) != len(col.get("e") or [])
+        for col in (tape.get("strategies") or {}).values()
+    )
+    if needs_atr:
+        stats = backfill_tape_atr14_from_cache(tape, cache_dir)
+        print(
+            f"[stage] backfilled ATR14 codesLoaded={stats['codesLoaded']} "
+            f"exactHits={stats['exactHits']}/{stats['totalTrades']}",
+            flush=True,
+        )
+        if stats["exactHits"] != stats["totalTrades"]:
+            raise RuntimeError(
+                f"ATR14 backfill incomplete: {stats['exactHits']}/{stats['totalTrades']} exact hits"
+            )
+
     tape_meta = tape.setdefault("meta", {})
-    tape_meta["schemaVersion"] = "1.2.0"
+    tape_meta["schemaVersion"] = "1.3.0"
     tape_meta["rankModes"] = list(RANK_MODES)
     tape_meta["impactModes"] = list(IMPACT_MODES)
+    tape_meta["sizingModes"] = list(SIZING_MODES)
     _atomic_write_json(tape_path, tape, compact=True)
 
     audits = build_portfolio_audit_tables(tape)
@@ -563,9 +589,11 @@ def refresh_portfolio_audit_only(*, output_json: str, output_portfolio_json: str
     if isinstance(summary.get("survivorshipAudit"), dict):
         summary["survivorshipAudit"]["portfolioRankAudit"] = audits["portfolioRankAudit"]
         summary["survivorshipAudit"]["portfolioScalabilityAudit"] = audits["portfolioScalabilityAudit"]
+        summary["survivorshipAudit"]["portfolioSizingAudit"] = audits["portfolioSizingAudit"]
     else:
         summary["portfolioRankAudit"] = audits["portfolioRankAudit"]
         summary["portfolioScalabilityAudit"] = audits["portfolioScalabilityAudit"]
+        summary["portfolioSizingAudit"] = audits["portfolioSizingAudit"]
     _atomic_write_json(summary_path, summary)
     return summary
 
@@ -607,7 +635,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--refresh-portfolio-audit-only",
         action="store_true",
-        help="Upgrade existing portfolio tape schemaVersion and recompute v4 audit tables without rerunning full 2,781-stock engine",
+        help="Upgrade existing portfolio tape schemaVersion to 1.3.0, backfill ATR14 column, and recompute v5 audit tables without rerunning full 2,781-stock engine",
     )
     parser.add_argument(
         "--workers",
@@ -633,12 +661,14 @@ def main(argv: list[str] | None = None) -> int:
         summary = refresh_portfolio_audit_only(
             output_json=args.output_json,
             output_portfolio_json=args.output_portfolio_json,
+            cache_dir=args.cache_dir,
         )
         target = summary.get("survivorshipAudit") if isinstance(summary.get("survivorshipAudit"), dict) else summary
         print(
             f"REFRESH_PORTFOLIO_AUDIT_OK "
             f"rank_rows={len(target.get('portfolioRankAudit') or {})} "
             f"scale_rows={len(target.get('portfolioScalabilityAudit') or {})} "
+            f"sizing_rows={len(target.get('portfolioSizingAudit') or {})} "
             f"output={args.output_json}"
         )
         return 0
