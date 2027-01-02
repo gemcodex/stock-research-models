@@ -98,13 +98,34 @@ def classify_hsi_regime(hsi_bars: Sequence[Any]) -> list[str]:
     return out
 
 
+def _extract_adj_vol(b: Any) -> float:
+    """Return split/dilution-adjusted volume when raw volume > 0, else 0.0 for suspensions."""
+    raw_raw = b.get("volume") if isinstance(b, Mapping) else getattr(b, "volume", None)
+    if raw_raw is None or isinstance(raw_raw, bool):
+        raw_v = float(raw_raw) if isinstance(raw_raw, bool) else 0.0
+    else:
+        raw_v = float(raw_raw)
+    if not math.isfinite(raw_v) or raw_v <= 0.0:
+        return 0.0
+    for key in ("adj_volume", "adjVolume"):
+        av = b.get(key) if isinstance(b, Mapping) else getattr(b, key, None)
+        if av is not None and not isinstance(av, bool):
+            try:
+                av_f = float(av)
+            except (TypeError, ValueError):
+                continue
+            if math.isfinite(av_f) and av_f > 0.0:
+                return av_f
+    return raw_v
+
+
 def build_stock_indicators(bars: Sequence[Any]) -> dict[str, Any]:
     """Precompute strictly causal daily & weekly indicator arrays for one stock."""
     opens = [float(_field(b, "open")) for b in bars]
     highs = [float(_field(b, "high")) for b in bars]
     lows = [float(_field(b, "low")) for b in bars]
     closes = [float(_field(b, "close")) for b in bars]
-    vols = [float(_field(b, "volume")) for b in bars]
+    vols = [_extract_adj_vol(b) for b in bars]
     dates = [str(_field(b, "date")) for b in bars]
 
     sma5 = sma(closes, 5)
@@ -529,28 +550,32 @@ def _gen_f7a_xs_rs_mom(stock_ctx: Any, market_ctx: Any = None) -> list[SignalEve
     closes, vols, dates = ind["closes"], ind["vols"], ind["dates"]
     xs_top = market_ctx.get("xs_top_decile_by_date") if isinstance(market_ctx, Mapping) else None
     out: list[SignalEvent] = []
-    last_reb_idx = -999
     if isinstance(xs_top, dict):
         for i in range(125, len(closes)):
-            if vols[i] <= 0 or (i - last_reb_idx) < 20:
+            if vols[i] <= 0:
                 continue
             dt = dates[i]
             top_set = xs_top.get(dt)
             if top_set and code in top_set:
-                last_reb_idx = i
-                out.append(_make_event(code, ind, i, "跨截面RS動能前10%輪動"))
+                prev_dt = dates[i - 1]
+                prev_top = xs_top.get(prev_dt) or ()
+                if dt[:7] != prev_dt[:7] or code not in prev_top:
+                    out.append(_make_event(code, ind, i, "跨截面RS動能前10%輪動"))
         return out
 
     # Single-stock fallback when market_ctx lacks cross-sectional map (e.g. isolated probes)
     hsi_r60 = _hsi_return_map(market_ctx)
     for i in range(125, len(closes)):
-        if vols[i] <= 0 or (i - last_reb_idx) < 20:
+        if vols[i] <= 0:
             continue
         r60_skip5 = closes[i - 5] / closes[i - 65] - 1.0
         bench = hsi_r60.get(dates[i], 0.0)
         if r60_skip5 > bench + 0.08:
-            last_reb_idx = i
-            out.append(_make_event(code, ind, i, "RS動能領先恒指(跳過近5日)", score=r60_skip5 - bench))
+            prev_ok = (i - 1 >= 125) and (
+                closes[i - 6] / closes[i - 66] - 1.0 > hsi_r60.get(dates[i - 1], 0.0) + 0.08
+            )
+            if dates[i][:7] != dates[i - 1][:7] or not prev_ok:
+                out.append(_make_event(code, ind, i, "RS動能領先恒指(跳過近5日)", score=r60_skip5 - bench))
     return out
 
 

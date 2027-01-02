@@ -283,6 +283,14 @@ def verify_desktop(base_url: str, summary: dict[str, Any]) -> list[str]:
         liq_cnt = parse_match_count(page.locator("#q-match-summary").inner_text())
         assert 550 <= liq_cnt <= 700, f"Expected core_10m active count (~632), got {liq_cnt}"
 
+        page.select_option("#q-liq", "bt_verified_10m")
+        page.wait_for_timeout(150)
+        bt_liq_cnt = parse_match_count(page.locator("#q-match-summary").inner_text())
+        assert 550 <= bt_liq_cnt <= liq_cnt, f"Expected bt_verified_10m count (~622 <= {liq_cnt}), got {bt_liq_cnt}"
+
+        page.select_option("#q-liq", "core_10m")
+        page.wait_for_timeout(150)
+
         page.select_option("#q-short", "yes")
         page.wait_for_timeout(150)
         short_cnt = parse_match_count(page.locator("#q-match-summary").inner_text())
@@ -296,6 +304,8 @@ def verify_desktop(base_url: str, summary: dict[str, Any]) -> list[str]:
         page.locator("#q-reset-filters").click()
         page.wait_for_timeout(200)
         assert parse_match_count(page.locator("#q-match-summary").inner_text()) == total_default
+        row_01728_badge_txt = page.locator('#q-tbody tr[data-q-open="01728"]').inner_text()
+        assert "低流動未驗證" in row_01728_badge_txt, f"Expected 低流動未驗證 badge on 01728, got: {row_01728_badge_txt}"
 
         # 6. Table <-> Mini-Chart Grid toggle (60D sparklines)
         page.locator("#btn-view-grid").click()
@@ -561,21 +571,25 @@ def verify_desktop(base_url: str, summary: dict[str, Any]) -> list[str]:
         )
         diag_init = page.locator('[data-ps="diag-bar"]').inner_text()
         assert (
-            "執行成交中位數 ADT20" in diag_init
+            "週／月頻 Sharpe" in diag_init
+            and "+0.14 / +0.13" in diag_init
+            and "零變動日" in diag_init
+            and "70.5%" in diag_init
+            and "執行成交中位數 ADT20" in diag_init
             and "執行中位數 ATR14" in diag_init
-            and "4.42%" in diag_init
+            and "4.30%" in diag_init
             and "前 5 大盈利股集中度" in diag_init
-            and "06869" in diag_init
+            and "00358" in diag_init
         ), f"Unexpected initial diag-bar: {diag_init}"
         check_no_banned_host_or_dollar(diag_init, "initial [data-ps=diag-bar]")
         kpi_blend = page.locator('#lab-portfolio-panel [data-ps="kpis"]').inner_text()
-        assert "889,279 港元" in kpi_blend, f"Expected 889,279 港元 under rs_liq_blend, got: {kpi_blend}"
+        assert "508,506 港元" in kpi_blend, f"Expected 508,506 港元 under rs_liq_blend, got: {kpi_blend}"
 
-        # Test v5 ATR14% sizing modes & honest A/B delta line
+        # Test v5/v6 ATR14% sizing modes & honest A/B delta line
         page.select_option("#ps-sizing", "inv_atr_300_def")
         page.wait_for_timeout(200)
         kpi_def = page.locator('#lab-portfolio-panel [data-ps="kpis"]').inner_text()
-        assert kpi_def != kpi_blend and "14.81%" in kpi_def, f"Expected 14.81% MDD under inv_atr_300_def, got: {kpi_def}"
+        assert kpi_def != kpi_blend and "14.50%" in kpi_def, f"Expected 14.50% MDD under inv_atr_300_def, got: {kpi_def}"
         diff_def = page.locator('[data-ps="rank-diff"]').inner_text()
         assert "倉位配置對照" in diff_def and "反 ATR 防守降回撤" in diff_def and "等槽位" in diff_def, (
             f"Missing sizing A/B delta line: {diff_def}"
@@ -583,30 +597,42 @@ def verify_desktop(base_url: str, summary: dict[str, Any]) -> list[str]:
         check_no_banned_host_or_dollar(diff_def, "v5 sizing rank-diff")
         page.select_option("#ps-sizing", "inv_atr_400")
         page.wait_for_timeout(150)
-        assert "19.04%" in page.locator('#lab-portfolio-panel [data-ps="kpis"]').inner_text()
+        assert "19.70%" in page.locator('#lab-portfolio-panel [data-ps="kpis"]').inner_text()
+        page.select_option("#ps-sizing", "inv_atr_400_balanced")
+        page.wait_for_timeout(150)
+        kpi_bal = page.locator('#lab-portfolio-panel [data-ps="kpis"]').inner_text()
+        assert "519,946 港元" in kpi_bal and "21.87%" in kpi_bal, f"Unexpected inv_atr_400_balanced KPIs: {kpi_bal}"
+        assert "反 ATR 均衡防餓死" in page.locator('[data-ps="rank-diff"]').inner_text()
         page.select_option("#ps-sizing", "risk_1pct_2atr")
         page.wait_for_timeout(150)
-        assert "20.83%" in page.locator('#lab-portfolio-panel [data-ps="kpis"]').inner_text()
+        assert "23.09%" in page.locator('#lab-portfolio-panel [data-ps="kpis"]').inner_text()
         page.select_option("#ps-sizing", "equal_slot")
+        page.wait_for_timeout(150)
+
+        page.select_option("#ps-impact", "micro_tick")
+        page.wait_for_timeout(200)
+        kpi_micro = page.locator('#lab-portfolio-panel [data-ps="kpis"]').inner_text()
+        assert kpi_micro != kpi_blend and "502,156 港元" in kpi_micro, f"Expected 502,156 港元 under micro_tick, got: {kpi_micro}"
+        page.select_option("#ps-impact", "fixed")
         page.wait_for_timeout(150)
 
         page.select_option("#ps-rank-mode", "rs_desc")
         page.wait_for_timeout(200)
         kpi_rs = page.locator('#lab-portfolio-panel [data-ps="kpis"]').inner_text()
-        assert kpi_rs != kpi_blend and "910,128 港元" in kpi_rs, f"Switching to rs_desc failed: {kpi_rs}"
+        assert kpi_rs != kpi_blend and "559,420 港元" in kpi_rs, f"Switching to rs_desc failed: {kpi_rs}"
 
         page.select_option("#ps-rank-mode", "liq_desc")
         page.wait_for_timeout(200)
         kpi_liq = page.locator('#lab-portfolio-panel [data-ps="kpis"]').inner_text()
-        assert kpi_liq != kpi_rs and "676,418 港元" in kpi_liq, f"Switching to liq_desc failed: {kpi_liq}"
+        assert kpi_liq != kpi_rs and "462,106 港元" in kpi_liq, f"Switching to liq_desc failed: {kpi_liq}"
 
         page.select_option("#ps-rank-mode", "fifo_code")
         page.wait_for_timeout(200)
         kpi_fifo = page.locator('#lab-portfolio-panel [data-ps="kpis"]').inner_text()
-        assert kpi_fifo != kpi_liq and "278,071 港元" in kpi_fifo, f"Switching to fifo_code failed: {kpi_fifo}"
+        assert kpi_fifo != kpi_liq and "240,439 港元" in kpi_fifo, f"Switching to fifo_code failed: {kpi_fifo}"
         assert "v2 基準" in page.locator('[data-ps="rank-diff"]').inner_text()
 
-        # Test v4 market-impact & participation cap at 10,000,000 HKD
+        # Test v4/v6 market-impact & participation cap at 10,000,000 HKD
         page.select_option("#ps-rank-mode", "rs_liq_blend")
         page.locator("#ps-capital").fill("10000000")
         page.locator("#ps-capital").dispatch_event("change")
@@ -626,8 +652,8 @@ def verify_desktop(base_url: str, summary: dict[str, Any]) -> list[str]:
         page.select_option("#ps-part-cap", "2")
         page.wait_for_timeout(200)
         diag_10m_cap = page.locator('[data-ps="diag-bar"]').inner_text()
-        assert "流動性縮倉" in diag_10m_cap and "19 筆" in diag_10m_cap, (
-            f"Expected 19 capped trades at 10M 2% cap under rs_liq_blend: {diag_10m_cap}"
+        assert "流動性縮倉" in diag_10m_cap and "13 筆" in diag_10m_cap, (
+            f"Expected 13 capped trades at 10M 2% cap under rs_liq_blend: {diag_10m_cap}"
         )
         check_no_banned_host_or_dollar(diag_10m_cap, "10M cap2 [data-ps=diag-bar]")
 
@@ -761,10 +787,21 @@ def verify_mobile(base_url: str, summary: dict[str, Any]) -> list[str]:
 
         page.locator("#lab-portfolio-panel").scroll_into_view_if_needed()
         page.wait_for_timeout(300)
-        sizing_box = page.locator("#ps-sizing").bounding_box()
-        assert sizing_box is not None and sizing_box["width"] >= 300, (
-            f"Mobile 9th control #ps-sizing should span full row width: {sizing_box}"
-        )
+        for ctrl_id in (
+            "#ps-capital",
+            "#ps-slots",
+            "#ps-cost",
+            "#ps-bear",
+            "#ps-price",
+            "#ps-rank-mode",
+            "#ps-impact",
+            "#ps-part-cap",
+            "#ps-sizing",
+        ):
+            cbox = page.locator(ctrl_id).bounding_box()
+            assert cbox is not None and cbox["width"] >= 300, (
+                f"Mobile control {ctrl_id} should span single-column full width (>=300px): {cbox}"
+            )
         m2p = check_no_horizontal_overflow(page, "mobile 390x844 tab2 portfolio")
         shot_m2p = SCREENSHOT_DIR / "tab2_mobile_portfolio.png"
         page.screenshot(path=str(shot_m2p), full_page=False)

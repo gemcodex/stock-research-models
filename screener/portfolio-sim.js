@@ -60,8 +60,8 @@
   }
 
   const RANK_MODES = ["rs_liq_blend", "rs_desc", "liq_desc", "fifo_code"];
-  const IMPACT_MODES = ["fixed", "sqrt_hkex", "sqrt_stress"];
-  const SIZING_MODES = ["equal_slot", "inv_atr_400", "inv_atr_300_def", "risk_1pct_2atr"];
+  const IMPACT_MODES = ["fixed", "sqrt_hkex", "sqrt_stress", "micro_tick"];
+  const SIZING_MODES = ["equal_slot", "inv_atr_400", "inv_atr_300_def", "risk_1pct_2atr", "inv_atr_400_balanced"];
 
   function calcLiqScoreInt(liqM) {
     const val = isFiniteNum(Number(liqM)) ? Number(liqM) : 10;
@@ -90,6 +90,9 @@
     if (sizingMode === "risk_1pct_2atr") {
       const atrPct = Math.max(0.005, atrVal / 10000);
       return Math.min(baseSlot * 1.5, (bookEq * 0.01) / (2 * atrPct));
+    }
+    if (sizingMode === "inv_atr_400_balanced") {
+      return baseSlot * Math.max(0.35, Math.min(1.15, 400.0 / Math.max(50.0, Number(atrBps))));
     }
     return baseSlot;
   }
@@ -123,7 +126,7 @@
       if (Number.isFinite(fCap) && fCap > 0) partCapPct = fCap;
     }
 
-    // Build day-indexed candidate entries: [sOrder, codeIdx, exitIdx, grossRet, rsVal, liqVal, atrBps]
+    // Build day-indexed candidate entries: [sOrder, codeIdx, exitIdx, grossRet, rsVal, liqVal, atrBps, microBps]
     const entriesByDay = new Array(nDays);
     for (let d = 0; d < nDays; d += 1) entriesByDay[d] = [];
 
@@ -139,6 +142,7 @@
       const rsArr = Array.isArray(col.rs) ? col.rs : null;
       const lArr = Array.isArray(col.l) ? col.l : null;
       const aArr = Array.isArray(col.a) ? col.a : null;
+      const mArr = Array.isArray(col.m) ? col.m : null;
       for (let i = 0; i < eArr.length; i += 1) {
         const ei = Number(eArr[i]);
         if (!Number.isInteger(ei) || ei < 0 || ei >= nDays) continue;
@@ -152,8 +156,9 @@
         const rsVal = rsArr && i < rsArr.length ? Number(rsArr[i]) : 500;
         const liqVal = lArr && i < lArr.length ? Number(lArr[i]) : 0;
         const atrVal = aArr && i < aArr.length ? Number(aArr[i]) : 350;
+        const microBps = mArr && i < mArr.length ? Number(mArr[i]) : Math.round(baseCostBps);
         const grossRet = Number(rArr[i]) / 10000;
-        entriesByDay[ei].push([sOrder, ci, xi, grossRet, rsVal, liqVal, atrVal]);
+        entriesByDay[ei].push([sOrder, ci, xi, grossRet, rsVal, liqVal, atrVal, microBps]);
       }
     }
 
@@ -275,7 +280,10 @@
           let openAllocSum = 0;
           for (let j = 0; j < openPositions.length; j += 1) openAllocSum += openPositions[j][2];
           const bookEq = cash + openAllocSum;
-          const targetAlloc = calcTargetAlloc(sizingMode, bookEq, maxPos, atrV);
+          let targetAlloc = calcTargetAlloc(sizingMode, bookEq, maxPos, atrV);
+          if (sizingMode === "inv_atr_400_balanced") {
+            targetAlloc = Math.min(targetAlloc, (cash / Math.max(1, effMaxPos - openPositions.length)) * 1.15);
+          }
           let alloc = Math.min(cash, targetAlloc);
           const adtHkd = Math.max(1, Number(liqV)) * 1000000;
           if (partCapPct !== null && liqV > 0) {
@@ -289,8 +297,17 @@
             skippedFullSlot += 1;
             continue;
           }
-          const extraBps = calcImpactBps(impactMode, alloc, adtHkd);
-          const netRet = grossRet - (baseCostBps + extraBps) / 10000;
+          let extraBps;
+          let netRet;
+          if (impactMode === "micro_tick") {
+            const microBps = cands[k][7];
+            const effectiveTotalBps = Math.max(baseCostBps, microBps) + calcImpactBps("sqrt_hkex", alloc, adtHkd);
+            extraBps = effectiveTotalBps - baseCostBps;
+            netRet = grossRet - effectiveTotalBps / 10000.0;
+          } else {
+            extraBps = calcImpactBps(impactMode, alloc, adtHkd);
+            netRet = grossRet - (baseCostBps + extraBps) / 10000;
+          }
           cash -= alloc;
           openCodes.add(ci);
           executedTrades += 1;
@@ -366,6 +383,50 @@
       sharpe = sdR > 0 ? (meanR / sdR) * Math.sqrt(252) : 0;
       sortino = downSd > 0 ? (meanR / downSd) * Math.sqrt(252) : 0;
     }
+
+    const calcPeriodSharpe = (eqSeries, periodsPerYear) => {
+      if (eqSeries.length < 3) return 0;
+      const rets = [];
+      for (let i = 1; i < eqSeries.length; i += 1) {
+        const prev = eqSeries[i - 1];
+        rets.push(prev > 0 ? eqSeries[i] / prev - 1 : 0);
+      }
+      if (rets.length < 2) return 0;
+      let sum = 0;
+      for (let i = 0; i < rets.length; i += 1) sum += rets[i];
+      const mean = sum / rets.length;
+      let varSum = 0;
+      for (let i = 0; i < rets.length; i += 1) {
+        const diff = rets[i] - mean;
+        varSum += diff * diff;
+      }
+      const sd = Math.sqrt(varSum / (rets.length - 1));
+      return sd > 0 ? (mean / sd) * Math.sqrt(periodsPerYear) : 0;
+    };
+
+    const wkEq = [initCap];
+    for (let i = 4; i < nDays; i += 5) wkEq.push(equityHkd[i]);
+    if (nDays > 0 && (nDays - 1) % 5 === 3) wkEq.push(equityHkd[nDays - 1]);
+    const weeklySharpe = calcPeriodSharpe(wkEq, 52.0);
+
+    const moIndices = [];
+    for (let i = 0; i < nDays; i += 1) {
+      if (i === nDays - 1 || dates[i].slice(0, 7) !== dates[i + 1].slice(0, 7)) {
+        moIndices.push(i);
+      }
+    }
+    const moEq = [initCap, ...moIndices.map((i) => equityHkd[i])];
+    const monthlySharpe = calcPeriodSharpe(moEq, 12.0);
+
+    let activeDays = 0;
+    let zeroDays = 0;
+    for (let i = 1; i < nDays; i += 1) {
+      if (openSlots[i] > 0) {
+        activeDays += 1;
+        if (Math.abs(dailyRets[i - 1]) < 1e-12) zeroDays += 1;
+      }
+    }
+    const zeroReturnDayPct = activeDays > 0 ? (zeroDays / activeDays) * 100 : 0;
 
     const calmar = maxDd > 0 ? cagr / maxDd : 0;
     const avgSlotUtilPct = nDays > 0 ? (slotSum / (nDays * maxPos)) * 100 : 0;
@@ -469,6 +530,9 @@
         cagr: roundTo(cagr, 6),
         sharpe: roundTo(sharpe, 4),
         sortino: roundTo(sortino, 4),
+        weeklySharpe: roundTo(weeklySharpe, 4),
+        monthlySharpe: roundTo(monthlySharpe, 4),
+        zeroReturnDayPct: roundTo(zeroReturnDayPct, 2),
         calmar: roundTo(calmar, 4),
         maxDrawdown: roundTo(maxDd, 6),
         maxDrawdownDays: maxDdDays,
@@ -609,6 +673,7 @@
                 <option value="fixed">固定雙邊成本（無額外衝擊）</option>
                 <option value="sqrt_hkex">HKEX 平方根衝擊（1% ADT ≈ 42 bps）</option>
                 <option value="sqrt_stress">極端衝擊壓力（2× 平方根）</option>
+                <option value="micro_tick">真實價位價差＋平方根衝擊（v6）</option>
               </select>
             </div>
             <div class="hkex-ps-field">
@@ -624,6 +689,7 @@
               <select id="ps-sizing" name="sizingMode" class="ctrl-select">
                 <option value="equal_slot"${state.sizingMode === "equal_slot" ? " selected" : ""}>等槽位配置（預設基準）</option>
                 <option value="inv_atr_400">反 ATR 波動平衡（目標 4%）</option>
+                <option value="inv_atr_400_balanced">反 ATR 均衡防餓死（上限 1.15×，v6）</option>
                 <option value="inv_atr_300_def">反 ATR 防守降回撤（上限 1×）</option>
                 <option value="risk_1pct_2atr">1% 風險預算（2× ATR 止損）</option>
               </select>
@@ -981,6 +1047,7 @@
         const sizingLabels = {
           equal_slot: "等槽位配置",
           inv_atr_400: "反 ATR 波動平衡（目標 4%）",
+          inv_atr_400_balanced: "反 ATR 均衡防餓死（上限 1.15×，v6）",
           inv_atr_300_def: "反 ATR 防守降回撤（上限 1×）",
           risk_1pct_2atr: "1% 風險預算（2× ATR 止損）",
         };
@@ -1026,6 +1093,13 @@
         const concText = isFiniteNum(m.top5ProfitSharePct)
           ? `${m.top5ProfitSharePct.toFixed(1)}%（單一最大 ${isFiniteNum(m.top1ProfitSharePct) ? `${m.top1ProfitSharePct.toFixed(1)}%` : "—"}）`
           : "淨利潤非正";
+        const fmtSignedSh = (v) => {
+          const val = isFiniteNum(v) ? (v === 0 ? 0 : v) : 0;
+          return val >= 0 ? `+${val.toFixed(2)}` : val.toFixed(2);
+        };
+        const wkShText = fmtSignedSh(m.weeklySharpe);
+        const moShText = fmtSignedSh(m.monthlySharpe);
+        const zeroDayText = `${(isFiniteNum(m.zeroReturnDayPct) ? m.zeroReturnDayPct : 0).toFixed(1)}%`;
         const chipsHtml = Array.isArray(sim.topContributors) && sim.topContributors.length > 0
           ? sim.topContributors
             .map((c) => `<span class="hkex-ps-contrib-chip">${escHtml(c.code)} <strong>+${escHtml(fmtHkd(c.netPnlHkd, 0))}</strong></span>`)
@@ -1033,6 +1107,8 @@
           : `<span class="q-muted-note">無正淨利潤貢獻標的</span>`;
         elDiagBar.innerHTML = `
           <div class="hkex-ps-diag-metrics">
+            <span><strong>週／月頻 Sharpe：</strong>${escHtml(wkShText)} / ${escHtml(moShText)}</span>
+            <span><strong>零變動日：</strong>${escHtml(zeroDayText)}</span>
             <span><strong>執行成交中位數 ADT20：</strong>${escHtml(medAdtText)}</span>
             <span><strong>執行中位數 ATR14：</strong>${escHtml(medAtrText)}</span>
             <span><strong>平均總成本：</strong>${m.avgTotalCostBps.toFixed(1)} bps${escHtml(impNote)}</span>

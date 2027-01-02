@@ -484,6 +484,8 @@ def test_dataclass_exact_field_names_and_order() -> None:
         "cum_factor",
         "has_corp_action",
         "action_note",
+        "turnover_pct",
+        "share_step",
     )
 
 

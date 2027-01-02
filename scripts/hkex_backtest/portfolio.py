@@ -16,8 +16,14 @@ from typing import Any, Mapping, Sequence
 PRICE_TIER_ENUM: tuple[str, ...] = ("lt_1_hkd", "1_to_5_hkd", "5_to_20_hkd", "gte_20_hkd")
 REGIME_ENUM: tuple[str, ...] = ("bear", "sideways", "bull")
 RANK_MODES: tuple[str, ...] = ("rs_liq_blend", "rs_desc", "liq_desc", "fifo_code")
-IMPACT_MODES: tuple[str, ...] = ("fixed", "sqrt_hkex", "sqrt_stress")
-SIZING_MODES: tuple[str, ...] = ("equal_slot", "inv_atr_400", "inv_atr_300_def", "risk_1pct_2atr")
+IMPACT_MODES: tuple[str, ...] = ("fixed", "sqrt_hkex", "sqrt_stress", "micro_tick")
+SIZING_MODES: tuple[str, ...] = (
+    "equal_slot",
+    "inv_atr_400",
+    "inv_atr_300_def",
+    "risk_1pct_2atr",
+    "inv_atr_400_balanced",
+)
 DEFAULT_ALPHA_TOP4: tuple[str, ...] = (
     "F7b_RS_NEW_HIGH",
     "F1b_MINERVINI_S2_RG",
@@ -149,6 +155,7 @@ def build_portfolio_oos_tape(
         rs_arr: list[int] = []
         l_arr: list[int] = []
         a_arr: list[int] = []
+        m_arr: list[int] = []
 
         oos_trades = [tr for tr in _field(res, "trades", []) if _field(tr, "split") == "OOS"]
         oos_trades.sort(
@@ -178,6 +185,13 @@ def build_portfolio_oos_tape(
             atr_raw = _field(tr, "signal_atr14_bps", 350)
             atr_f = float(atr_raw) if isinstance(atr_raw, (int, float)) and math.isfinite(atr_raw) else 350.0
             atr_val = max(25, min(3000, int(math.floor(atr_f + 0.5))))
+            micro_raw = _field(tr, "micro_cost_bps", 50)
+            micro_f = (
+                float(micro_raw)
+                if isinstance(micro_raw, (int, float)) and not isinstance(micro_raw, bool) and math.isfinite(micro_raw)
+                else 50.0
+            )
+            micro_val = max(0, min(5000, int(math.floor(micro_f + 0.5))))
             e_arr.append(ei)
             x_arr.append(xi)
             r_arr.append(int(round(gross_ret * 10_000.0)))
@@ -187,6 +201,7 @@ def build_portfolio_oos_tape(
             rs_arr.append(rs_val)
             l_arr.append(liq_val)
             a_arr.append(atr_val)
+            m_arr.append(micro_val)
 
         strategies_out[sid] = {
             "e": e_arr,
@@ -198,12 +213,14 @@ def build_portfolio_oos_tape(
             "rs": rs_arr,
             "l": l_arr,
             "a": a_arr,
+            "m": m_arr,
         }
         total_oos_trades += len(e_arr)
 
     return {
         "meta": {
             "schemaVersion": "1.3.0",
+            "v6Calibrated": True,
             "oosStart": oos_start,
             "oosEnd": oos_end,
             "tradingDays": len(dates),
@@ -250,6 +267,8 @@ def _calc_target_alloc(sizing_mode: str, book_eq: float, max_pos: int, atr_bps: 
     if sizing_mode == "risk_1pct_2atr":
         atr_pct = max(0.005, float(atr_bps) / 10_000.0)
         return min(base_slot * 1.50, (book_eq * 0.01) / (2.0 * atr_pct))
+    if sizing_mode == "inv_atr_400_balanced":
+        return base_slot * max(0.35, min(1.15, 400.0 / max(50.0, float(atr_bps))))
     return base_slot
 
 
@@ -288,8 +307,8 @@ def simulate_portfolio_curve(
         if math.isfinite(f_cap) and f_cap > 0.0:
             part_cap_pct = f_cap
 
-    # Build day-indexed candidate entries: (s_order, code_idx, exit_idx, gross_ret, rs_val, liq_val, atr_bps)
-    entries_by_day: list[list[tuple[int, int, int, float, int, int, int]]] = [[] for _ in range(n_days)]
+    # Build day-indexed candidate entries: (s_order, code_idx, exit_idx, gross_ret, rs_val, liq_val, atr_bps, micro_bps)
+    entries_by_day: list[list[tuple[int, int, int, float, int, int, int, int]]] = [[] for _ in range(n_days)]
     for s_order, sid in enumerate(strategy_ids):
         col = strategies_map.get(sid)
         if not col:
@@ -302,6 +321,7 @@ def simulate_portfolio_curve(
         rs_arr = col.get("rs")
         l_arr = col.get("l")
         a_arr = col.get("a")
+        m_arr = col.get("m")
         for idx in range(len(e_arr)):
             ei = int(e_arr[idx])
             if ei < 0 or ei >= n_days:
@@ -320,8 +340,9 @@ def simulate_portfolio_curve(
             rs_val = int(rs_arr[idx]) if (rs_arr is not None and idx < len(rs_arr)) else 500
             liq_val = int(l_arr[idx]) if (l_arr is not None and idx < len(l_arr)) else 0
             atr_val = int(a_arr[idx]) if (a_arr is not None and idx < len(a_arr)) else 350
+            micro_bps = int(m_arr[idx]) if (m_arr is not None and idx < len(m_arr)) else int(round(base_cost_bps))
             gross_ret = float(r_arr[idx]) / 10_000.0
-            entries_by_day[ei].append((s_order, ci, xi, gross_ret, rs_val, liq_val, atr_val))
+            entries_by_day[ei].append((s_order, ci, xi, gross_ret, rs_val, liq_val, atr_val, micro_bps))
 
     for d in range(n_days):
         if len(entries_by_day[d]) > 1:
@@ -394,7 +415,7 @@ def simulate_portfolio_curve(
             is_bear = hsi_regime[d] == 0
             eff_max_pos = max(1, max_pos // 2) if (overlay == "half_slots" and is_bear) else max_pos
             open_codes = {pos[1] for pos in open_positions}
-            for _, ci, xi, gross_ret, _, liq_v, atr_v in cands:
+            for _, ci, xi, gross_ret, _, liq_v, atr_v, micro_bps in cands:
                 if ci in open_codes:
                     skipped_dup_code += 1
                     continue
@@ -406,6 +427,8 @@ def simulate_portfolio_curve(
                     continue
                 book_eq = cash + sum(pos[2] for pos in open_positions)
                 target_alloc = _calc_target_alloc(sz_mode, book_eq, max_pos, atr_v)
+                if sz_mode == "inv_atr_400_balanced":
+                    target_alloc = min(target_alloc, (cash / max(1, eff_max_pos - len(open_positions))) * 1.15)
                 alloc = min(cash, target_alloc)
                 adt_hkd = max(1.0, float(liq_v)) * 1_000_000.0
                 if part_cap_pct is not None and liq_v > 0:
@@ -416,8 +439,15 @@ def simulate_portfolio_curve(
                 if alloc <= 0.0:
                     skipped_full_slot += 1
                     continue
-                extra_bps = _calc_impact_bps(imp_mode, alloc, adt_hkd)
-                net_ret = gross_ret - (base_cost_bps + extra_bps) / 10_000.0
+                if imp_mode == "micro_tick":
+                    effective_total_bps = max(base_cost_bps, float(micro_bps)) + _calc_impact_bps(
+                        "sqrt_hkex", alloc, adt_hkd
+                    )
+                    extra_bps = effective_total_bps - base_cost_bps
+                    net_ret = gross_ret - effective_total_bps / 10_000.0
+                else:
+                    extra_bps = _calc_impact_bps(imp_mode, alloc, adt_hkd)
+                    net_ret = gross_ret - (base_cost_bps + extra_bps) / 10_000.0
                 cash -= alloc
                 open_codes.add(ci)
                 executed_trades += 1
@@ -482,6 +512,49 @@ def simulate_portfolio_curve(
         sortino = 0.0
 
     calmar = (cagr / max_dd) if max_dd > 0.0 else 0.0
+
+    # Anti-smoothing metrics: weekly Sharpe, monthly Sharpe, and active zero-return day %
+    wk_eq = [init_cap] + [equity_hkd[i] for i in range(4, n_days, 5)]
+    # Avoid duplicating equity_hkd[-1] when n_days is an exact multiple of 5 ((n_days - 1) % 5 == 4)
+    if n_days > 0 and (n_days - 1) % 5 == 3:
+        wk_eq.append(equity_hkd[-1])
+    wk_rets = [
+        (wk_eq[k] / wk_eq[k - 1] - 1.0) if wk_eq[k - 1] > 0.0 else 0.0
+        for k in range(1, len(wk_eq))
+    ]
+    if len(wk_rets) >= 2:
+        wk_mean = sum(wk_rets) / len(wk_rets)
+        wk_var = sum((r - wk_mean) ** 2 for r in wk_rets) / (len(wk_rets) - 1)
+        wk_sd = math.sqrt(wk_var)
+        weekly_sharpe = (wk_mean / wk_sd) * math.sqrt(52.0) if wk_sd > 0.0 else 0.0
+    else:
+        weekly_sharpe = 0.0
+
+    mo_indices = [
+        i for i in range(n_days) if i == n_days - 1 or dates[i][:7] != dates[i + 1][:7]
+    ]
+    mo_eq = [init_cap] + [equity_hkd[i] for i in mo_indices]
+    mo_rets = [
+        (mo_eq[k] / mo_eq[k - 1] - 1.0) if mo_eq[k - 1] > 0.0 else 0.0
+        for k in range(1, len(mo_eq))
+    ]
+    if len(mo_rets) >= 2:
+        mo_mean = sum(mo_rets) / len(mo_rets)
+        mo_var = sum((r - mo_mean) ** 2 for r in mo_rets) / (len(mo_rets) - 1)
+        mo_sd = math.sqrt(mo_var)
+        monthly_sharpe = (mo_mean / mo_sd) * math.sqrt(12.0) if mo_sd > 0.0 else 0.0
+    else:
+        monthly_sharpe = 0.0
+
+    active_days = 0
+    zero_ret_days = 0
+    for i in range(1, n_days):
+        if open_slots[i] > 0:
+            active_days += 1
+            if abs(daily_rets[i - 1]) < 1e-12:
+                zero_ret_days += 1
+    zero_return_day_pct = (zero_ret_days / active_days) * 100.0 if active_days > 0 else 0.0
+
     avg_slot_util_pct = (
         (sum(open_slots) / (n_days * max_pos)) * 100.0 if n_days > 0 else 0.0
     )
@@ -589,6 +662,9 @@ def simulate_portfolio_curve(
             "totalReturn": round(total_return, 6),
             "cagr": round(cagr, 6),
             "sharpe": round(sharpe, 4),
+            "weeklySharpe": round(weekly_sharpe, 4),
+            "monthlySharpe": round(monthly_sharpe, 4),
+            "zeroReturnDayPct": round(zero_return_day_pct, 2),
             "sortino": round(sortino, 4),
             "calmar": round(calmar, 4),
             "maxDrawdown": round(max_dd, 6),
@@ -635,6 +711,9 @@ def _pack_audit_row(
         "totalReturn": sm["totalReturn"],
         "cagr": sm["cagr"],
         "sharpe": sm["sharpe"],
+        "weeklySharpe": sm["weeklySharpe"],
+        "monthlySharpe": sm["monthlySharpe"],
+        "zeroReturnDayPct": sm["zeroReturnDayPct"],
         "maxDrawdown": sm["maxDrawdown"],
         "executedTrades": sm["executedTrades"],
         "skippedFullSlot": sm["skippedFullSlot"],
@@ -654,7 +733,7 @@ def build_portfolio_audit_tables(
     *,
     strategy_ids: Sequence[str] = DEFAULT_ALPHA_TOP4,
 ) -> dict[str, Any]:
-    """Compute v4/v5 rank, sqrt market-impact scalability, and causal ATR14% sizing audit tables."""
+    """Compute v4/v5/v6 rank, sqrt/micro_tick impact scalability, and causal ATR14% sizing audit tables."""
     rank_audit: dict[str, Any] = {}
     for r_mode in RANK_MODES:
         for ov in ("native", "cash_100"):
@@ -704,6 +783,32 @@ def build_portfolio_audit_tables(
                 bear_overlay="native",
                 capital_hkd=cap,
                 impact_mode="sqrt_hkex",
+                max_part_pct=None,
+                sizing_mode="equal_slot",
+            )
+
+    for cap in (500_000.0, 10_000_000.0):
+        cap_tag = f"{int(cap // 1_000)}k" if cap < 1_000_000.0 else f"{int(cap // 1_000_000)}m"
+        for r_mode in RANK_MODES:
+            sim = simulate_portfolio_curve(
+                tape,
+                strategy_ids=strategy_ids,
+                initial_capital_hkd=cap,
+                max_positions=10,
+                cost_bps=50.0,
+                bear_overlay="native",
+                price_filter="all",
+                rank_mode=r_mode,
+                impact_mode="micro_tick",
+                max_participation_pct=None,
+                sizing_mode="equal_slot",
+            )
+            scalability_audit[f"{cap_tag}__{r_mode}__micro_tick"] = _pack_audit_row(
+                sim,
+                rank_mode=r_mode,
+                bear_overlay="native",
+                capital_hkd=cap,
+                impact_mode="micro_tick",
                 max_part_pct=None,
                 sizing_mode="equal_slot",
             )

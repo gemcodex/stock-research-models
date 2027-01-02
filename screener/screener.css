@@ -1569,6 +1569,7 @@ details.q-rb-card > summary {
 .stag.lowliq { background: #ffedd5; color: #9a3412; }
 .stag.hightick { background: #fef3c7; color: #92400e; }
 .stag.model { background: var(--teal-soft); color: #0f766e; }
+.stag.unverified { background: #f1f5f9; color: #92400e; border: 1px solid #e2e8f0; }
 
 .q-trig-list {
   display: inline-flex;
@@ -3666,6 +3667,12 @@ details.q-rb-card > summary {
 
   .q-sb-chip {
     min-height: 34px;
+  }
+}
+
+@media (max-width: 480px) {
+  .hkex-ps-controls {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 

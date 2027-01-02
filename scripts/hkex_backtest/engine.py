@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 import math
 from typing import Any, Mapping, Sequence
 
+from .microstructure import STATUTORY_ROUND_TRIP_RATE, get_tick_size_2026
 from .strategies import StrategySpec, build_stock_indicators, classify_hsi_regime
 
 
@@ -47,6 +48,44 @@ def classify_mcap_tier(mcap_yi: float | None) -> str:
     if mcap_yi >= 100.0:
         return "mid_cap"
     return "small_cap"
+
+
+def _estimate_micro_cost_bps(raw_price: float) -> int:
+    """Estimate round-trip microstructure friction (bps): statutory + 6 bps buffer + 1 tick spread."""
+    if not isinstance(raw_price, (int, float)) or isinstance(raw_price, bool):
+        return 50
+    px = float(raw_price)
+    if px <= 0.0 or not math.isfinite(px):
+        return 50
+    val = STATUTORY_ROUND_TRIP_RATE * 10_000.0 + 6.0 + (get_tick_size_2026(px) / px) * 10_000.0
+    return max(28, min(2500, int(math.floor(val + 0.5))))
+
+
+def _point_in_time_mcap_tier(bars: Sequence[Any], t: int, fallback_mcap_yi: Any) -> str:
+    """Infer causal trailing 20-bar market-cap tier (億港元) from amount_hkd / turnover_pct."""
+    samples: list[float] = []
+    start_idx = max(0, t - 19)
+    for bar in bars[start_idx : t + 1]:
+        amt = _field(bar, "amount_hkd", 0.0)
+        tp = _field(bar, "turnover_pct", 0.0)
+        if (
+            isinstance(amt, (int, float))
+            and not isinstance(amt, bool)
+            and isinstance(tp, (int, float))
+            and not isinstance(tp, bool)
+        ):
+            amt_f = float(amt)
+            tp_f = float(tp)
+            if math.isfinite(amt_f) and math.isfinite(tp_f) and amt_f > 0.0 and tp_f > 0.0001:
+                implied_yi = amt_f / (tp_f * 1_000_000.0)
+                if math.isfinite(implied_yi) and implied_yi > 0.0:
+                    samples.append(implied_yi)
+    if samples:
+        samples.sort()
+        mid = len(samples) // 2
+        median_yi = 0.5 * (samples[mid - 1] + samples[mid]) if len(samples) % 2 == 0 else samples[mid]
+        return classify_mcap_tier(median_yi)
+    return classify_mcap_tier(fallback_mcap_yi)
 
 
 @dataclass
@@ -88,6 +127,7 @@ class TradeRecord:
     signal_rs_pct: int = 500
     signal_adt20_m: float = 0.0
     signal_atr14_bps: int = 350
+    micro_cost_bps: int = 50
 
 
 @dataclass
@@ -335,12 +375,32 @@ def _aggregate_metrics(trades: Sequence[TradeRecord], stress_bps: tuple[float, .
     base_key = "50" if "50" in by_cost else next(iter(by_cost.keys()))
     base = by_cost[base_key]
     conc = _compute_concentration(trades, bps_key=base_key)
+    n_trades = len(trades)
+    if n_trades > 0:
+        micro_exp = sum(t.gross_return - t.micro_cost_bps / 10_000.0 for t in trades) / n_trades
+        delist_haircut_exp = (
+            sum(
+                (t.net_returns.get("50", t.net_returns[base_key]) - 0.50)
+                if t.exit_reason == "delisted_last_bar"
+                else t.net_returns.get("50", t.net_returns[base_key])
+                for t in trades
+            )
+            / n_trades
+        )
+        delisted_exit_count = sum(1 for t in trades if t.exit_reason == "delisted_last_bar")
+    else:
+        micro_exp = 0.0
+        delist_haircut_exp = 0.0
+        delisted_exit_count = 0
     out: dict[str, Any] = {
         **base,
         "byCostBps": by_cost,
         "expectancy_50bps": by_cost.get("50", base)["expectancy"],
         "expectancy_75bps": by_cost.get("75", base)["expectancy"],
         "expectancy_100bps": by_cost.get("100", base)["expectancy"],
+        "netExpectancyMicroCost": round(micro_exp, 6),
+        "delistingHaircut50Expectancy": round(delist_haircut_exp, 6),
+        "delistedExitCount": int(delisted_exit_count),
         "distinctStocks": conc["distinctStocks"],
         "maxSingleStockPnlShare": conc["maxSingleStockPnlShare"],
         "maxSingleYearPnlShare": conc["maxSingleYearPnlShare"],
@@ -585,7 +645,7 @@ def simulate_strategy(
                     hold_days=hold_days,
                     exit_reason=exit_reason,
                     price_tier=classify_price_tier(raw_entry_price),
-                    mcap_tier=mcap_tier,
+                    mcap_tier=_point_in_time_mcap_tier(bars, t, meta_info.get("mcapYi")),
                     regime=entry_regime,
                     split=split_label,
                     gross_return=round(gross_ret, 8),
@@ -593,6 +653,7 @@ def simulate_strategy(
                     signal_rs_pct=int(rs_pct_by_date.get(dates[t], {}).get(code, 500)),
                     signal_adt20_m=round(adt20 / 1_000_000.0, 2),
                     signal_atr14_bps=sig_atr_bps,
+                    micro_cost_bps=_estimate_micro_cost_bps(raw_entry_price),
                 )
             )
             if split_label == "PURGE" and dates[exit_idx] >= cfg.oos_start:
